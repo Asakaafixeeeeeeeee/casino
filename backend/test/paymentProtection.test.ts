@@ -17,10 +17,10 @@ async function ready() {
   return env;
 }
 
-async function call(db: Pool, userId: string, key: string, options: { path?: string; amount?: number; txId?: string } = {}) {
+async function call(db: Pool, userId: string, key: string, options: { path?: string; amount?: number; phone?: string; txId?: string } = {}) {
   const router = paymentsRouter(db);
   const path = options.path ?? "/teller/checkout";
-  const method = options.txId ? "get" : "post";
+  const method = options.txId || path === "/deposit-status" ? "get" : "post";
   const layers = (router as unknown as {
     stack: { route?: { path: string; methods: Record<string, boolean>; stack: { handle: (req: Request, res: Response, next: NextFunction) => Promise<void> }[] } }[];
   }).stack;
@@ -32,7 +32,7 @@ async function call(db: Pool, userId: string, key: string, options: { path?: str
     setHeader(name: string, value: string) { out.headers[name] = value; return res; },
   } as unknown as Response;
   await handler({
-    user: { id: userId, accountId: "account-1", phone, status: "ACTIVE" },
+    user: { id: userId, accountId: "account-1", phone: options.phone ?? phone, status: "ACTIVE" },
     body: { amount: options.amount ?? 150, currency: "GHS", idempotency_key: key, network: "MTN", account_number: "233241234567" },
     params: { id: options.txId }, ip: "127.0.0.1",
     headers: { "user-agent": "offline-regression", origin: "https://site.test" },
@@ -56,7 +56,7 @@ async function mocked(run: (requests: { method: string; body: Record<string, unk
     const reference = body.reference ?? String(input).split("/").at(-1);
     return new Response(JSON.stringify(mode.status >= 400 ? { error: "Mocked creation failure" } : {
       reference, status: init?.method === "POST" ? "pending" : "successful",
-      currency: "GHS", environment: "live", amount: "150.00", checkout_url: "https://gateway.test/checkout/private",
+      currency: "GHS", environment: "live", amount: body.amount ?? "150.00", checkout_url: "https://gateway.test/checkout/private",
     }), { status: mode.status });
   };
   try { await run(requests, mode); }
@@ -183,4 +183,17 @@ test("Automated tests reject real gateway destinations even with NODE_ENV=produc
     globalThis.fetch = originalFetch;
     if (old === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = old;
   }
+});
+
+test("one-cedi deposit minimum follows the authenticated phone", async () => {
+  await mocked(async (requests) => {
+    const { db, userId } = await ready();
+    const special = { phone: "+233556185004" };
+    assert.equal((await call(db, userId, "normal-low", { amount: 1 })).body.error, "invalid_amount");
+    await db.query("UPDATE users SET phone = $2, deposit_phone = $2 WHERE id = $1", [userId, special.phone]);
+    assert.equal((await call(db, userId, "", { ...special, path: "/deposit-status" })).body.minimum_override, 1);
+    assert.equal((await call(db, userId, "too-low", { ...special, amount: 0.99 })).body.error, "invalid_amount");
+    assert.equal((await call(db, userId, "one-cedi", { ...special, amount: 1 })).status, 201);
+    assert.equal(requests.length, 1);
+  });
 });

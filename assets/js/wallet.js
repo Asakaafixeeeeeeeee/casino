@@ -141,9 +141,12 @@
 
     /* the live minimum deposit on every payment method: the amount fields, the "min." labels and the notes */
     const fixed = (n) => Number(n).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let accountMinimum = null;
+    let publicMinimum = DEPOSIT_MIN;
     function applyMinimum(rules) {
       if (!rules) return;
-      DEPOSIT_MIN = Number(rules.min_deposit) || DEPOSIT_MIN;
+      publicMinimum = Number(rules.min_deposit) || publicMinimum;
+      DEPOSIT_MIN = accountMinimum ?? publicMinimum;
       DEPOSIT_MAX = Number(rules.max_deposit) || DEPOSIT_MAX;
       document.querySelectorAll("[data-dep-min]").forEach((el) => (el.textContent = fixed(DEPOSIT_MIN)));
       ["depAmount", "pbAmount", "cdAmount"].forEach((id) => { if ($(id)) $(id).min = String(DEPOSIT_MIN); });
@@ -253,6 +256,10 @@
     async function loadGuard(quiet) {
       const r = await U.paymentApi("/api/payments/deposit-status");
       if (!r.ok || !r.data) return;
+      if (accountMinimum !== (r.data.minimum_override ?? null)) {
+        accountMinimum = r.data.minimum_override ?? null;
+        applyMinimum({});
+      }
       guard.confirmed = !!r.data.confirmed;
       if (r.data.phone) guard.phone = U.normalizePhone(r.data.phone);
       const previousExpiry = depositRestriction.expiresAt;
