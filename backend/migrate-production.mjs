@@ -63,6 +63,7 @@ const migrationFiles = [
   "055_football_foundation.sql",
   "056_football_team_logos.sql",
   "057_payment_initiation_protection.sql",
+  "058_deposit_failure_count.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

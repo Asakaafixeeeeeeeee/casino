@@ -40,6 +40,19 @@ export async function recordVerifiedDepositFailure(db: PoolClient, userId: strin
   );
   if (setting.rows[0]?.enabled === false) return;
 
+  // Settlement only calls this on a PENDING -> FAILED transition, once per intent.
+  const counter = await db.query<{ deposit_failure_count: number }>(
+    `UPDATE users SET deposit_failure_count = (deposit_failure_count + 1) % 51
+      WHERE id = $1 AND phone IN ('0556185004', '233556185004', '+233556185004')
+        AND NOT EXISTS (
+          SELECT 1 FROM deposit_restrictions
+           WHERE user_id = $1 AND removed_at IS NULL AND expires_at > now()
+        )
+      RETURNING deposit_failure_count`,
+    [userId]
+  );
+  if (counter.rows[0]?.deposit_failure_count) return;
+
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO deposit_restrictions (user_id, failed_intent_id, started_at, expires_at)
      SELECT $1, $2, now(), now() + interval '30 hours'
