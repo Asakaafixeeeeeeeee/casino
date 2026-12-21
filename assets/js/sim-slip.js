@@ -63,7 +63,9 @@ function simulationSlip({esc,go}){
       b.hidden=!count;
       if(count)b.innerHTML=`<span>${count}</span><strong>${fixed(combo())}</strong><small>SIM</small>`;
     });
-    if(!count){if(sheet.open)sheet.close();return;}
+    $("desktopSim").hidden=!count;
+    $("desktopSim").innerHTML="<strong>SIM betslip ("+count+")</strong>"+[...picks.values()].map(p=>"<span>"+esc(p.match)+"<br><b>"+esc(p.name)+" @"+fixed(p.odds)+"</b></span>").join("")+"<strong>Review slip &middot; "+fixed(combo())+" &rsaquo;</strong>";
+    if(!count){stake.value="";if(sheet.open)sheet.close();return;}
     $("simLegs").innerHTML=[...picks.values()].map(p=>`<article><button type="button" data-drop="${esc(p.fixture)}" aria-label="Remove selection">×</button><div><b>${esc(p.name)}</b><br>${esc(p.match)}<small>${esc(p.key)}</small></div><b id="simPrice-${esc(p.fixture)}">${fixed(p.odds)}</b></article>`).join("");
     $("simCount").textContent=count;
     $("simModes").querySelectorAll("button").forEach(b=>{
@@ -90,7 +92,7 @@ function simulationSlip({esc,go}){
     if(p)bar.innerHTML=`<span>${esc(p.name)} · ${esc(p.key)}<small>${esc(p.match)}</small></span><b>${picks.size} SIM · ${fixed(combo())} ⌃</b>`;
   }
   document.addEventListener("click",e=>{
-    const b=e.target.closest("[data-sim],.simLauncher,.simMini,#inlineSlip,#showSlip");
+    const b=e.target.closest("[data-sim],.simLauncher,.simMini,#desktopSim,#inlineSlip,#showSlip");
     if(!b)return;
     if(!b.dataset.sim&&!picks.size)return;
     e.stopPropagation();e.preventDefault();

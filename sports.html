@@ -11,7 +11,7 @@
 <title>Football — WIN B WIN</title>
 <meta name="description" content="WIN B Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=44">
-<link rel="stylesheet" href="assets/css/football.css?v=17">
+<link rel="stylesheet" href="assets/css/football.css?v=18">
 <link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png">
@@ -65,6 +65,7 @@
 <div class="strip" id="views"><button data-view="live">LIVE <span id="liveCount"></span></button><button data-view="all">Football</button><button data-view="pending">Upcoming <span id="soonCount"></span></button><button data-view="hours">Next 3h</button><button data-view="today">Today</button><button data-view="results">Results</button></div>
 <button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
 </section>
+<button id="desktopSim" hidden></button>
 <section id="slip"><h2>Betslip <span class="count">0</span><button id="closeSlip" aria-label="Close betslip">&times;</button></h2>
 <div id="picks"></div><div id="checkout" hidden><label>Stake (GHS) <input id="stake" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label><div id="return"></div><button id="place">Place Bet</button></div><div role="status" id="notice"></div></section>
 </main>
@@ -94,7 +95,7 @@
 <script src="assets/js/pending.js?v=4"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=4"></script>
-<script src="assets/js/sim-slip.js?v=1"></script>
+<script src="assets/js/sim-slip.js?v=2"></script>
 <script src="assets/js/football.js?v=14"></script>
 </body>
 </html>

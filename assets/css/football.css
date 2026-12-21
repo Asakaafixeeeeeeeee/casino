@@ -391,3 +391,12 @@ body:has(#simSheet[open]){overflow:hidden}
 #simSubmit:disabled{background:var(--surface-3);color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){#simSheet[open]{animation:lift .2s ease-out}}
 @media(min-width:741px){.hasSim #slip{display:none}.sports .simLauncher{bottom:30px;right:90px}}
+
+.sports #desktopSim{display:none}
+@media(min-width:741px){
+ .sports #desktopSim:not([hidden]){display:grid;position:sticky;top:8px;text-align:left;padding:0;overflow:auto;max-height:85vh}
+ #desktopSim span,#desktopSim strong{padding:12px;border-bottom:1px solid var(--line)}
+ #desktopSim b{color:var(--yellow)}
+ #desktopSim strong:last-child{color:#121212;background:var(--yellow)}
+ .sports .simLauncher{display:none}
+}
