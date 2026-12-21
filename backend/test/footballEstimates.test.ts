@@ -12,8 +12,10 @@ test("estimates require history and live inputs",()=>{
   assert.deepEqual(estimates({...game,away_score:null},history),[]);
   assert.deepEqual(estimates({...game,status:"FINISHED"},history),[]);
   const prices=estimates({...game,status:"SCHEDULED",minute:null,home_score:null,away_score:null},history);
-  assert.equal(prices.length,10);
-  assert.ok(prices.every(p=>p.estimate && p.odds && p.odds>1));
+  assert.ok(new Set(prices.map(p=>p.key)).size>=60);
+  assert.equal(prices.filter(p=>p.key==="Correct Score").length,26);
+  assert.equal(new Set(prices.map(p=>p.key+"|"+p.name)).size,prices.length);
+  assert.ok(prices.every(p=>p.estimate && (p.locked?p.odds===null:p.odds && p.odds>1)));
 });
 test("score, time and decided markets",()=>{
   const before=estimates(game,history);
@@ -21,5 +23,8 @@ test("score, time and decided markets",()=>{
   assert.ok(after[2]!.odds! < before[2]!.odds!);
   assert.ok(after[0]!.odds! > before[0]!.odds!);
   assert.ok(estimates({...game,minute:75},history)[1]!.odds! < before[1]!.odds!);
-  assert.ok(estimates({...game,home_score:2,away_score:1},history).slice(6).every(p=>p.locked));
+  const late=estimates({...game,home_score:2,away_score:1},history);
+  assert.ok(late.slice(6,10).every(p=>p.locked));
+  assert.ok(late.find(p=>p.key==="Correct Score"&&p.name==="1-1")?.locked);
+  assert.ok(!late.some(p=>p.key.startsWith("First half")));
 });

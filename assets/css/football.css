@@ -466,6 +466,14 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .sports .game>.teams{min-width:0;overflow-wrap:anywhere}
 .sports .game>.gameOdds{grid-column:2;min-width:0}
 .sports .gameOdds .odd svg{display:block;margin:2px auto;color:var(--muted)}
+.sports .game .teams>div{font-size:14px;min-height:26px}
+.sports .teams img{width:22px;height:22px}
+.sports .game .odd,#pendingDetails .prices .odd{font-size:16px;min-height:48px}
+#pendingDetails .prices .odd{min-height:54px}
+#pendingDetails .prices .odd[title="WIN B estimate only"]{opacity:1;color:var(--yellow)}
+#pendingDetails .prices .odd span,.sports .game .odd span{font-size:12px;color:#e3e5eb}
+#pendingDetails .prices .odd.selected span,.sports .game .odd.selected span{color:inherit}
+#pendingDetails .marketBody summary{font-size:16px}
 .sports .game>.timeline{grid-column:1/-1;overflow-wrap:anywhere;color:var(--muted)}
 .sports .timeline{display:flex;flex-wrap:wrap;gap:4px 10px;padding:2px 0 4px;font-size:11px;color:#5d6470}.sports .timeline .away{margin-left:auto}
 .sports .cashout{background:var(--green);color:#fff;border:0;border-radius:4px;padding:6px 10px;font-weight:700;line-height:1.2;cursor:pointer}.sports .cashout:disabled{opacity:.6}

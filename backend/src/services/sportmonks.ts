@@ -65,7 +65,7 @@ export function normalizeMatch(m: Row) {
 export async function sportmonksFeed(token: string) {
   const day = (n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
   const include = "?include=participants;league.country;scores;state";
-  const range = "football/fixtures/between/"+day(0)+"/"+day(7)+include+"&per_page=50&page=";
+  const range = "football/fixtures/between/"+day(0)+"/"+day(28)+include+"&per_page=50&page=";
   const [live, first] = await Promise.all([
     page(token,"football/livescores/inplay"+include+";currentPeriod",15000), page(token,range+1,180000)
   ]);
@@ -77,8 +77,7 @@ export async function sportmonksFeed(token: string) {
     }
   }
   add(first,false);
-  if (first.more && [...games.values()].filter(f=>f.status==="SCHEDULED").length<50)
-    add(await page(token,range+2,180000),false);
+  if (first.more) add(await page(token,range+2,180000),false);
   const scores=live.status===200 ? live : await page(token,"football/livescores/inplay"+include,15000);
   add(scores,true);
   // Separate weekly windows keep history bounded. Never wait on a cold

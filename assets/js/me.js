@@ -108,7 +108,6 @@
     U.paymentApi("/api/user/limits").then((r) => { if (r.ok) paintLimitsRow(r.data); });
     U.paymentApi("/api/user/withdraw/settings").then((r) => {
       if (!r.ok || !r.data) return;
-      if (r.data.kings_mode && $("meKings")) $("meKings").hidden = false;
       if (r.data.can_choose) {
         if ($("meWithdrawSettings")) $("meWithdrawSettings").hidden = false;
         if ($("mWithdrawMode")) $("mWithdrawMode").textContent = r.data.withdraw_mode === "instant" ? "Instant" : "Manual";
@@ -286,7 +285,6 @@
           : "Withdraw GHS " + Number(v.instant_min).toFixed(2) + " – " + U.money(v.instant_limit) + " straight to your registered Mobile Money wallet.") +
           (v.instant_available ? "" : " Instant payouts are currently offline.");
         body.innerHTML =
-          (v.kings_mode ? '<div class="alert alert-info">Kings Mode is active on your account.</div>' : "") +
           '<p class="me-sheet-note">Choose how you want your withdrawals processed.</p>' +
           '<div class="rg-field"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-bottom:10px">' +
             '<input type="radio" name="wdModeChoice" value="instant"' + (v.withdraw_mode === "instant" ? " checked" : "") + ' style="margin-top:3px">' +

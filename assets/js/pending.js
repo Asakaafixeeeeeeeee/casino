@@ -49,7 +49,9 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     add("First Corner","Corners",triple([1.75,35,2.05],["Home","None","Away"]));
     return list;
   }
-  const classify=k=>categories.slice(2).find(c=>k.toLowerCase().includes(c.toLowerCase().slice(0,4)))||"Main";
+  const classify=k=>/half|HT\/FT/i.test(k)?"Half":/cards|booking/i.test(k)?"Bookings":
+    /handicap/i.test(k)?"Handicap":/score|winning margin/i.test(k)?"Score":
+    /goals?|over\/under|odd\/even|clean sheet/i.test(k)?"Goals":/corner/i.test(k)?"Corners":"Main";
   const markets=f=>f.simulated?simulation(f):f.demo?preview(f):[...new Set((f.markets||[]).map(m=>m.key))].map(name=>({name,cat:classify(name),body:odds(f,name)}));
   function simulation(f){
     const group=new Map();
