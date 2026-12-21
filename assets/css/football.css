@@ -1,4 +1,4 @@
-.sports{--red:var(--orange);--green:var(--yellow);--ink:var(--text);--soft:var(--surface-2);--bright:var(--yellow);background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,Arial,sans-serif;min-height:100vh;padding:0 0 72px;color-scheme:dark}
+.sports{--red:var(--orange);--green:var(--yellow);--ink:var(--text);--soft:var(--surface-2);--bright:var(--yellow);background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,Arial,sans-serif;min-height:100dvh;padding:0;color-scheme:dark}
 .sports :is(button,input,select,a){font:inherit;color:inherit;border:0;border-radius:0;background:none;text-decoration:none;cursor:pointer;padding:9px}
 .sports input{background:var(--surface);border:1px solid var(--line);cursor:text;max-width:100%}
 .sports :is(.mast>div,.sportsNav>div,#book){max-width:1170px;margin:auto;display:flex;align-items:center}
@@ -21,7 +21,7 @@
 .strip button{padding:11px 16px;border-bottom:3px solid transparent}
 .strip .on{border-color:currentColor}
 #markets button{font-size:12px;padding:8px 12px}
-#matches{min-height:140px}
+
 .comp,.marketTitle{background:var(--soft);font-weight:700;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:6px}
 .comp img,.teams img{width:18px;height:18px;object-fit:contain}
 .game{border-bottom:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(166px,48%);gap:5px 12px;align-items:center}
@@ -69,7 +69,14 @@
 .azOpen #leagues{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));max-height:40vh;overflow:auto;white-space:normal}
 .azOpen #search{max-width:none}
 @media(max-width:740px){
- body.sports{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+ body.sports{--dock-size:calc(62px + env(safe-area-inset-bottom,0px));padding-bottom:var(--dock-size);background:var(--surface)}
+ html:has(body.sports),body.sports{overscroll-behavior-y:none}
+ body.sports .dock{height:var(--dock-size);box-sizing:border-box}
+ .sports #book{margin-bottom:0}
+ .sports .chat-fab{height:38px;width:38px;right:6px;bottom:calc(var(--dock-size) + 3px);padding:4px;border-radius:50%;background:var(--surface-2);box-shadow:0 1px 6px #0005}
+ .sports .schedule .sample:last-child button{min-height:44px}
+ .sports #matches:not(:has(.schedule)) #liveRows>.game:last-child,.sports .schedule>[data-details]:last-child>.game{padding-right:48px}
+
  .sports .dock{background:#090a0c;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);color:var(--muted)}
  .sports .dock>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 0;font-size:11px;font-weight:600}
  .dock svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -112,7 +119,7 @@
 .sports #book #filters:not(.azOpen):not(.searching){display:none}
 .sports #book{grid-template-columns:minmax(0,1fr) 282px}
 .sports #filters{grid-column:1/-1}
-#board{min-height:65vh}
+
 @media(max-width:740px){
  .sports #featured a{flex-basis:93%}
  .sports #book{display:block}
@@ -165,6 +172,7 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
  .sports .hub .tiles a{min-width:0;flex:1 0 0}
  .sports .hub .tiles{gap:4px;padding-inline:6px}
  .sports .tiles span{font-size:clamp(9px,2.5vw,12px);padding-inline:2px}
+ .sports:has(input:focus,textarea:focus){padding-bottom:0}
  .sports:has(input:focus,textarea:focus) :is(.dock,.chat-fab,#showSlip){display:none}
 }
 
