@@ -1,6 +1,7 @@
 // Demo prices are presentation data only. Provider markets use the sportsbook's own renderer.
 function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   const box=document.getElementById("pendingDetails");
+  box.addEventListener("error",e=>{if(e.target.matches(".teamCrest img"))e.target.remove();},true);
   const get=q=>box.querySelector(q);
   let fixtures=[],current,category="All",panel="Markets",signature="";
   const stars=new Set();
@@ -72,12 +73,28 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   }
   function score(f){
     return `<div class="scoreTime">${esc(clock(f))} ${f.status==="LIVE"?(f.seconds>=2700?"H2":"H1"):""} <b>${f.paused?"GOAL · Updating odds":""}</b></div>
-      ${["home","away"].map(side=>`<div class="scoreSide">${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}
+      ${["home","away"].map(side=>`<div class="scoreSide">${crest(f,side)}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}
       <button data-action="tickets">Open Bets (${openCount()}) ›</button>`;
   }
-  function badge(f,side){
+  function crest(f,side){
     const name=f[side+"_team"];
-    return `<div>${photo(f[side+"_team_logo"])||`<span class="crest">${esc(name.split(" ").map(w=>w[0]).join("").slice(0,3))}</span>`}<strong>${esc(name)}</strong></div>`;
+    const initials=name.split(/[\s-]+/).filter(Boolean).map(w=>w[0]).join("").slice(0,3).toUpperCase();
+    const seed=Array.from(name).reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,0);
+    const color=["#b82849","#2357b6","#08725f","#874599","#a94420","#137590"][seed%6];
+    const shape=seed%2?"M5 9 32 3 59 9V34Q57 57 32 69Q7 57 5 34Z":"M4 6H60V36Q60 57 32 69Q4 57 4 36Z";
+    const image=photo(f[side+"_team_logo"]);
+    return `<span aria-hidden="true" class="teamCrest">${image}
+      <svg viewBox="0 0 64 72" focusable="false">
+        <path d="${shape}" fill="${color}" stroke="#ffdc8e" stroke-width="2"/>
+        <path d="${shape}" transform="translate(4 4) scale(.875)" fill="none" stroke="#fff" stroke-width="1.5"/>
+        <path fill="#ffdc8e" d="m32 11 2 4 5 .6-3.6 3.4.9 5-4.3-2.5-4.3 2.5.9-5-3.6-3.4 5-.6Z"/>
+        <path d="M7 27H57V45H7Z" fill="#101724"/>
+        <text x="32" y="41" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="15" font-weight="900">${esc(initials)}</text>
+        <path fill="#fff" d="M21 49H43L32 59Z"/>
+      </svg></span>`;
+  }
+  function badge(f,side){
+    return `<div>${crest(f,side)}<strong>${esc(f[side+"_team"])}</strong></div>`;
   }
   function display(f){
     lastPrices.clear();
@@ -91,6 +108,8 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
       <div class="marketTools"><div class="matchTabs">${["Markets","Stats","Codes"].map(t=>`<button data-panel="${t}">${t}</button>`).join("")}</div>
       <div class="strip"><button data-action="search" aria-label="Search markets"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><button data-cat="Saved" aria-label="Saved markets">★</button>${categories.map(c=>`<button data-cat="${c}">${c}</button>`).join("")}</div>
       <input type="search" placeholder="Search markets" aria-label="Market name" hidden></div><div class="marketBody"></div>`;
+    const hero=get(".matchHero");
+    hero.insertAdjacentHTML("afterbegin",`<div class="crestBackdrop" aria-hidden="true">${crest(f,"home")}${crest(f,"away")}</div>`);
     if(live(f)){
       get(".versus").outerHTML='<div class="scoreBox">'+score(f)+'</div>';
       get(".matchTabs").hidden=true;

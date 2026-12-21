@@ -193,9 +193,17 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 .versus>div{flex:1;min-width:0}
 .versus>div:nth-child(2){flex:.78}
 .versus strong{display:block;font-size:14px;color:white;margin-top:6px;overflow-wrap:anywhere}
-.versus img,.crest{display:grid;place-items:center;width:50px;height:54px;margin:auto;object-fit:contain}
-.crest{background:linear-gradient(115deg,#ffd465 35%,#f89c2d 35% 60%,#ffcf56 60%);color:#211600;clip-path:polygon(0 4%,50% 0,100% 4%,92% 73%,50% 100%,8% 73%);font-size:16px;font-weight:900}
-.versus>div:last-child .crest{background:linear-gradient(65deg,#5fa3f9 35%,#a9d3ff 35% 60%,#6baaff 60%);color:#001c37}
+.matchHero{position:relative;isolation:isolate;overflow:hidden}
+.teamCrest{display:block;flex:none;width:46px;aspect-ratio:64/72;margin:auto}
+.teamCrest :is(svg,img){display:block;width:100%;height:100%;object-fit:contain}
+.teamCrest img+svg{display:none}
+.crestBackdrop{position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.15;filter:saturate(.8)}
+.crestBackdrop .teamCrest{position:absolute;width:clamp(112px,32vw,162px);top:56%;transform:translateY(-50%)}
+.crestBackdrop .teamCrest:first-child{left:0;translate:-38% 0}
+.crestBackdrop .teamCrest:last-child{right:0;translate:38% 0}
+.versus{padding-inline:5%}
+.scoreSide .teamCrest{width:21px;margin:3px 8px 3px 0}
+.scoreSide b{margin-left:auto}
 .marketTools{position:sticky;top:var(--bar);z-index:3;background:var(--surface);box-shadow:0 3px 8px #0003}
 .marketTools .matchTabs button{flex:1;background:var(--surface-2)}
 .marketTools .matchTabs .on{background:var(--yellow);font-weight:700;color:#171717}
@@ -218,7 +226,7 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 .scoreBox{text-align:left;font-size:14px;margin-top:8px}
 .scoreTime{color:var(--yellow);font-variant-numeric:tabular-nums;padding:6px 0}
 .scoreTime b{float:right;color:var(--orange);font-size:12px}
-.scoreSide{display:flex;justify-content:space-between;align-items:center;background:var(--surface-3);color:white;font-weight:600;padding-left:10px;margin-bottom:3px}
+.scoreSide{display:flex;align-items:center;background:rgba(45,49,58,.62);color:white;font-weight:600;padding-left:10px;margin-bottom:3px}
 .scoreSide b{background:var(--yellow);color:#121212;text-align:center;min-width:40px;padding:6px}
 .sports .scoreBox button{color:var(--yellow);padding-left:0}
 .priceCell .up{color:#65e5a5}
