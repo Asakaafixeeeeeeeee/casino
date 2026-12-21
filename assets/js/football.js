@@ -80,7 +80,7 @@
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
   const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
   const sim=simulationSlip({esc,go});
-  const details=pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length+sim.tickets().length});
+  const details=pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length});
   const updateSearch=fixtureSearch({esc,live,clock,odds,sim,details});
   function sampleRow(f){
     const cells=k=>f.lines[k].map((v,i)=>`<button ${sim.attr(f,k,labels[k][i],v)} title="${labels[k][i]}">${v.toFixed(2)}</button>`).join("");
@@ -92,25 +92,25 @@
       <button>+${details.count(f)} markets &rsaquo;</button>
     </article>`;
   }
-  function schedule(rows,demo){
+  let limit=50;
+  function schedule(rows){
     const choices=[...new Set(rows.map(f=>f.country).filter(Boolean))].sort();
     const tabs=(values,key,current)=>values.map(k=>`<button data-${key}="${esc(k)}" class="${current===k?"on":""}">${esc(k)}</button>`).join("");
     const today=new Date().toISOString().slice(0,10);
-    let day="",content="";
+    let count=0,day="",content="";
     for(const f of rows.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))){
       if(scheduleTab==="Today"&&f.starts_at.slice(0,10)!==today)continue;
       if(scheduleTab==="Countries"&&country&&country!==f.country)continue;
+      if(++count>limit)break;
       const date=localTime(f,{weekday:"long",month:"2-digit",day:"2-digit"});
       if(date!==day){day=date;content+=`<h3>${esc(day)}</h3>`;}
-      content+=f.demo?sampleRow(f):`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
+      content+=`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
     }
     return `<section class="schedule">
-      <div class="sportTitle">Sports <b>Football</b>${demo?"<small>SIM · Test credits</small>":""}</div>
+      <div class="sportTitle">Sports <b>Football</b></div>
       <div class="strip period">${tabs(["Highlights","Today","Countries"],"period",scheduleTab)}</div>
       ${scheduleTab==="Countries"?'<div class="strip">'+tabs(["",...choices],"nation",country).replace('></button>','>All</button>')+'</div>':""}
-      ${demo?`<div class="strip">${tabs(Object.keys(labels),"line",line)}</div>
-      <div class="lineup legend"><div></div><div class="quote">${labels[line].map(x=>"<span>"+x+"</span>").join("")}</div></div>`:""}
-      ${content||'<div class="empty">No upcoming matches in this view.</div>'}</section>`;
+      ${content||'<div class="empty">No upcoming matches in this view.</div>'}${count>limit?'<button class="events" data-more-fixtures>Show more matches</button>':''}</section>`;
   }
   const liveStart=Date.now();
   const practice=[
@@ -158,18 +158,16 @@
   const listTickets=ticketList({esc,ghs,live,clock,samples,practice,go});
   let lastSchedule="";
   function render(){
-    const liveDemo=data.enabled===true&&data.wagering_enabled===false&&!data.fixtures.some(live);
-    if(liveDemo)practice.forEach(f=>simulateFootball(f,Math.floor((Date.now()-liveStart)/1000)));
-    const rows = liveDemo?data.fixtures.concat(practice):data.fixtures, mine = ["open","history"].includes(view);
+    const rows=data.fixtures.filter(f=>!f.demo&&!f.simulated&&!/^(demo-|sim-)/i.test(f.id)&&f.league!=="WIN B QA");
+    const mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
     $("filterName").hidden=!competition;
     $("filterName").textContent=competition+"  "+(competition==="England"?"Premier League":"La Liga")+"  \u00d7";
     $("liveCount").textContent=rows.filter(live).length;
 
     $("markets").style.display = mine?"none":"flex";
-    const demo=data.wagering_enabled===false&&!rows.some(f=>f.status==="SCHEDULED")&&data.enabled===true;
-    const feed=demo?rows.concat(samples):rows;
-    sim.update(feed,data.enabled===true&&data.wagering_enabled===false);
+    const feed=rows;
+    sim.update(feed,false);
     details.update(feed);
     updateSearch(feed,data.enabled!==undefined);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
@@ -178,8 +176,8 @@
     document.body.classList.toggle("ticketMode",mine);
     $("ticketList").hidden=!mine;
     const openButton=document.querySelector('.dock [data-view="open"]');
-    openButton.dataset.total=tickets.open.length+sim.tickets().length||"";
-    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:sim.tickets(),demo,visible:mine,signed:!!U.session.get(),error:ticketError});
+    openButton.dataset.total=tickets.open.length||"";
+    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:[],demo:false,visible:mine,signed:!!U.session.get(),error:ticketError});
     if(mine)return;
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
@@ -193,14 +191,14 @@
       if(view==="hours" && !(pending && until>=0 && until<=10800000)) continue;
       if(view==="live"&&!live(f)||view==="pending"&&!pending||view==="results"&&(pending||live(f))||view==="all"&&!pending&&!live(f)||view==="today"&&f.starts_at.slice(0,10)!==new Date().toISOString().slice(0,10)) continue;
       if(pending){upcoming.push(f);continue;}
-      const name = [practice.includes(f)?"DEMO":"",f.country,f.league].filter(Boolean).join(" · ");
+      const name = [f.country,f.league].filter(Boolean).join(" · ");
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(f);
     }
     const board=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("");
     const showSchedule=!["results","live"].includes(view)&&data.enabled!==false;
-    const scheduleKey=JSON.stringify([market,expanded,view,showSchedule,demo,scheduleTab,country,line,upcoming]);
-    if(demo&&$("matches").querySelector(".schedule")&&scheduleKey===lastSchedule){
+    const scheduleKey=JSON.stringify([market,expanded,view,showSchedule,limit,scheduleTab,country,line,upcoming]);
+    if(showSchedule&&$("matches").querySelector(".schedule")&&scheduleKey===lastSchedule){
       $("liveRows").innerHTML=board;
       const link=$("matches").querySelector(".events");
       if(link)link.textContent="All Live Events "+rows.filter(live).length+" ›";
@@ -208,7 +206,7 @@
     }
     lastSchedule=scheduleKey;
     if(!board&&!showSchedule){$("matches").innerHTML=`<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;return;}
-    $("matches").innerHTML='<div id="liveRows">'+board+'</div>'+(view==="all"?`<button class="events" data-view="live">All Live Events ${rows.filter(live).length} ›</button>`:"")+(showSchedule?schedule(upcoming,demo):"")||
+    $("matches").innerHTML='<div id="liveRows">'+board+'</div>'+(view==="all"?`<button class="events" data-view="live">All Live Events ${rows.filter(live).length} ›</button>`:"")+(showSchedule?schedule(upcoming):"")||
       `<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;
   }
   const sidebar=$("leagues").parentElement;
@@ -227,6 +225,7 @@
   $("inlineSlip").onclick=()=>{ $("showSlip").click(); $("slip").scrollIntoView({block:"nearest"}); };
   $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
   document.addEventListener("click",e=>{
+    if(e.target.closest("[data-more-fixtures]")){limit+=50;render();return;}
     const row=e.target.closest("[data-details]");
     if(row&&!e.target.closest("[data-pick]"))return details.open(row.dataset.details);
     const b=e.target.closest("button");
