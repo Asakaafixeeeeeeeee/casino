@@ -293,7 +293,7 @@
           status.textContent="Checking your MoMo name...";
           input.readOnly=true;
           const full_name=input.value;
-          const checked=await U.paymentApi("/api/user/withdraw/verify-name",{body:{full_name},timeout:12000});
+          const checked=await U.paymentApi("/api/user/withdraw/verify-name",{body:{full_name,idempotency_key:"verify-name:"+crypto.randomUUID()},timeout:12000});
           if(U.session.get()?.token!==session.token){password.value="";return;}
           const r=checked.ok ? await U.api("/api/me/name",{body:{
             full_name,current:password.value,expires:checked.data.expires,proof:checked.data.proof
