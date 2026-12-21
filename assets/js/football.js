@@ -6,6 +6,16 @@
   const api = (path, body) => U.paymentApi("/api/football"+path,{body,timeout:15000});
   let data = {fixtures:[]}, view = "all", league = "", market = "1X2", expanded = "";
   let picks = [], tickets = {open:[],history:[],wins:[]}, busy = false, sending = false;
+  if(U.session.get()){
+    $("account").innerHTML='GHS <span data-wallet-balance-num></span>';
+    U.wallet.paint();
+  }
+  $("findTeam").onclick=()=>{
+    $("filters").classList.add("searching");
+    $("search").focus();
+    $("filters").scrollIntoView();
+  };
+  let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
     if(f.status==="SCHEDULED") return new Date(f.starts_at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"});
@@ -32,6 +42,8 @@
   function render(){
     const rows = data.fixtures, mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+    $("filterName").hidden=!competition;
+    $("filterName").textContent=competition+"  "+(competition==="England"?"Premier League":"La Liga")+"  \u00d7";
     $("liveCount").textContent=rows.filter(live).length;
     $("soonCount").textContent=rows.filter(f=>f.status==="SCHEDULED").length;
     $("markets").style.display = mine?"none":"flex";
@@ -42,6 +54,7 @@
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
     const groups = new Map();
     for(const f of rows){
+      if(competition && !(competition==="England" ? /premier league/i.test(f.league) && (!f.country || /england/i.test(f.country)) : /la liga|laliga/i.test(f.league))) continue;
       if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
       const pending=f.status==="SCHEDULED";
       const until=Date.parse(f.starts_at)-Date.now();
@@ -71,8 +84,20 @@
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
-    if(d.view || d.league!==undefined) toggleMenu(false);
-    if(d.view){view=d.view;$("closeSlip").click();}
+    if(d.view || d.competition || d.league!==undefined){
+      toggleMenu(false);
+      competition=d.competition||"";
+      if(!b.closest("#views") && d.league===undefined){
+        league="";
+        $("search").value="";
+        $("filters").classList.remove("searching");
+        $("board").scrollIntoView();
+      }
+    }
+    if(d.competition){
+      view="all";
+      league="";
+    } else if(d.view){view=d.view;$("closeSlip").click();}
     else if(d.league!==undefined){league=d.league;if(["open","history"].includes(view))view="all";}
     else if(d.market)market=d.market;
     else if(d.expand)expanded=expanded===d.expand?"":d.expand;

@@ -11,7 +11,7 @@
 <title>Football — WIN B WIN</title>
 <meta name="description" content="WIN B Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=43">
-<link rel="stylesheet" href="assets/css/football.css?v=5">
+<link rel="stylesheet" href="assets/css/football.css?v=6">
 <link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png">
@@ -25,13 +25,37 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body class="sports">
-<header class="mast"><div><a class="wordmark" href="index.html">WIN B <i>Sports</i></a><a href="me.html" id="account">My Account</a><a class="deposit" href="wallet.html">Deposit</a></div></header>
-<nav class="sportsNav"><div><a href="index.html">Home</a><button data-view="all" class="on">Sports</button><button data-view="live">Live Betting</button><a href="games.html">Casino</a><button data-view="open">Open Bets</button><button data-view="history">Bet History</button></div></nav>
+<header class="mast"><div><a class="wordmark" href="index.html">WIN B <i>Sports</i></a>
+<button id="findTeam" aria-label="Search football"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6"/></svg></button>
+<a href="me.html" id="account">My Account</a></div></header>
+<div class="hub">
+<nav class="tiles" aria-label="Popular games">
+<a href="lotto.html"><img alt="" src="assets/img/thumbs/lotto.webp"><span>Lotto</span></a>
+<a href="aviator.html"><img alt="" src="assets/img/thumbs/sky-rush.webp"><span>Aviator</span></a>
+<a href="goal.html"><img alt="" src="assets/img/thumbs/volta-goal.webp"><span>Goal</span></a>
+<a href="bottle.html"><img alt="" src="assets/img/thumbs/volta-bottle-alt.webp"><span>Bottle</span></a>
+<a href="mines.html"><img alt="" src="assets/img/thumbs/volta-mines.webp"><span>Mines</span></a>
+<a href="roulette.html"><img alt="" src="assets/img/thumbs/roulette.webp"><span>Roulette</span></a>
+</nav>
+<nav class="shortcuts" aria-label="Sports shortcuts">
+<button data-view="all"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 7l5 4-2 5H9l-2-5ZM12 7V2M7 11l-5-1M17 11l5-1M9 16l-3 4M15 16l3 4"/></svg>All Sports</button>
+<button data-view="live"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h20v15H2ZM8 2l4 4 4-4M10 10l5 3-5 3Z"/></svg>Live</button>
+<a href="aviator.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 14 22 3l-7 18-4-6-9-1ZM11 15 22 3"/></svg>Aviator</a>
+<button data-view="pending"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3ZM3 10h18M8 3v4M16 3v4M8 15h2m4 0h2"/></svg>Upcoming</button>
+<button data-view="history"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></svg>History</button>
+<a href="games.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0ZM7 12h.2m4.8 0h.2m4.8 0h.2"/></svg>More</a>
+</nav>
+<div class="quick"><button data-view="today">Today's<br>football</button><button data-view="hours">Football in<br>next 3 hours</button><button data-competition="England">England<br>Premier League</button><button data-competition="Spain">Spain<br>La Liga</button></div>
+<nav class="hotRow"><a href="#featured">Hot</a><button data-view="all">Matches</button><a href="games.html">Games</a><button data-view="results">Results</button><a href="lotto.html">Lotto</a><button data-view="open">Open Bets</button></nav>
+<div id="featured">
+<a href="goal.html"><small>WIN B &nbsp; / &nbsp; FOOTBALL</small><strong>Goal</strong><span>View game &rarr;</span></a>
+<a href="aviator.html"><small>WIN B &nbsp; / &nbsp; LIVE CASINO</small><strong>Aviator</strong><span>View game &rarr;</span></a>
+</div></div>
 <main id="book">
-<aside><h2>Football</h2><input type="search" id="search" placeholder="Search team or league" aria-label="Search team or league"><div id="leagues"></div></aside>
+<aside id="filters"><h2>Football</h2><input type="search" id="search" placeholder="Search team or league" aria-label="Search team or league"><div id="leagues"></div></aside>
 <section id="board">
-<div class="strip" id="views"><button data-view="all">All</button><button data-view="live">Live <span id="liveCount"></span></button><button data-view="pending">Upcoming <span id="soonCount"></span></button><button data-view="hours">Next 3h</button><button data-view="today">Today</button><button data-view="results">Results</button></div>
-<div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
+<div class="strip" id="views"><button data-view="live">LIVE <span id="liveCount"></span></button><button data-view="all">Football</button><button data-view="pending">Upcoming <span id="soonCount"></span></button><button data-view="hours">Next 3h</button><button data-view="today">Today</button><button data-view="results">Results</button></div>
+<button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
 </section>
 <section id="slip"><h2>Betslip <span class="count">0</span><button id="closeSlip" aria-label="Close betslip">&times;</button></h2>
 <div id="picks"></div><div id="checkout" hidden><label>Stake (GHS) <input id="stake" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label><div id="return"></div><button id="place">Place Bet</button></div><div role="status" id="notice"></div></section>
@@ -47,6 +71,6 @@
 <dialog id="cup" aria-labelledby="winTitle"><div class="trophy">&#127942;</div><h2 id="winTitle">You won!</h2><div id="win"></div><button id="ack">View in Bet History</button></dialog>
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=60"></script>
-<script src="assets/js/football.js?v=5"></script>
+<script src="assets/js/football.js?v=6"></script>
 </body>
 </html>

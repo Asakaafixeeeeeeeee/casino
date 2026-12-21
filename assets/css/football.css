@@ -81,3 +81,42 @@
  .sports #views button{padding:12px 7px}
  .sports .mast .wordmark{white-space:nowrap}
 }
+
+.sports .hub{max-width:1170px;margin:auto;background:var(--bg-raised)}
+.mast svg,.shortcuts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.sports #account{margin-right:12px;border:1px solid var(--yellow);border-radius:5px;padding:6px 10px;font-size:13px;color:var(--yellow)}
+.sports .mast>div{height:56px;padding-left:5px}
+.sports .mast{background:linear-gradient(105deg,#141414,#352414)}
+.hub :is(.tiles,.quick,.hotRow,#featured){display:flex;overflow-x:auto;scrollbar-width:none;gap:7px;padding:9px 10px;scroll-snap-type:x proximity}
+.hub .tiles a{position:relative;padding:0;flex:1 0 max(57px,15%);aspect-ratio:1.06;overflow:hidden;border-radius:7px;background:var(--surface-2)}
+.tiles img{width:100%;height:100%;object-fit:cover}
+.tiles span{position:absolute;inset:auto 0 0;padding:20px 4px 5px;background:linear-gradient(transparent,#000e);font-size:clamp(10px,2.4vw,16px);font-weight:700;text-shadow:0 1px 3px black}
+.shortcuts{display:grid;grid-template-columns:repeat(6,1fr);padding:5px 0}
+.sports .shortcuts>*{display:flex;align-items:center;flex-direction:column;gap:6px;font-size:clamp(10px,2.3vw,14px);padding:5px 0;white-space:nowrap}
+.shortcuts .on,.sports #filterName,.sports #views .on{color:var(--yellow)}
+.shortcuts a:first-of-type svg{color:var(--orange)}
+.hub .quick button{flex:1 0 max(106px,25%);text-align:left;text-transform:uppercase;line-height:1.12;font-size:clamp(11px,2.5vw,14px);background:var(--surface-2);border-top:3px solid var(--orange);border-radius:4px;scroll-snap-align:start}
+.quick button:nth-child(2){border-color:#ad88ff}
+.quick button:nth-child(3){border-color:var(--yellow)}
+.quick button:nth-child(4){border-color:#7abfff}
+.hub .hotRow{align-items:center;border-block:1px solid var(--line);gap:16px;padding-block:0}
+.sports .hotRow>*{padding:10px 0;font-weight:600;white-space:nowrap}
+.hotRow a:first-child{color:var(--yellow);font-size:18px}
+.sports #featured a{flex:1 0 47%;padding:14px 18px;border-radius:10px;background:linear-gradient(90deg,#171610 10%,#12100fc9 42%,transparent),url('../img/thumbs/volta-goal.webp') right 40%/60% auto no-repeat;scroll-snap-align:center;border:1px solid var(--line)}
+.sports #featured a+a{background-image:linear-gradient(90deg,#160f17 10%,#160f17ce 42%,transparent),url('../img/thumbs/sky-rush.webp')}
+#featured small{font-size:10px;letter-spacing:1px;color:var(--yellow);font-weight:700}
+#featured strong{display:block;font-size:26px;font-style:italic;line-height:1.2;margin:4px 0 12px}
+#featured span{display:inline-block;border-radius:5px;background:var(--yellow);color:#151515;font-weight:bold;padding:5px 12px;font-size:12px}
+.sports #views{background:#111318;font-weight:bold}
+.sports #views button:first-child{font-size:16px;font-weight:800}
+.sports #book #filters:not(.azOpen):not(.searching){display:none}
+.sports #book{grid-template-columns:minmax(0,1fr) 282px}
+.sports #filters{grid-column:1/-1}
+#board{min-height:65vh}
+@media(max-width:740px){
+ .sports #featured a{flex-basis:93%}
+ .sports #book{display:block}
+ .sports #views button{flex:none;padding:12px 10px}
+ .sports #filters.searching{display:block}
+ #filters.searching #search{max-width:none}
+}
