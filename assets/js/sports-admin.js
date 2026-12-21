@@ -3,6 +3,71 @@
   const root=document.createElement("section");
   root.className="matchDesk";
   panel.firstElementChild.after(root);
+  // This editor never submits to the fixture control API or participates in its refresh cycle.
+  const replay=document.createElement('details');
+  replay.className='deskCard';
+  replay.innerHTML=`<summary>Scripted Match Replay</summary>
+    <p>Scheduled goals only. No betting or payouts. Each link plays its own schedule.</p>
+    <form class="fb-admin-form">
+      <label>Home<input name="home" maxlength="48" required></label>
+      <label>Away<input name="away" maxlength="48" required></label>
+      <label>Kickoff (local time)<input name="start" type="datetime-local" required></label>
+      <label>Added minutes<input name="extra" type="number" min="0" max="60" value="4" required></label>
+      <label>Half-time break (minutes)<input name="pause" type="number" min="0" max="60" value="15" required></label>
+      <div style="grid-column:1/-1" class="replayGoals"></div>
+      <button type="button">Add goal</button><button type="submit">Create replay link</button>
+      <output role="status"></output><a hidden target="_blank" rel="noopener noreferrer">Open scripted replay</a>
+      <button type="button" hidden>Copy replay link</button>
+    </form>`;
+  const editor=replay.querySelector('form'), rows=editor.querySelector('.replayGoals');
+  const link=editor.querySelector('a'), copy=editor.lastElementChild, message=editor.querySelector('output');
+  function changed(){link.hidden=copy.hidden=true;message.textContent='';}
+  function addGoal(minute='',side='home'){
+    if(rows.children.length>=50)return;
+    changed();
+    const row=document.createElement('div');
+    row.className='matchActions';
+    row.innerHTML=`<label>Minute<input type="number" min="1" max="150" required></label>
+      <label>Scoring team<select><option value="home">Home</option><option value="away">Away</option></select></label>
+      <button type="button">Remove</button>`;
+    row.querySelector('input').value=minute;
+    row.querySelector('select').value=side;
+    row.querySelector('button').onclick=()=>{row.remove();changed();};
+    rows.append(row);
+  }
+  editor.addEventListener('input',changed);
+  editor.querySelector('button').onclick=()=>addGoal();
+  editor.onsubmit=e=>{
+    e.preventDefault();e.stopPropagation();changed();
+    const fields=editor.elements;
+    const home=fields.home.value.trim(),away=fields.away.value.trim();
+    const extra=fields.extra.valueAsNumber, pause=fields.pause.valueAsNumber;
+    const start=Date.parse(fields.start.value);
+    if(!home||!away||home===away||!Number.isFinite(start))return message.textContent='Enter two different teams and a kickoff time.';
+    const goals=Array.from(rows.children,row=>[row.querySelector('input').valueAsNumber,row.querySelector('select').value]);
+    if(goals.some(([minute])=>minute>90+extra))return message.textContent='A goal is later than full time. Check added minutes.';
+    goals.sort((a,b)=>a[0]-b[0]);
+    const schedule=JSON.stringify({home,away,start,pause,extra,goals});
+    link.href='replay.html#'+encodeURIComponent(schedule);
+    link.hidden=copy.hidden=false;
+    const h=goals.filter(g=>g[1]==='home').length;
+    message.textContent=`Final score: ${h} : ${goals.length-h}`;
+    try{localStorage.setItem('football.replayDraft',schedule);}catch{}
+  };
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(link.href);message.textContent='Replay link copied.';}
+    catch{message.textContent='Open the replay and copy its address.';}
+  };
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem('football.replayDraft'));}catch{}
+  if(saved&&Array.isArray(saved.goals)){
+    for(const key of ['home','away','extra','pause'])editor.elements[key].value=saved[key];
+    const date=new Date(saved.start);
+    if(Number.isFinite(+date))editor.elements.start.value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    saved.goals.slice(0,50).forEach(g=>addGoal(g[0],g[1]));
+  }else{addGoal(20);addGoal(70,'away');addGoal(89);}
+  root.after(replay);
+  replay.classList.add('matchDesk');
   const coverage=d.provider?.coverage;
   if(coverage){
     const card=panel.firstElementChild;
