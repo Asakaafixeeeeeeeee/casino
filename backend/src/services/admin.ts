@@ -374,8 +374,8 @@ export const MAX_ADJUSTMENT = 50000;
 /* what a manual adjustment is, so the ledger and the audit log say so: a promotional reward or a bonus (credits),
    or a correction of a verified error (either way). Never a change to a bet's result. */
 export const ADJUST_KINDS: Record<string, string> = {
-  PROMO: "Promotional reward from WIN B casino",
-  BONUS: "Bonus from WIN B casino",
+  PROMO: "Promotional reward from MoolreBet",
+  BONUS: "Bonus from MoolreBet",
   CORRECTION: "",
 };
 function adjustKind(raw: unknown, amount: number): string {
@@ -418,7 +418,7 @@ async function postAdjustment(db: Pool, admin: string, uid: string, amount: numb
     await postMovement(client, {
       idempotencyKey: `adjust:${key}`,
       entryType: "ADJUSTMENT",
-      description: ADJUST_KINDS[kind] || (amount > 0 ? "Balance credited by WIN B casino" : "Balance debited by WIN B casino"),
+      description: ADJUST_KINDS[kind] || (amount > 0 ? "Balance credited by MoolreBet" : "Balance debited by MoolreBet"),
       reason,
       createdBy: admin,
       legs: amount > 0

@@ -6,7 +6,7 @@ import { GameError } from "./catalog.js";
 import { assertGameOpen, assertStakeAllowed } from "./availability.js";
 
 /*
- * WIN B Lotto: 5/90 draws. There is a daily scheduled draw, and an admin can add named draws of their own (with an
+ * MoolreBet Lotto: 5/90 draws. There is a daily scheduled draw, and an admin can add named draws of their own (with an
  * opening time, a closing time and a draw time). A ticket is one of:
  *   Direct-k  one line of k numbers (1-5); wins when every number on it is drawn
  *   Perm-k    every line of k numbers (2-5) from the 3+ numbers picked; each line that's fully drawn wins
@@ -28,7 +28,7 @@ import { assertGameOpen, assertStakeAllowed } from "./availability.js";
  */
 
 export const LOTTO_ID = "lotto";
-export const LOTTO_NAME = "WIN B Lotto";
+export const LOTTO_NAME = "MoolreBet Lotto";
 export const LOTTO_BALLS = 90;
 export const LOTTO_DRAWN = 5;
 /** A closed draw nobody published is published this long after its draw time, so no stake is ever left hanging. */

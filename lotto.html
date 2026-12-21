@@ -9,30 +9,30 @@
 <link rel="preconnect" href="https://asakaa-accounts.onrender.com" crossorigin>
 <meta name="theme-color" content="#14040a">
 <link rel="preload" as="image" href="assets/img/lotto/lotto-machine.svg">
-<title>WIN B Lotto — WIN B WIN</title>
-<meta name="description" content="WIN B Lotto: pick numbers from 1-90 for 5/90 draws — Direct, Perm and Banker tickets, payouts fixed when you buy, numbers drawn at random by the server.">
+<title>MoolreBet Lotto — MoolreBet</title>
+<meta name="description" content="MoolreBet Lotto: pick numbers from 1-90 for 5/90 draws — Direct, Perm and Banker tickets, payouts fixed when you buy, numbers drawn at random by the server.">
 <link rel="stylesheet" href="assets/css/styles.css?v=43">
 <link rel="stylesheet" href="assets/css/minigame.css">
 <link rel="stylesheet" href="assets/css/lotto.css?v=7">
-<link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/img/moolrebet-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png">
-<link rel="apple-touch-icon" sizes="120x120" href="assets/img/app/w-apple-touch-icon-120.png">
-<link rel="apple-touch-icon" sizes="152x152" href="assets/img/app/w-apple-touch-icon-152.png">
-<link rel="apple-touch-icon" sizes="167x167" href="assets/img/app/w-apple-touch-icon-167.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/img/app/w-apple-touch-icon-180.png">
-<meta name="apple-mobile-web-app-title" content="WIN B casino">
+<link rel="apple-touch-icon" href="assets/img/app/moolrebet-apple-touch-icon-180.png">
+<link rel="apple-touch-icon" sizes="120x120" href="assets/img/app/moolrebet-apple-touch-icon-120.png">
+<link rel="apple-touch-icon" sizes="152x152" href="assets/img/app/moolrebet-apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="assets/img/app/moolrebet-apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/img/app/moolrebet-apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-title" content="MoolreBet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script src="assets/js/data.js?v=58"></script>
-<script src="assets/js/splash.js?v=34"></script>
+<script src="assets/js/data.js?v=58-mb"></script>
+<script src="assets/js/splash.js?v=34-mb"></script>
 </head>
 <body class="game-page lt-page" data-shell="game">
 
 <header class="mg-header lt-header">
   <a class="mg-icon-btn" href="games.html?category=Live%20Casino" aria-label="Back to the lobby"><i data-icon="arrowLeft"></i></a>
-  <h1 class="mg-title lt-title">WIN B Lotto</h1>
+  <h1 class="mg-title lt-title">MoolreBet Lotto</h1>
   <span class="mg-balance lt-bal">GHS <b data-wallet-balance-num>0.00</b></span>
   <button class="mg-icon-btn" type="button" id="ltRulesBtn" aria-label="How to play"><i data-icon="info"></i></button>
 </header>
@@ -41,12 +41,12 @@
   <p class="lt-closed" id="ltSalesClosed" hidden><b>Ticket sales open soon.</b> You can look around and pick your numbers — buying a ticket isn't available yet.</p>
 
   <!-- welcome slides: they slide by themselves; swipe or use the arrows -->
-  <section class="lt-hero" id="ltHero" aria-roledescription="carousel" aria-label="WIN B Lotto">
+  <section class="lt-hero" id="ltHero" aria-roledescription="carousel" aria-label="MoolreBet Lotto">
     <div class="lt-hero-track" id="ltHeroTrack" aria-live="off">
       <article class="lt-slide lt-slide-welcome is-active" aria-roledescription="slide">
         <div class="lt-slide-copy">
           <span class="lt-eyebrow">Daily 5/90 draw</span>
-          <h2 class="lt-slide-title">Welcome to <b>WIN B Lotto</b></h2>
+          <h2 class="lt-slide-title">Welcome to <b>MoolreBet Lotto</b></h2>
           <p>Pick 1 to 5 numbers from 1 to 90. Daily and standard draws use server-generated results; named draws may use a result committed before ticket sales open. Winning tickets are paid straight to your balance.</p>
           <div class="lt-cta"><a class="lt-btn-gold" href="#ltPick">Pick your numbers</a><button type="button" class="lt-btn-glass" data-open-rules>How to play</button></div>
         </div>
@@ -70,7 +70,7 @@
           <p>One line of up to 5 numbers, every combination of your numbers, or a banker number with partners. Review your ticket before you buy — you get a ticket code for every one.</p>
           <div class="lt-cta"><button type="button" class="lt-btn-gold" data-open-rules>Read the rules</button></div>
         </div>
-        <div class="lt-slide-art lt-art-ticket"><img src="assets/img/lotto/lotto-ticket.svg" alt="A WIN B Lotto ticket with five numbered balls" width="520" height="340" loading="lazy"></div>
+        <div class="lt-slide-art lt-art-ticket"><img src="assets/img/lotto/lotto-ticket.svg" alt="A MoolreBet Lotto ticket with five numbered balls" width="520" height="340" loading="lazy"></div>
       </article>
 
       <article class="lt-slide lt-slide-fair" aria-roledescription="slide">
@@ -108,7 +108,7 @@
       <span class="lt-badge" id="ltStatus">Loading…</span>
       <span class="lt-draw-when" id="ltDrawWhen"></span>
     </div>
-    <h2 id="ltDrawTitle" class="lt-draw-title">WIN B Lotto</h2>
+    <h2 id="ltDrawTitle" class="lt-draw-title">MoolreBet Lotto</h2>
     <div class="lt-count" aria-live="off">
       <span class="lt-count-label" id="ltCountLabel">Betting closes in</span>
       <span class="lt-count-time" id="ltCount">--:--:--</span>
@@ -271,7 +271,7 @@
   <form method="dialog"><button class="btn btn-primary btn-block">Got it</button></form>
 </dialog>
 
-<script src="assets/js/site.js?v=60"></script>
-<script src="assets/js/lotto.js?v=9"></script>
+<script src="assets/js/site.js?v=60-mb"></script>
+<script src="assets/js/lotto.js?v=9-mb"></script>
 </body>
 </html>

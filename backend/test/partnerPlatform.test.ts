@@ -104,7 +104,7 @@ test("Flyers: admin templates and campaigns; partners get enabled templates, liv
   assert.deepEqual([f.partner.promo_code, f.partner.link_live], ["JOHN500", true]);
   assert.equal(f.campaigns.length, 0);
   await saveTemplate(env.db, ADMIN, "vip", { enabled: false });
-  const c = (await createCampaign(env.db, ADMIN, { title: "October welcome", headline: "Welcome to WIN B", offer: "100% first deposit bonus up to GHS 200", terms: "18+. T&Cs apply." })).campaign;
+  const c = (await createCampaign(env.db, ADMIN, { title: "October welcome", headline: "Welcome to MoolreBet", offer: "100% first deposit bonus up to GHS 200", terms: "18+. T&Cs apply." })).campaign;
   await createCampaign(env.db, ADMIN, { title: "Paused one", headline: "Not live", active: false });
   await assert.rejects(async () => createCampaign(env.db, ADMIN, { title: "x" }), isErr("invalid_campaign"));
   f = await partnerFlyers(env.db, await env.a());

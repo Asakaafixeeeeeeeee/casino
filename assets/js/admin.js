@@ -1858,7 +1858,7 @@
       const t = tplOf(tid);
       if (!t) return;
       if (on && (SPORTS.includes(t.id) || SPORTS.includes(cfgOf(t).layout))) {
-        const ok = await ask({ title: "Switch on " + esc(t.name) + "?", text: "WIN B has no sportsbook yet, so a sports flyer would advertise something players can't find.", yes: "Switch on anyway", danger: true });
+        const ok = await ask({ title: "Switch on " + esc(t.name) + "?", text: "MoolreBet has no sportsbook yet, so a sports flyer would advertise something players can't find.", yes: "Switch on anyway", danger: true });
         if (ok === null) { input.checked = false; return; }
       }
       input.disabled = true;
@@ -1893,7 +1893,7 @@
   function inviteLinkHtml(d) {
     const i = d.invite;
     const link = setupLink(d.token);
-    const msg = "Hello! You're invited to become a WIN B casino partner (" + rateOf(i.revshare_pct) + " revenue share). " +
+    const msg = "Hello! You're invited to become a MoolreBet partner (" + rateOf(i.revshare_pct) + " revenue share). " +
       "Open this link to set up your partner account: " + link + "\nIt works once, for your number " + i.phone + ", until " + dayOf(i.expires_at) + ".";
     return '<div class="alert alert-ok">Setup link ready for <b>' + tx(i.phone) + "</b>. Send it to the partner privately.</div>" +
       '<div class="apt-linkbox" data-pi-result>' +
@@ -4276,7 +4276,7 @@
     aviator: { title: "Aviator", lead: "Watch rounds and bets live, pause the game, and set its published RTP and bet limits." },
     lotto: { title: "Lotto", lead: "The daily 5/90 draw: set the draw time and payouts, see every draw and ticket, check the numbers once betting closes, then release the results to pay the winners." },
     partners: { title: "Partners", lead: "Add partners with a secure setup link, approve applications, pay commission and choose what partners can use.", actions: '<button class="btn btn-primary btn-sm" type="button" data-add-partner>' + U.icon("plus") + "Add partner</button>" },
-    support: { title: "Support", lead: "Players write from the chat button on every page; your replies show in their chat as “WIN B casino Support”. Unread conversations come first." },
+    support: { title: "Support", lead: "Players write from the chat button on every page; your replies show in their chat as “MoolreBet Support”. Unread conversations come first." },
   };
   const panelOf = (tab) => document.querySelector('[data-panel="' + tab + '"]');
   function showTab(tab, reload) {
@@ -4318,7 +4318,7 @@
     /* the overview's "needs your attention" cards follow the same counts */
     if (state.tab === "overview" && $("ovAttn")) $("ovAttn").innerHTML = attention();
     /* unread support messages show in the browser tab's title too, for an admin working in another tab */
-    document.title = (w.support ? "(" + w.support + ") " : "") + "Admin | WIN B WIN";
+    document.title = (w.support ? "(" + w.support + ") " : "") + "Admin | MoolreBet";
   }
 
   /* the sections menu: beside the page on a computer; on a phone it slides in from the menu button */

@@ -1,15 +1,15 @@
-/* WIN B Casino service worker: shows support-reply push notifications and opens the chat when one is tapped. */
+/* MoolreBet service worker: shows support-reply push notifications and opens the chat when one is tapped. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { /* plain text */ }
-  const title = data.title || "WIN B Casino ";
+  const title = data.title || "MoolreBet";
   const options = {
-    body: data.body || "You have received a new message from WIN B Support. Tap to view your conversation.",
-    icon: "/assets/img/app/w-icon-192.png?v=holiday",
-    badge: "/assets/img/winb-mark.svg",
+    body: data.body || "You have received a new message from MoolreBet Support. Tap to view your conversation.",
+    icon: "/assets/img/app/moolrebet-icon-192.png",
+    badge: "/assets/img/moolrebet-mark.svg",
     tag: data.tag || "support-reply",
     renotify: true,
     data: { url: data.url || "/support.html?chat=1" },

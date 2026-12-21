@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" role="img" aria-labelledby="t">
-  <title id="t">A WIN B Lotto ticket with five numbered balls</title>
+  <title id="t">A MoolreBet Lotto ticket with five numbered balls</title>
   <defs>
     <radialGradient id="tb0" cx="38%" cy="34%" r="70%" fx="34%" fy="28%">
       <stop offset="0" stop-color="#ff9a9a"/><stop offset=".45" stop-color="#e01f2d"/><stop offset=".86" stop-color="#5e0309"/><stop offset="1" stop-color="#000"/>
@@ -41,7 +41,7 @@
     <rect x="40" y="40" width="440" height="250" rx="16" fill="url(#paper)" mask="url(#holes)"/>
     <rect x="40" y="40" width="440" height="56" rx="16" fill="url(#band)"/>
     <rect x="40" y="80" width="440" height="16" fill="url(#band)"/>
-    <text x="96" y="78" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="3" fill="#ffd34d">WIN B LOTTO</text>
+    <text x="96" y="78" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="3" fill="#ffd34d">MoolreBet LOTTO</text>
     <text x="458" y="76" text-anchor="end" font-family="Arial, sans-serif" font-weight="700" font-size="14" fill="#ffe7a6">DAILY 5/90</text>
     <line x1="66" y1="40" x2="66" y2="290" stroke="#c9b48a" stroke-dasharray="5 6" stroke-width="2"/>
     <text x="96" y="128" font-family="Arial, sans-serif" font-weight="700" font-size="13" fill="#7a5a2a" letter-spacing="2">YOUR NUMBERS</text>

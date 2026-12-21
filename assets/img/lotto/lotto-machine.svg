@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" role="img" aria-labelledby="t">
-  <title id="t">A WIN B Lotto drawing machine: a glass drum full of numbered balls</title>
+  <title id="t">A MoolreBet Lotto drawing machine: a glass drum full of numbered balls</title>
   <defs>
     <radialGradient id="mb0" cx="38%" cy="34%" r="70%" fx="34%" fy="28%">
       <stop offset="0" stop-color="#ff9a9a"/><stop offset=".45" stop-color="#e01f2d"/><stop offset=".86" stop-color="#5e0309"/><stop offset="1" stop-color="#000"/>
@@ -46,7 +46,7 @@
   <ellipse cx="300" cy="438" rx="210" ry="18" fill="#000" opacity=".55"/>
   <path d="M150 432 L190 372 H410 L450 432 Z" fill="url(#base)" stroke="url(#goldH)" stroke-width="4"/>
   <rect x="150" y="426" width="300" height="14" rx="5" fill="url(#goldH)"/>
-  <text x="300" y="410" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="url(#gold)">WIN B LOTTO</text>
+  <text x="300" y="410" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="url(#gold)">MoolreBet LOTTO</text>
   <path d="M262 372 L276 322 H324 L338 372 Z" fill="url(#gold)"/>
   <!-- the ring that holds the drum -->
   <circle cx="300" cy="190" r="148" fill="none" stroke="url(#goldH)" stroke-width="9"/>

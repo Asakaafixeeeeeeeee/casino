@@ -1,4 +1,4 @@
-/* WIN B casino Partners: apply, then (once an admin approves you) a revenue-share portal: dashboard, referrals,
+/* MoolreBet Partners: apply, then (once an admin approves you) a revenue-share portal: dashboard, referrals,
    statistics, wallet (your account wallet and, kept apart, your commission wallet), promo materials (flyers and banners),
    game tools (real odds and finished rounds only), settings and support. Access is enforced by the balance service:
    partner data only comes back for an approved partner's own account, and features an admin switched off are refused there.
@@ -61,7 +61,7 @@
     '<ul class="prt-rules">' +
     "<li>Promote to adults only (18+). Never aim at children or students, or post where they gather.</li>" +
     "<li>Be honest: no promises of winning, “easy money” or guaranteed profits, and no fake wins or screenshots.</li>" +
-    "<li>No spam, and no bidding on the WIN B casino name in search ads.</li>" +
+    "<li>No spam, and no bidding on the MoolreBet name in search ads.</li>" +
     "<li>Always show <b>18+ · Play responsibly</b> with your link (our banners already do).</li>" +
     "<li>Your own accounts, fake accounts and accounts shared between people don't count, and commission from them is withheld.</li></ul>";
   const PITCH = "Share your link with your audience. You earn a share of the net gaming revenue the players you bring generate — what they stake minus what they win.";
@@ -72,9 +72,9 @@
   const step = (n, title, text) => '<div class="prt-step"><b>' + n + "</b><div><strong>" + title + "</strong><p>" + text + "</p></div></div>";
 
   function drawSignedOut() {
-    view.innerHTML = hero("WIN B casino Partners", PITCH) +
+    view.innerHTML = hero("MoolreBet Partners", PITCH) +
       '<div class="prt-steps">' +
-        step(1, "Apply", "Tell us where you'll promote WIN B casino — your page, channel, group or website.") +
+        step(1, "Apply", "Tell us where you'll promote MoolreBet — your page, channel, group or website.") +
         step(2, "Get approved", "We review every partner and set your revenue share.") +
         step(3, "Share and earn", "Use your link and promo code; follow your players, revenue and commission here.") +
       "</div>" +
@@ -82,13 +82,13 @@
   }
 
   function drawApply() {
-    view.innerHTML = hero("Become a WIN B casino partner", PITCH + " Your revenue share is set when we approve you.") +
+    view.innerHTML = hero("Become a MoolreBet partner", PITCH + " Your revenue share is set when we approve you.") +
       '<form class="panel prt-apply" id="applyForm">' +
-        '<div class="field"><label for="apChannel">Where will you promote WIN B casino?</label>' +
+        '<div class="field"><label for="apChannel">Where will you promote MoolreBet?</label>' +
         '<textarea id="apChannel" class="me-textarea" rows="3" maxlength="300" required placeholder="e.g. My football page on Facebook (12k followers) and a WhatsApp sports group"></textarea>' +
         '<span class="hint">Links help us review faster.</span></div>' +
         '<h3 class="me-sheet-sub">Marketing rules</h3>' + RULES +
-        '<label class="checkbox"><input type="checkbox" id="apAgree" required> I agree to promote WIN B casino by these rules.</label>' +
+        '<label class="checkbox"><input type="checkbox" id="apAgree" required> I agree to promote MoolreBet by these rules.</label>' +
         '<button class="btn btn-primary btn-block" type="submit">Send application</button></form>';
   }
 
@@ -379,16 +379,16 @@
 
   /* ready-made banners, each linked to the partner (tagged with its size) */
   const BANNERS = [
-    { file: "winb-728x90.png", w: 728, h: 90, label: "Leaderboard · 728 × 90", web: true },
-    { file: "winb-300x250.png", w: 300, h: 250, label: "Rectangle · 300 × 250", web: true },
-    { file: "winb-320x100.png", w: 320, h: 100, label: "Mobile · 320 × 100", web: true },
-    { file: "winb-1080x1080.jpg", w: 1080, h: 1080, label: "Social post · 1080 × 1080" },
-    { file: "winb-1080x1920.jpg", w: 1080, h: 1920, label: "Story / Status · 1080 × 1920" },
+    { file: "moolrebet-728x90.png", w: 728, h: 90, label: "Leaderboard · 728 × 90", web: true },
+    { file: "moolrebet-300x250.png", w: 300, h: 250, label: "Rectangle · 300 × 250", web: true },
+    { file: "moolrebet-320x100.png", w: 320, h: 100, label: "Mobile · 320 × 100", web: true },
+    { file: "moolrebet-1080x1080.jpg", w: 1080, h: 1080, label: "Social post · 1080 × 1080" },
+    { file: "moolrebet-1080x1920.jpg", w: 1080, h: 1920, label: "Story / Status · 1080 × 1920" },
   ];
   const bannerLink = (b) => link() + "&sub=banner_" + b.w + "x" + b.h;
   const embed = (b) => '<a href="' + bannerLink(b) + '" target="_blank" rel="sponsored noopener"><img src="' + location.origin + "/assets/img/partners/" + b.file +
-    '" width="' + b.w + '" height="' + b.h + '" alt="WIN B casino — Olympus, Mines and more. 18+ Play responsibly."></a>';
-  const caption = (b) => "Play Olympus, Mines, Roulette & more on WIN B casino — deposit and withdraw with mobile money. 18+ · Play responsibly. " + bannerLink(b);
+    '" width="' + b.w + '" height="' + b.h + '" alt="MoolreBet — Olympus, Mines and more. 18+ Play responsibly."></a>';
+  const caption = (b) => "Play Olympus, Mines, Roulette & more on MoolreBet — deposit and withdraw with mobile money. 18+ · Play responsibly. " + bannerLink(b);
   const banners = () =>
     '<h3 class="adm-h">Banners</h3><div class="prt-banners">' +
       BANNERS.map((b, i) => '<figure class="prt-banner"><div class="prt-banner-img"><img src="assets/img/partners/' + b.file + '" alt="' + esc(b.label) + ' banner" loading="lazy"></div>' +
@@ -584,7 +584,7 @@
           ? '<a class="btn btn-primary btn-sm" href="wallet.html">' + U.icon("plus") + "Deposit</a>"
           : '<p class="alert alert-info prt-acct-off">Deposits are switched off for your account.</p>') + "</div>" +
       (bal && !bal.ok ? '<p class="alert alert-err">' + errText(bal, "Couldn't load your account balance.") + "</p>" : "") +
-      '<p class="hint">Money you deposit is for playing on WIN B casino. Your partner commission is not part of this balance — it\'s in the commission wallet below.</p>' +
+      '<p class="hint">Money you deposit is for playing on MoolreBet. Your partner commission is not part of this balance — it\'s in the commission wallet below.</p>' +
       '<h4 class="prt-sub-h">Deposits and withdrawals</h4>' +
       (state.txs ? '<div id="txBox">' + txBlock() + "</div>" : '<p class="alert alert-err">' + errText(txs || { data: {} }, "Couldn't load your transactions.") + "</p>") +
       "</section>";
@@ -710,7 +710,7 @@
         '<input id="emailIn" type="email" maxlength="120" value="' + esc(a.email || "") + '"></div><button class="btn btn-primary btn-sm" type="submit">Save email</button>' +
         '<button class="btn btn-ghost btn-sm" type="button" data-edit-email>Cancel</button></form>') +
       scheduled(s.rate) +
-      '<p class="hint">Your commission percentage is set by the WIN B casino team and can only be changed by an admin. Settlement: ' + periodWord(s.settlementPeriod) + ".</p></div>" +
+      '<p class="hint">Your commission percentage is set by the MoolreBet team and can only be changed by an admin. Settlement: ' + periodWord(s.settlementPeriod) + ".</p></div>" +
 
       '<h3 class="adm-h">Referral settings</h3><div class="panel prt-linkbox">' +
         '<span class="prt-label">Referral link</span>' +
@@ -925,7 +925,7 @@
     ["Which players don't count?",
       "Your own accounts, fake accounts and accounts shared between people don't count, and commission from them is withheld."],
     ["Why is a feature switched off?",
-      "The WIN B casino team can switch partner features on or off for each account. If you need something that's switched off, contact support."],
+      "The MoolreBet team can switch partner features on or off for each account. If you need something that's switched off, contact support."],
   ];
   async function loadSupport() {
     const c = U.contact || {};
@@ -984,7 +984,7 @@
       const url = $(sh.dataset.share).value;
       if (navigator.share) {
         try {
-          return await navigator.share({ title: "WIN B casino", text: "Play on WIN B casino — 18+ · Play responsibly.", url });
+          return await navigator.share({ title: "MoolreBet", text: "Play on MoolreBet — 18+ · Play responsibly.", url });
         } catch (err) {
           if (err && err.name === "AbortError") return;
         }
@@ -1061,7 +1061,7 @@
     const btn = f.querySelector("button[type=submit]");
     if (f.id === "applyForm") {
       const channel = $("apChannel").value.trim();
-      if (channel.length < 10) return flash("error", "Tell us where you'll promote WIN B casino (at least 10 characters).");
+      if (channel.length < 10) return flash("error", "Tell us where you'll promote MoolreBet (at least 10 characters).");
       if (!$("apAgree").checked) return flash("error", "Please agree to the marketing rules.");
       const r = await busy(btn, () => post("/apply", { channel }));
       if (!r.ok) return flash("error", errText(r, "Couldn't send your application."));

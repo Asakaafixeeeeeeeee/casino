@@ -13,7 +13,7 @@
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
-    return matchTime(f)+(f.markets?.some(m=>m.estimate)?" | WIN B estimates":"");
+    return matchTime(f)+(f.markets?.some(m=>m.estimate)?" | MoolreBet estimates":"");
   }
   function matchTime(f) {
     if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return f.minute==null?"LIVE":"LIVE "+f.minute+"'";
@@ -36,7 +36,7 @@
     const options = (f.markets||[]).filter(m=>m.key===key);
     if(key==="1X2") options.sort((a,b)=>outcomeRank(a)-outcomeRank(b));
     return `<div class="prices">${options.map(m=>
-      `<button ${m.estimate?'disabled title="WIN B estimate only"':f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?lockedIcon:Number(m.odds).toFixed(2)}</button>`
+      `<button ${m.estimate?'disabled title="MoolreBet estimate only"':f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?lockedIcon:Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
@@ -162,7 +162,7 @@
   const listTickets=ticketList({esc,ghs,live,clock,samples,practice,go});
   let lastSchedule="";
   function render(){
-    const rows=data.fixtures.filter(f=>!f.demo&&!f.simulated&&!/^(demo-|sim-)/i.test(f.id)&&f.league!=="WIN B QA");
+    const rows=data.fixtures.filter(f=>!f.demo&&!f.simulated&&!/^(demo-|sim-)/i.test(f.id)&&!["WIN B QA","MoolreBet QA"].includes(f.league));
     const mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
     $("filterName").hidden=!competition;

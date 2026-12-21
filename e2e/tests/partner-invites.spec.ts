@@ -50,7 +50,7 @@ test("invitations: cancel and renew from the admin list; an existing player acce
   /* the player (signed in already) opens it: the page offers to accept with their account */
   await p.goto(fresh);
   await settle(p);
-  await expect(p.locator("#psView")).toContainText("already has a WIN B casino account");
+  await expect(p.locator("#psView")).toContainText("already has a MoolreBet account");
   await expect(p.locator("#psView")).toContainText("25%");
   await p.locator("#psPromo").fill("ACC" + String(Date.now()).slice(-6));
   await p.locator("#psBtn").click();

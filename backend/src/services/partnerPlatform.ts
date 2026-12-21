@@ -486,7 +486,7 @@ export async function gameTools(db: Pool, a: Affiliate, game: string) {
       note: "Every player's flight is drawn on its own; these are finished flights of all players together, with no names." };
   }
   /* other: each one-draw game's published return and its main odds */
-  /* WIN B roulette has 13 pockets (0–12); a spot pays x per unit staked, stake included */
+  /* MoolreBet roulette has 13 pockets (0–12); a spot pays x per unit staked, stake included */
   const names: Record<string, string> = { n7: "A single number", c1: "A column", red: "Red", odd: "Odd", low: "1–6" };
   const roulette = Object.entries(names).map(([spot, label]) => {
     const v = ROULETTE_SPOTS[spot]!;

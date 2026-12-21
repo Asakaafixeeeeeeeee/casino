@@ -765,7 +765,7 @@ async function claimPromo(db: Db, affiliateId: string, raw: unknown): Promise<st
   if (!/^[A-Z0-9]{4,16}$/.test(code) || String(raw ?? "").replace(/[\s]/g, "").length > 16) {
     throw new PartnerError("invalid_promo", "Use 4 to 16 letters and numbers, no spaces or symbols");
   }
-  if (/^(ADMIN|SUPPORT|RENDOWIN|WINB|WINBWIN|WINBCASINO|TEST|DEMO|FREE|BONUS)$/.test(code)) {
+  if (/^(ADMIN|SUPPORT|RENDOWIN|WINB|WINBWIN|WINBCASINO|MOOLREBET|TEST|DEMO|FREE|BONUS)$/.test(code)) {
     throw new PartnerError("promo_taken", "That promo code isn't available — choose another");
   }
   await db.query(`SELECT pg_advisory_xact_lock(hashtext('partner-codes'))`);

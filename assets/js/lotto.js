@@ -1,4 +1,4 @@
-/* WIN B Lotto (lotto.html). The server (backend games/lotto.ts) holds the draws, sells the tickets, generates server
+/* MoolreBet Lotto (lotto.html). The server (backend games/lotto.ts) holds the draws, sells the tickets, generates server
    results or verifies precommitted named-draw numbers, and pays winners; this page shows draws taking bets and lets players build a
    Direct, Perm or Banker ticket, confirm it and buy it, and lists their tickets and the published results. Above it, the
    welcome slides and below, the verified winners (real winning tickets of released draws only, by masked number). */
@@ -199,7 +199,7 @@
     if (!d) {
       badge.className = "lt-badge is-drawing";
       badge.textContent = "No draw open";
-      $("ltDrawTitle").textContent = "WIN B Lotto";
+      $("ltDrawTitle").textContent = "MoolreBet Lotto";
       $("ltDrawWhen").textContent = st.upcoming && st.upcoming[0] ? "Next: " + st.upcoming[0].name + " opens " + when(st.upcoming[0].opens_at) : "";
       $("ltCountLabel").textContent = "The next draw opens soon";
       $("ltCount").textContent = "—";
@@ -308,7 +308,7 @@
       const proof = d.seed ? `<details class="lt-verify"><summary>Verify this draw</summary><div class="lt-hash">${source}` +
         `<span>Seed</span><code>${esc(d.seed)}</code>${d.hash ? `<span>Fingerprint</span><code>${esc(d.hash)}</code>` : ""}</div></details>` : "";
       return `<article class="lt-row lt-result${first ? " lt-row-latest" : ""}">
-        <header class="lt-result-head"><b>WIN B Lotto — ${esc(d.name)}</b><span>Draw #${d.id}</span></header>
+        <header class="lt-result-head"><b>MoolreBet Lotto — ${esc(d.name)}</b><span>Draw #${d.id}</span></header>
         <dl class="lt-result-meta">
           <div><dt>Date</dt><dd>${esc(dayLong(d.draw_at))}</dd></div>
           <div><dt>Draw time</dt><dd>${esc(timeOnly(d.draw_at))}</dd></div>
@@ -378,7 +378,7 @@
     const balls = (state.banker && state.type === "BANKER" ? ballHtml(state.banker, " is-banker") : "") +
       (state.type === "BANKER" && state.againstAll ? '<span class="lt-all-tag">+ all 89</span>' : s.picks.map((n) => ballHtml(n)).join(""));
     return `<div class="lt-ticket lt-ticket-big">
-      <div class="lt-ticket-head"><span class="lt-ticket-brand">WIN B LOTTO</span><span>${esc(s.label)}</span></div>
+      <div class="lt-ticket-head"><span class="lt-ticket-brand">MoolreBet LOTTO</span><span>${esc(s.label)}</span></div>
       <div class="lt-ticket-draw">${esc(d.name)} · ${esc(when(d.draw_at))}</div>
       <div class="lt-row-balls">${balls}</div>
       <dl class="lt-slip-rows">

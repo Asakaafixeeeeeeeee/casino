@@ -1,4 +1,4 @@
-/* WIN B casino — partner flyer generator (assets/js/flyers.js). Mobile-first; everything is prefixed fly-. */
+/* MoolreBet — partner flyer generator (assets/js/flyers.js). Mobile-first; everything is prefixed fly-. */
 .fly { display: grid; gap: 14px; }
 .fly-note { margin: 0; font-size: .9rem; color: var(--muted, #b9bec8); }
 .fly-note b { color: var(--yellow, #ffc83d); letter-spacing: .04em; }

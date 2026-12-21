@@ -42,12 +42,12 @@
     return (g && g.name) || fallback;
   };
   const LOTTO = [
-    { page: "lotto.html", img: "assets/img/lotto/lotto-machine.svg", tag: "Daily draw", title: "WIN B Lotto",
+    { page: "lotto.html", img: "assets/img/lotto/lotto-machine.svg", tag: "Daily draw", title: "MoolreBet Lotto",
       text: "Pick 1 to 5 lucky numbers from 1–90. Five winning numbers are drawn every day.", cta: "Play Lotto" },
     { page: "lotto.html", img: "assets/img/lotto/lotto-ticket.svg", tag: "Fixed payouts", title: "Your numbers, your ticket",
       text: "Direct, Perm or Banker — payouts are fixed the moment you buy your Lotto ticket.", cta: "Pick my numbers" },
     { page: "lotto.html", img: "assets/img/thumbs/lotto.webp", tag: "Tonight's draw", title: "Will tonight be lucky?",
-      text: "Get your WIN B Lotto ticket before betting closes. Winners are paid straight to their balance.", cta: "Stake Lotto" },
+      text: "Get your MoolreBet Lotto ticket before betting closes. Winners are paid straight to their balance.", cta: "Stake Lotto" },
   ];
   const OTHERS = [
     { page: "bncwin.html", img: "assets/img/thumbs/bnc-win-v2.webp", tag: "New", fallback: "BNC WIN", text: "Green against red: cash out while your runner leads the race." },

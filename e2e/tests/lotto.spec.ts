@@ -1,4 +1,4 @@
-/* WIN B Lotto end to end, through the real screens: with ticket sales opened by the admin, a funded player picks
+/* MoolreBet Lotto end to end, through the real screens: with ticket sales opened by the admin, a funded player picks
    numbers, reviews and confirms a ticket (stake taken once, ticket code issued and listed); a Perm ticket costs stake
    × lines; the admin moves the draw so betting closes a minute from now, sees the server-drawn numbers only after it
    closes, releases the results, and the player's tickets show Won or Lost with the drawn numbers. The draw schedule
