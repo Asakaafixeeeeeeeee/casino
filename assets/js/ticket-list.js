@@ -97,12 +97,12 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   function openList(rows){
     if(!rows.length)return `<div class="noTickets"><span aria-hidden="true">⚽</span><strong>No open bets</strong>
       ${state.signed?"Your active tickets will appear here.":'<a href="register.html#login">Log in to see your tickets</a>'}</div>${state.demo?recommendations():""}`;
-    const shown=rows.filter(s=>filter==="All"||(preview&&filter==="Cashout Available")||(filter==="Live Games"&&s.legs.some(live)));
+    const shown=rows.filter(s=>filter==="All"||(filter==="Cashout Available"&&(preview||s.cashout>0))||(filter==="Live Games"&&s.legs.some(live)));
     return `<div class="ticketFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}</div>
       ${shown.map(s=>`<article class="activeTicket"><header>${s.practice?"<b>SIM</b>":""}<strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${s.legs.some(live)?"● Live":"Upcoming"}</span></header>
         ${s.legs.map(l=>`<div class="ticketLeg">${esc(l.match)}<small>${esc(l.key)} · ${esc(l.name)} @${Number(l.odds).toFixed(2)} · ${esc(clock(l))} ${live(l)?esc(l.home_score)+"–"+esc(l.away_score):""}</small></div>`).join("")}
         <footer><div>Stake <b>${ghs(s.stake)}</b><br>Potential return <b>${ghs(s.potential)}</b></div>
-        ${preview?"<strong>Demo cashout<br>GHS 1.00</strong>":"<small>Cashout unavailable</small>"}</footer></article>`).join("")||'<p class="empty">No matching open bets.</p>'}`;
+        ${preview?"<strong>Demo cashout<br>GHS 1.00</strong>":s.cashout>0&&!s.practice?`<button class="cashout" data-cashout="${esc(s.id)}" data-amount="${s.cashout}">Cashout<br>${ghs(s.cashout)}</button>`:"<small>Cashout unavailable</small>"}</footer></article>`).join("")||'<p class="empty">No matching open bets.</p>'}`;
   }
   function historyList(rows){
     let last="";

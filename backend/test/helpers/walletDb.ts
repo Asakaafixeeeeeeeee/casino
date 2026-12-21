@@ -66,6 +66,7 @@ const MIGRATIONS = [
   "057_payment_initiation_protection.sql",
   "058_deposit_failure_count.sql",
   "059_sports.sql",
+  "060_sports_match_engine.sql",
 
 ];
 

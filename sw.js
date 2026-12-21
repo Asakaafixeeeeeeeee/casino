@@ -17,7 +17,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const visible = wins.filter((c) => c.visibilityState === "visible");
-    if (visible.length) {
+    const support = !data.tag || data.tag === "support-reply";
+    if (visible.length && support) {
       /* they're on the site: the page shows its own in-site notification */
       visible.forEach((c) => c.postMessage({ type: "support-reply" }));
       return;

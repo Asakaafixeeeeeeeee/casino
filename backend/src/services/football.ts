@@ -17,7 +17,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     ),
     db.query(
       `SELECT f.id, l.name AS league, l.country, l.logo, f.provider_id, f.extra,
-              CASE WHEN f.automatic THEN greatest(0,least((90+f.extra)*60,floor(extract(epoch from now()-f.starts_at))::int)) ELSE f.elapsed END AS seconds,
+              sports_seconds(f) AS seconds, f.half, f.extra1, f.clock_at IS NOT NULL AS running, f.ht_until, h.logo_url AS home_logo_url, a.logo_url AS away_logo_url,
+              (SELECT coalesce(json_agg(json_build_object('kind',e.kind,'team',e.team,'player',e.player,'minute',e.minute) ORDER BY e.id),'[]') FROM sports_events e WHERE e.fixture_id=f.id) AS events,
               (SELECT coalesce(json_agg(p ORDER BY p.key,p.name),'[]') FROM sports_prices p WHERE p.fixture_id=f.id AND p.visible) AS markets, h.id AS home_team_id, h.name AS home_team,
               h.logo_data_url IS NOT NULL AS home_team_has_logo,
               a.id AS away_team_id, a.name AS away_team, a.logo_data_url IS NOT NULL AS away_team_has_logo,
@@ -53,8 +54,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
       ...feed.fixtures,
       ...custom.rows.map((row) => ({
         ...row,
-        home_team_logo: row.home_team_has_logo ? `/api/football/teams/${row.home_team_id}/logo` : null,
-        away_team_logo: row.away_team_has_logo ? `/api/football/teams/${row.away_team_id}/logo` : null,
+        home_team_logo: row.home_logo_url ?? (row.home_team_has_logo ? `/api/football/teams/${row.home_team_id}/logo` : null),
+        away_team_logo: row.away_logo_url ?? (row.away_team_has_logo ? `/api/football/teams/${row.away_team_id}/logo` : null),
         source: row.source,
       })),
     ] : [],

@@ -48,7 +48,8 @@ export function createApp(db: Pool): express.Express {
   // promotional images an admin uploads (as data: URLs, up to 2 MB of image), and the partner forms and campaigns
   app.use("/api/admin/flyer-assets", express.json({ limit: "3mb" }));
   app.use("/api/football/bets", express.json({limit:"8kb"}));
-  app.use(["/api/admin/football/control","/api/admin/football/teams"], express.json({ limit: "768kb" }));
+  app.use("/api/admin/football/control", express.json({ limit: "3mb" }));
+  app.use("/api/admin/football/teams", express.json({ limit: "768kb" }));
   app.use(["/api/admin/partners", "/api/admin/partner-permissions", "/api/admin/partner-invites", "/api/partners/invite", "/api/admin/flyer-templates", "/api/admin/flyer-campaigns",
     "/api/partners/flyers"], express.json({ limit: "8kb" }));
   app.use(express.json({ limit: "1kb" })); // we never take bulk bodies here

@@ -1,5 +1,5 @@
 import { authenticate,requireUser } from "../middleware/authenticate.js";
-import { placeSports,sportsTickets,acknowledge } from "../services/sportsBets.js";
+import { placeSports,sportsTickets,acknowledge,cashOut } from "../services/sportsBets.js";
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "pg";
@@ -34,6 +34,9 @@ export function footballRouter(db: Pool): Router {
   });
   router.post("/bets/:id/ack",authenticate,async(req,res,next)=>{
     try{res.json(await acknowledge(db,requireUser(req).id,String(req.params.id)));}catch(e){next(e);}
+  });
+  router.post("/bets/:id/cashout",authenticate,async(req,res,next)=>{
+    try{res.json(await cashOut(db,requireUser(req).id,String(req.params.id),Number(req.body?.amount)));}catch(e){next(e);}
   });
   return router;
 }

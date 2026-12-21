@@ -14,10 +14,16 @@
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
     if(f.status==="SCHEDULED") return new Date(f.starts_at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"});
+    if(f.status==="HALF_TIME") return "HT";
     if(f.status!=="LIVE") return f.status.replace("_"," ");
-    const s = Number(f.seconds || 0);
-    return "LIVE "+(s>=5460?"90+"+Math.floor(s/60-90):String(Math.floor(s/60)).padStart(2,"0"))+":"+String(s%60).padStart(2,"0");
+    const s = Number(f.seconds || 0), m = Math.floor(s/60), pad = n => String(n).padStart(2,"0");
+    const cap = f.half===1 ? 45 : 90;
+    const shown = f.half && m>=cap ? cap+"+"+(m-cap+1)+"'" : pad(m)+":"+pad(s%60);
+    return "LIVE "+(f.half===1?"1H ":f.half===2?"2H ":"")+shown+(f.running===false?" ⏸":"");
   }
+  const ICON={GOAL:"⚽",OWN_GOAL:"⚽ OG",PENALTY:"⚽ P",PENALTY_MISSED:"❌ P",YELLOW_CARD:"🟨",RED_CARD:"🟥",FOUL:"Foul",CORNER:"⛳",VAR:"📺 VAR"};
+  const timeline = f => (f.events||[]).filter(e=>e.kind!=="CORNER"&&e.kind!=="FOUL").slice(-4).map(e=>
+    `<span class="${e.team}">${ICON[e.kind]||esc(e.kind)} ${e.minute}'${e.player?" "+esc(e.player):""}</span>`).join("");
   const photo = src => /^(https:\/\/|data:image\/(png|jpeg|webp);base64,|\/api\/football\/)/.test(src)
     ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
   function odds(f,key) {
@@ -31,6 +37,7 @@
     return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}">${practice.includes(f)?`<span data-clock="${f.id}">${demoClock(f)}</span>`:esc(clock(f))} ${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
+      ${live(f)&&f.events?.length?`<div class="timeline">${timeline(f)}</div>`:""}
       <div>${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
       ${expanded===f.id?`<div class="more">${keys.map(k=>`<div class="marketTitle">${esc(k)}</div>${odds(f,k)}`).join("")||"No open markets"}</div>`:""}</article>`;
   }
@@ -220,6 +227,17 @@
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
+    if(d.cashout){
+      if(b.disabled||!confirm("Cash out this bet for "+ghs(d.amount)+"?"))return;
+      b.disabled=true;
+      api("/bets/"+d.cashout+"/cashout",{amount:Number(d.amount)}).then(async r=>{
+        U.toast?.(r.ok?"Cashed out "+ghs(r.data.payout):(r.data?.message||"Cash out failed. Try again."),r.ok?"success":"error");
+        if(r.ok)U.refreshBalance();
+        await refresh();
+      });
+      return;
+    }
+    if(d.notify!==undefined){enableAlerts(b);return;}
     if(d.view==="open"||d.view==="history"){ $("closeSlip").click();go(d.view);return; }
     if(d.view || d.competition || d.league!==undefined){
       toggleMenu(false);
@@ -275,6 +293,7 @@
     sending=false;$("stake").disabled=false;
     if(r.ok){
       picks=[];resetKey();$("stake").value="";view="open";$("closeSlip").click();U.refreshBalance();
+      offerAlerts();
     }
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
     slip();await refresh();
@@ -314,14 +333,48 @@
       if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
     }finally{busy=false;if(queued){queued=false;void refresh();}}
   }
+  // Phone notifications (installed app only): goals, cards, penalties, half time, full time and wins on matches you've staked.
+  const installed=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+  const canPush=installed&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const key64=s=>Uint8Array.from(atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  async function subscribed(){
+    try{return Notification.permission==="granted"&&!!await (await navigator.serviceWorker.ready).pushManager.getSubscription();}catch{return false;}
+  }
+  async function enableAlerts(button){
+    try{
+      const k=await U.paymentApi("/api/support/push-key");
+      if(!k.ok||!k.data?.key)throw Error("Notifications aren't available right now.");
+      if(await Notification.requestPermission()!=="granted")throw Error("Notifications were not allowed on this device.");
+      const reg=await navigator.serviceWorker.register("/sw.js").then(()=>navigator.serviceWorker.ready);
+      const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key64(k.data.key)});
+      const r=await U.paymentApi("/api/support/push-subscribe",{body:sub.toJSON()});
+      if(!r.ok)throw Error("Couldn't turn notifications on. Try again.");
+      button?.remove();
+      U.toast?.("Match alerts are on: goals, cards, half time, full time and wins.","success");
+    }catch(e){U.toast?.(e.message||"Could not enable notifications.","error");}
+  }
+  async function offerAlerts(){
+    if(!canPush||!U.session.get()||Notification.permission==="denied"||document.getElementById("matchAlerts")||await subscribed())return;
+    const b=document.createElement("button");
+    b.id="matchAlerts";b.dataset.notify="";b.className="alerts";
+    b.textContent="🔔 Turn on match alerts for your bets";
+    $("ticketList").before(b);
+  }
+  if(location.hash==="#open")setTimeout(()=>go("open"),0);
+  offerAlerts();
   const client=document.createElement("script");
   client.src=U.paymentBase+"/api/football-io/socket.io.js";
   client.onload=()=>window.io(U.paymentBase||location.origin,{path:"/api/football-io"}).on("football:update",refresh);
   document.head.append(client);
   refresh();setInterval(refresh,10000);
   setInterval(()=>{
-    for(const f of data.fixtures)if(f.status==="LIVE")f.seconds=Number(f.seconds||0)+1;
-    for(const s of tickets.open)for(const l of s.legs)if(l.status==="LIVE")l.seconds++;
+    const step=f=>{
+      if(f.status!=="LIVE"||f.running===false)return;
+      const cap=f.half===1?(45+Number(f.extra1||0))*60:f.half===2?(90+Number(f.extra||0))*60:Infinity;
+      f.seconds=Math.min(cap,Number(f.seconds||0)+1);
+    };
+    data.fixtures.forEach(step);
+    for(const s of tickets.open)s.legs.forEach(step);
     if(data.fixtures.some(live)||view==="open"||document.querySelector("[data-clock]")||details.simulating())render();
   },1000);
 })();
