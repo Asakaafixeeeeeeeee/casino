@@ -40,16 +40,34 @@
       ${expanded===f.id?`<div class="more">${keys.map(k=>`<div class="marketTitle">${esc(k)}</div>${odds(f,k)}`).join("")||"No open markets"}</div>`:""}</article>`;
   }
   // Temporary, display-only samples. Never added to data.fixtures or the betslip.
+  const extraFixtures=[
+    ["England","Premier League","London City|Mersey Town|York Athletic|Brighton Vale|Bristol Park|Oxford Rovers"],
+    ["Spain","La Liga","Madrid Norte|Sevilla Azul|Valencia Mar|Bilbao Unido|Malaga Sur|Vigo FC"],
+    ["Ghana","Premier League","Takoradi Stars|Tamale Lions|Tema United|Ho City|Cape Coast Stars|Sunyani FC"],
+    ["Germany","Bundesliga","Berlin SC|Munich West|Bremen 04|Hamburg Union|Dortmund City|Köln SV"],
+    ["Italy","Serie A","Milano Verde|Roma City|Torino SC|Parma Calcio|Napoli Blu|Verona United"],
+    ["France","Ligue 1","Paris Nord|Lyon SC|Nice FC|Monaco Sud|Lille City|Lens Union"],
+    ["Portugal","Primeira Liga","Lisboa SC|Porto Azul|Braga FC|Faro United|Madeira City|Coimbra AC"],
+    ["Netherlands","Eredivisie","Ajax Park|Rotterdam SC|Utrecht City|Eindhoven West|Alkmaar FC|Breda United"],
+    ["Brazil","Serie A","Rio Verde|Santos Azul|Recife SC|Bahia FC|Porto Sul|Sao Paulo City"],
+    ["South Africa","Premiership","Cape Town City|Durban FC|Soweto Stars|Pretoria SC|East London FC|Jozi United"]
+  ].flatMap(([country,league,clubs],j)=>{
+    const names=clubs.split("|");
+    return [0,1,2].map(k=>{
+      const i=j*3+k,home=.26+(i*7%29)/100,draw=.24+(i%5)/100;
+      return [62000+i,country,league,names[2*k],names[2*k+1],.95/home,.95/draw,.95/(1-home-draw)];
+    });
+  });
   const samples=[
     [28114,"Australia","A-League","Macarthur FC","Central Coast Mariners",1.81,3.90,4.10],
     [34129,"Azerbaijan","Premier League","Imisli FK","Sabah Masazir",9.80,5.60,1.25],
     [33515,"Saudi Arabia","Saudi Pro League","Al-Riyadh SC","Al-Hilal SFC",20,11.50,1.09],
     [10392,"Türkiye","Super Lig","Trabzonspor","Kocaelispor",1.52,4.67,5.80],
-    [50726,"Ghana","Premier League","Accra Lions","Kumasi Stars",2.15,3.25,3.40]
+    [50726,"Ghana","Premier League","Accra Lions","Kumasi Stars",2.15,3.25,3.40],...extraFixtures
   ].map(([id,country,league,home_team,away_team,a,x,b],i)=>({
     id:"demo-"+id,country,league,home_team,away_team,status:"SCHEDULED",demo:true,
-    starts_at:new Date(Math.ceil(Date.now()/900000)*900000+[30,80,145,210,300][i]*60000).toISOString(),
-    lines:{"1X2":[a,x,b],"O/U 2.5":[1.85+i*.03,1.95-i*.03],"DC":[1/a+1/x,1/a+1/b,1/x+1/b].map(n=>Math.max(1.01,1/n)),"BTTS":[1.78+i*.05,2.02-i*.05]}
+    starts_at:new Date(Math.ceil(Date.now()/900000)*900000+([30,80,145,210,300][i]??(300+(i-4)*30))*60000).toISOString(),
+    lines:{"1X2":[a,x,b],"O/U 2.5":[1.85+(i%5)*.03,1.95-(i%5)*.03],"DC":[1/a+1/x,1/a+1/b,1/x+1/b].map(n=>Math.max(1.01,1/n)),"BTTS":[1.78+(i%5)*.05,2.02-(i%5)*.05]}
   }));
   let scheduleTab="Highlights",line="1X2",country="";
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
@@ -89,14 +107,27 @@
   const practice=[
     ["Ghana","Premier League","Tema City","Cape Coast FC",1,0,16],
     ["England","Premier League","Northbridge","Eastford",1,1,38],
-    ["Spain","La Liga","Real Costa","Deportivo Azul",0,2,63]
+    ["Spain","La Liga","Real Costa","Deportivo Azul",0,2,63],
+    ["Italy","Serie A","Firenze Red","Torino Blue",0,0,12],
+    ["Germany","Bundesliga","Berlin Eagles","Bavaria FC",2,1,52],
+    ["France","Ligue 1","Lyon Stars","Paris Athletic",0,1,32],
+    ["Ghana","Premier League","Kumasi City","Osu Wanderers",2,2,71],
+    ["Portugal","Primeira Liga","Porto City","Lisbon Stars",1,0,23]
   ].map(([country,league,home_team,away_team,home_score,away_score,minute],i)=>({
     country,league,home_team,away_team,home_score,away_score,minute,id:"preview-"+i,
     status:"LIVE",starts_at:new Date(liveStart-minute*60000).toISOString(),
-    simulated:true,initial:[home_score,away_score],share:[.54,.50,.45][i],markets:[]
+    simulated:true,initial:[home_score,away_score],share:[.54,.50,.45,.52,.56,.47,.51,.48][i],markets:[]
   }));
   function demoClock(f){return clock(f);}
   const slider=$("featured");
+  function moveGames(direction){
+    const step=slider.children[1].offsetLeft-slider.children[0].offsetLeft;
+    const last=slider.scrollWidth-slider.clientWidth;
+    const left=direction<0&&slider.scrollLeft<3?last:direction>0&&slider.scrollLeft>=last-3?0:slider.scrollLeft+direction*step;
+    slider.scrollTo({left,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  $("prevGame").onclick=()=>moveGames(-1);
+  $("nextGame").onclick=()=>moveGames(1);
   let paused=false, nextSlide=Date.now()+10000;
   slider.addEventListener("pointerdown",()=>paused=true);
   for(const name of ["pointerup","pointercancel"]) window.addEventListener(name,()=>{
@@ -105,11 +136,10 @@
   slider.addEventListener("scroll",()=>nextSlide=Date.now()+10000,{passive:true});
   setInterval(()=>{
     if(document.hidden||paused||Date.now()<nextSlide||slider.matches(":focus-within"))return;
-    const step=slider.children[1].offsetLeft-slider.children[0].offsetLeft;
-    const end=slider.scrollLeft+slider.clientWidth>=slider.scrollWidth-3;
-    slider.scrollTo({left:end?0:slider.scrollLeft+step,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    moveGames(1);
     nextSlide=Date.now()+10000;
   },250);
+  let lastSchedule="";
   function render(){
     const liveDemo=data.enabled===true&&data.wagering_enabled===false&&!data.fixtures.some(live);
     if(liveDemo)practice.forEach(f=>simulateFootball(f,Math.floor((Date.now()-liveStart)/1000)));
@@ -145,7 +175,16 @@
     }
     const board=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("");
     const showSchedule=!["results","live"].includes(view)&&data.enabled!==false;
-    $("matches").innerHTML=board+(view==="all"?`<button class="events" data-view="live">All Live Events ${rows.filter(live).length} ›</button>`:"")+(showSchedule?schedule(upcoming,demo):"")||
+    const scheduleKey=JSON.stringify([market,expanded,view,showSchedule,demo,scheduleTab,country,line,upcoming]);
+    if(demo&&$("matches").querySelector(".schedule")&&scheduleKey===lastSchedule){
+      $("liveRows").innerHTML=board;
+      const link=$("matches").querySelector(".events");
+      if(link)link.textContent="All Live Events "+rows.filter(live).length+" ›";
+      return;
+    }
+    lastSchedule=scheduleKey;
+    if(!board&&!showSchedule){$("matches").innerHTML=`<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;return;}
+    $("matches").innerHTML='<div id="liveRows">'+board+'</div>'+(view==="all"?`<button class="events" data-view="live">All Live Events ${rows.filter(live).length} ›</button>`:"")+(showSchedule?schedule(upcoming,demo):"")||
       `<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;
   }
   const sidebar=$("leagues").parentElement;

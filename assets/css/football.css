@@ -102,8 +102,8 @@
 .hub nav.hotRow{justify-content:space-between;align-items:center;border-block:1px solid var(--line);gap:16px;padding-block:0}
 .sports .hotRow>*{padding:10px 0;font-weight:600;white-space:nowrap}
 .hotRow a:first-child{color:var(--yellow);font-size:18px}
-.sports #featured a{flex:1 0 47%;padding:14px 18px;border-radius:10px;background:linear-gradient(90deg,#171610 10%,#12100fc9 42%,transparent),url('../img/thumbs/volta-goal.webp') right 40%/60% auto no-repeat;scroll-snap-align:center;border:1px solid var(--line)}
-.sports #featured a+a{background-image:linear-gradient(90deg,#160f17 10%,#160f17ce 42%,transparent),url('../img/thumbs/sky-rush.webp')}
+.sports #featured a{flex:1 0 47%;padding:14px 18px;border-radius:10px;background:#151519;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:center;border:1px solid var(--line)}
+
 #featured small{font-size:10px;letter-spacing:1px;color:var(--yellow);font-weight:700}
 #featured strong{display:block;font-size:26px;font-style:italic;line-height:1.2;margin:4px 0 12px}
 #featured span{display:inline-block;border-radius:5px;background:var(--yellow);color:#151515;font-weight:bold;padding:5px 12px;font-size:12px}
@@ -149,7 +149,7 @@
 .schedule .game,.schedule .comp{background:var(--surface);color:white}
 
 body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
-.sports #featured a[style]{background-image:linear-gradient(90deg,#161517 12%,#161517c9 40%,transparent),var(--art)}
+
 .sports #featured a{padding:10px 15px;scroll-snap-align:start}
 .sports #featured{scroll-padding-left:10px;overscroll-behavior-x:contain}
 .sports #featured strong{font-size:22px;margin:2px 0 7px}
@@ -218,3 +218,44 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 .priceCell .up::before{content:"↑"}
 .priceCell .down::before{content:"↓"}
 #pendingDetails .prices{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+#featured a img{position:absolute;inset:0 0 0 auto;width:60%;height:100%;object-fit:cover;object-position:center 40%;z-index:-2}
+#featured a::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#151519 38%,#15151999 55%,transparent 87%);z-index:-1}
+#pendingDetails header button[data-action="back"]{outline:none;box-shadow:none;border:0;background:none;line-height:1;font-size:32px}
+#pendingDetails header button[data-action="back"]:focus-visible{color:#fff;text-shadow:0 0 8px var(--yellow)}
+@media(min-width:741px){
+ .sports .hub .tiles a{aspect-ratio:1.95;flex:1 1 0}
+ .sports .hub .tiles img{object-position:50% 30%}
+ .sports .hub .quick button{flex:1 1 0}
+ .sports #featured a{flex:0 0 calc((100% - 14px)/3)}
+ .sports #featured{gap:7px}
+ .sports .hub nav.hotRow{gap:24px;justify-content:flex-start;padding:0 16px}
+ .sports .hotRow #inlineSlip{margin-left:auto}
+ .sports .hub,.sports #book,.sports .mast>div{width:calc(100% - 32px)}
+ .sports #book{grid-template-columns:minmax(0,1fr) 230px}
+ .sports #book>*{border-radius:9px}
+ .sports #board{overflow:hidden}
+ #slip h2,#filters h2{border-radius:9px 9px 0 0}
+ .sports #views button{padding:12px 10px}
+ .sports #featured a:hover,.sports .tiles a:hover{box-shadow:0 0 0 1px var(--yellow)}
+}
+@media(min-width:1050px){
+ .sports #book{grid-template-columns:202px minmax(0,1fr) 255px;gap:14px}
+ .sports #book #filters:not(.azOpen):not(.searching),.sports #book #filters{display:block;grid-column:1;position:sticky;top:8px;max-height:90vh;overflow:auto}
+ .sports #leagues button{width:100%;padding:11px 14px}
+ .sports #book #filters h2{color:var(--yellow)}
+ .sports .game{padding:10px 14px}
+ .sports .teams>div{font-size:14px;min-height:23px}
+ .sports .shortcuts{padding:1px 0}
+ .sports .shortcuts>*{flex-direction:row;justify-content:center;gap:9px;padding:10px}
+ .sports #views button{flex:1}
+ .sports #featured a{padding:14px 18px}
+ .sports .hub .quick button{padding:10px 16px}
+
+}
+
+.slideControls{display:none}
+@media(min-width:741px){
+ .sports .hub{position:relative}
+ .sports .slideControls{position:absolute;bottom:48px;left:-5px;right:-5px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+ .sports .slideControls button{pointer-events:auto;background:#090b0ee6;border-radius:50%;width:30px;height:30px;font:24px/28px Arial;padding:0;color:#ffc83d}
+}
