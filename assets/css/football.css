@@ -534,3 +534,31 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 #ticketList [data-help]{right:0}
 #ticketList [data-return]{left:0}
 #ticketList .cashHelp{margin:0;padding:12px;line-height:1.5;font-size:13px;background:var(--surface-3)}
+
+/* Ticket Details: state-specific stadium lighting and watermarks */
+#ticketDetails{--wash:#41335f;--accent:#d5bafa}
+#ticketDetails[data-phase=PENDING]{--wash:#173e6c;--accent:#93d0ff}
+#ticketDetails[data-phase=LIVE]{--wash:#075449;--accent:#67efbc}
+#ticketDetails[data-phase=WIN]{--wash:#68420f;--accent:#ffda70}
+#ticketDetails[data-phase=LOST]{--wash:#572438;--accent:#ffa1ac}
+#ticketDetails[data-phase=VOID]{--wash:#354257;--accent:#c4d1e6}
+#ticketDetails[data-phase=CASHED_OUT]{--wash:#17455b;--accent:#81e6fb}
+#ticketDetails>header{background:linear-gradient(110deg,#121419 5%,var(--wash) 165%);border-color:var(--accent)}
+#ticketDetails .ticketSummary{position:relative;isolation:isolate;overflow:hidden;padding:14px 16px 12px;background:linear-gradient(155deg,var(--wash),#111621 92%)}
+.ticketSummary:before{content:"";position:absolute;inset:0;background:url("../img/football/stadium-photo.jpg") center 54%/cover;opacity:.15;mix-blend-mode:luminosity;z-index:-2}
+.ticketArt{position:absolute;z-index:-1;pointer-events:none;left:51%;top:49%;transform:translate(-50%,-50%) rotate(-12deg);width:clamp(112px,35vw,164px);color:var(--accent)}
+.ticketArt svg{width:100%;height:auto;opacity:.13;stroke-width:.85}
+.ticketArt img{width:100%;opacity:.28}
+[data-phase=WIN] .ticketArt{transform:translate(-50%,-50%);width:clamp(140px,42vw,195px)}
+#ticketDetails .ticketSummary>div{color:#e0e5ee;font-size:14px;line-height:1.45;margin-bottom:9px}
+#ticketDetails .ticketMeta{align-items:flex-start}
+#ticketDetails .ticketMeta small{color:#d0d8e4;font-size:11px}
+.ticketMeta small:last-child{flex-shrink:0}
+#ticketDetails .ticketState{display:inline-flex;align-items:center;gap:6px;border-radius:20px;background:#090e18a3;color:var(--accent);padding:4px 12px;font-size:13px}
+.ticketState:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#ticketDetails .ticketSummary .credit{color:var(--accent);font-variant-numeric:tabular-nums}
+.ticketSummary hr{border-color:#ffffff30}
+.ticketSummary b{font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #080911}
+#ticketDetails .ticketActions{margin:16px 0 0}
+#ticketDetails .ticketActions button[data-remix]{color:#131720;background:var(--accent)}
+#ticketDetails .ticketActions button[data-copy-win]{border:1px solid var(--accent);background:#11141acc;color:var(--accent)}

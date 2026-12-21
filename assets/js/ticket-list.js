@@ -73,16 +73,28 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       <dl><dt>Pick</dt><dd>${esc(pick)} @${Number(l.odds).toFixed(2)}</dd>
       <dt>Market</dt><dd>${esc(l.key)}</dd><dt>Outcome</dt><dd>${esc(outcome)}</dd></dl></article>`;
   }
+  // The same phase controls the label, palette and decorative watermark.
+  const ticketArt={
+    PENDING:"M12 4a9 9 0 1 0 .01 0M12 8v5l4 2M9 1h6M12 1v3M18 6l2-2",
+    LIVE:"M12 1a11 11 0 1 0 .01 0M12 7l5 4-2 6H9l-2-6zM12 7V3L9 1.5M12 3l3-1.5M7 11L3 9 2 6M3 9l-2 3M17 11l4-2 1-3M21 9l2 3M9 17l-3 3-3-1M6 20l3 2.5M15 17l3 3 3-1M18 20l-3 2.5",
+    LOST:"M4 3h16v9q0 6-8 10-8-4-8-10zM9 8l6 6M15 8l-6 6",
+    VOID:"M4 10a9 9 0 1 1 2 8M4 4v6h6M8 13h8",
+    CASHED_OUT:"M3 7V5l14-3v5M3 7h18v14H3ZM21 11h-7v6h7M16 14h1",
+    RUNNING:"M5 2h14M5 22h14M7 2v5l10 10v5M17 2v5L7 17v5"
+  };
   function showTicket(t,refresh=false){
     const running=t.status==="OPEN";
     const offset=refresh?sheet.scrollTop:0;
     const unfolded=refresh&&sheet.querySelector("details")?.open;
     current=t.id;lastTicket=t;
     const total=t.legs.reduce((v,l)=>v*Number(l.odds),1).toFixed(2);
+    const stage=phase(t);
+    sheet.dataset.phase=stage;
+    const art=stage==="WIN"?'<img alt="" src="assets/img/win-cup.png">':icon(ticketArt[stage]||ticketArt.RUNNING);
     sheet.innerHTML=`<header><button data-back>‹ Back</button><strong>Ticket Details</strong><div><a href="support.html" aria-label="Support">?</a><a href="sports.html" aria-label="Home">⌂</a></div></header>
-      <section class="ticketSummary"><div><small>Ticket ID · ${esc(t.id)}</small><small>${esc(stamp(t.created_at))}</small></div>
-      <div>${t.legs.length===1?"Singles":"Multiple"}<strong>${running?"Running &middot; "+title[phase(t)].replace("Running","Awaiting result"):title[t.status]||esc(t.status)}</strong></div>
-      <div>${t.status==="VOID"?"Stake returned":"Total WINBCASINO return"}<strong class="${t.status==="LOST"?"":"credit"}">${running?"?":ghs(t.payout)}</strong></div>
+      <section class="ticketSummary"><span class="ticketArt" aria-hidden="true">${art}</span><div class="ticketMeta"><small>Ticket ID · ${esc(t.id)}</small><small>${esc(stamp(t.created_at))}</small></div>
+      <div>${t.legs.length===1?"Singles":"Multiple"}<strong class="ticketState">${stage==="RUNNING"?"Awaiting result":title[stage]||esc(stage)}</strong></div>
+      <div>${t.status==="VOID"?"Stake returned":"Total WINBCASINO return"}<strong class="credit">${running?"&mdash;":ghs(t.payout)}</strong></div>
       <hr><div>Total stake <b>${ghs(t.stake)}</b></div><div>Total odds <b>${total}</b></div>
       ${running?"<div>Total potential win <b>"+ghs(t.potential)+"</b></div>":""}
       ${t.bonus?`<div>Total bonus <b>${ghs(t.bonus)}</b></div>`:""}
