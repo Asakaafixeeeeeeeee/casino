@@ -79,7 +79,9 @@
         <p id="wdFirstCopy">First withdrawal: send GHS 10.00 straight to your registered Mobile Money wallet.</p>
         <button class="btn-topup" type="button" id="wdInstant" disabled>Withdraw GHS 10.00</button>
       </div>
-      <button class="btn-topup" type="button" id="wdSubmit" disabled>Withdraw Now</button>
+      <p class="pay-note-extra" id="wdModeHint" aria-live="polite"></p>
+      <button class="btn-topup" type="button" id="wdSubmit" disabled>Checking withdrawal settings...</button>
+      <p class="pay-note-extra" id="wdSettings" hidden><a href="me.html#withdraw-settings">Change withdrawal mode</a></p>
 
       <ol class="pay-notes">
         <li>Maximum per transaction is GHS 50,000.00</li>
@@ -95,6 +97,6 @@
 
 <script src="assets/js/data.js?v=58-winbc"></script>
 <script src="assets/js/site.js?v=62-winbc-cup1"></script>
-<script src="assets/js/wallet.js?v=60-withdraw"></script>
+<script src="assets/js/wallet.js?v=61-mode"></script>
 </body>
 </html>

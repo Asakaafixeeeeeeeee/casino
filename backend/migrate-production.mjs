@@ -74,6 +74,7 @@ const migrationFiles = [
   "068_cashout_prices.sql",
   "069_moolre_deposits.sql",
   "070_moolre_prompt.sql",
+  "071_kings_instant_default.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

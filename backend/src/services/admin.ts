@@ -135,7 +135,7 @@ export async function searchUsers(db: Pool, input: { q?: unknown; status?: unkno
   const params = [text, phone, status, kyc];
   const [rows, count] = await Promise.all([
     db.query(`SELECT u.id, u.username, u.full_name, u.phone, u.status::text AS status, u.kyc_status::text AS kyc, u.created_at, u.last_login_at,
-                     coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, coalesce(u.withdraw_mode, 'manual') AS withdraw_mode,
+                     coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, CASE WHEN u.kings_mode THEN u.kings_withdraw_mode ELSE u.withdraw_mode END AS withdraw_mode,
                      coalesce(b.available, 0) AS balance, a.status AS partner,
                      (SELECT coalesce(sum(e.amount), 0) FROM ledger_entries e JOIN ledger_journal j ON j.id = e.journal_id
                        WHERE e.user_id = u.id AND j.entry_type = 'DEPOSIT' AND e.direction = 'CREDIT') AS deposited
@@ -206,7 +206,7 @@ export async function userDetail(db: Pool, id: unknown) {
   const q = async (sql: string) => (await db.query(sql, [uid])).rows;
   const [profile, dep, wd, bets, adj, ledger, recentBets, actions, limits, perGame, rewards] = await Promise.all([
     q(`SELECT u.id, u.username, u.full_name, u.phone, u.status::text AS status, u.kyc_status::text AS kyc, u.created_at, u.last_login_at,
-              coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, coalesce(u.withdraw_mode, 'manual') AS withdraw_mode,
+              coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, CASE WHEN u.kings_mode THEN u.kings_withdraw_mode ELSE u.withdraw_mode END AS withdraw_mode,
               coalesce(b.available, 0) AS balance,
               a.code AS partner_code, a.status AS partner_status,
               ra.code AS referred_by_code, ru.username AS referred_by
@@ -330,8 +330,8 @@ export async function setUserWithdrawalPrivileges(
   input: { kings_mode?: unknown; instant_withdraw_limit?: unknown }
 ) {
   const uid = await mustFindUser(db, id);
-  const cur = (await db.query<{ kings_mode: boolean; instant_withdraw_limit: string | null; withdraw_mode: string }>(
-    `SELECT kings_mode, instant_withdraw_limit, withdraw_mode FROM users WHERE id = $1`,
+  const cur = (await db.query<{ kings_mode: boolean; instant_withdraw_limit: string | null; withdraw_mode: string; kings_withdraw_mode: string }>(
+    `SELECT kings_mode, instant_withdraw_limit, withdraw_mode, kings_withdraw_mode FROM users WHERE id = $1`,
     [uid]
   )).rows[0]!;
   let kingsMode = cur.kings_mode;
@@ -363,7 +363,7 @@ export async function setUserWithdrawalPrivileges(
   return {
     kings_mode: kingsMode,
     instant_withdraw_limit: instantLimit,
-    withdraw_mode: cur.withdraw_mode === "instant" ? "instant" : "manual",
+    withdraw_mode: (kingsMode ? cur.kings_withdraw_mode : cur.withdraw_mode) === "instant" ? "instant" : "manual",
   };
 }
 

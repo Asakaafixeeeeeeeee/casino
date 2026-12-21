@@ -54,7 +54,7 @@ export async function userWithdrawalPrivileges(client: Pool | PoolClient, userId
   const row = (await client.query<{ kings_mode: boolean; instant_withdraw_limit: string | null; withdraw_mode: string }>(
     `SELECT coalesce((to_jsonb(u)->>'kings_mode')::boolean, false) AS kings_mode,
             to_jsonb(u)->>'instant_withdraw_limit' AS instant_withdraw_limit,
-            coalesce(to_jsonb(u)->>'withdraw_mode', 'manual') AS withdraw_mode
+            CASE WHEN u.kings_mode THEN u.kings_withdraw_mode ELSE u.withdraw_mode END AS withdraw_mode
        FROM users u WHERE u.id = $1`,
     [userId]
   )).rows[0];
@@ -97,7 +97,13 @@ export async function saveWithdrawalMode(db: Pool, userId: string, mode: unknown
       403
     );
   }
-  await db.query(`UPDATE users SET withdraw_mode = $2, updated_at = now() WHERE id = $1`, [userId, mode]);
+  const saved = await db.query(
+    `UPDATE users SET
+       kings_withdraw_mode = CASE WHEN kings_mode THEN $2 ELSE kings_withdraw_mode END,
+       withdraw_mode = CASE WHEN kings_mode THEN withdraw_mode ELSE $2 END,
+       updated_at = now() WHERE id = $1 AND kings_mode = $3`,
+    [userId, mode, current.kings_mode]);
+  if (!saved.rowCount) throw new WithdrawalError("mode_changed", "Your withdrawal settings changed. Refresh and try again.", 409);
   return { ...current, withdraw_mode: mode };
 }
 

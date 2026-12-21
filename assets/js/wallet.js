@@ -643,6 +643,9 @@
           recipientLabel.textContent="MoMo name: "+recipient;
         }else{
           recipientLabel.textContent=data.message||"Could not confirm the wallet. Please sign in again.";
+          if (data.error === "name_mismatch") {
+            recipientLabel.textContent = "MoMo name mismatch. Verify your registered full name under Me > Account settings before using Instant.";
+          }
           retry.hidden=false;
         }
       }catch{
@@ -657,6 +660,7 @@
     const minHint = document.querySelector(".pay-min");
     let available = 0, winnings = 0, sending = false, requestKey, lastRequest;
     let kingsMode = false, canChoose = false, mode = "manual", instantAvailable = false, instantMin = 10, instantLimit = 10, firstEligible = false;
+    let modeLoaded = false;
     const isInstantSubmit = () => canChoose && mode === "instant";
     const currentMin = () => isInstantSubmit() ? instantMin : WITHDRAW_MIN;
     const currentMax = () => isInstantSubmit() ? Math.min(available, instantLimit, Number(wdAmount.max)) : Math.min(available, Number(wdAmount.max));
@@ -665,7 +669,15 @@
       const v = Number(wdAmount.value);
       const minAmt = currentMin();
       const maxAmt = currentMax();
-      submit.disabled = sending || (isInstantSubmit() && (!instantAvailable || !recipient)) || !wdAmount.validity.valid || !(v >= minAmt && v <= maxAmt);
+      const fast = isInstantSubmit();
+      submit.textContent = !modeLoaded ? "Checking withdrawal settings..." : fast ? "Withdraw instantly" : "Request manual withdrawal";
+      const hint = $("wdModeHint");
+      if (hint) hint.textContent = !modeLoaded ? "" : !fast ? "Manual withdrawals require approval."
+        : !instantAvailable ? "Instant withdrawals are temporarily unavailable."
+        : !recipient ? "Instant withdrawals require a verified MoMo wallet."
+        : "Instant limit: " + U.money(instantLimit);
+      if ($("wdSettings")) $("wdSettings").hidden = !modeLoaded || !canChoose;
+      submit.disabled = !modeLoaded || sending || (isInstantSubmit() && (!instantAvailable || !recipient)) || !wdAmount.validity.valid || !(v >= minAmt && v <= maxAmt);
       if (instant) instant.disabled = sending || !firstEligible || !recipient;
     };
     wdAmount.addEventListener("input", sync);
@@ -684,6 +696,7 @@
       available = Number(d.withdrawable);
       if (display) display.textContent = available.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       winnings = Number(d.winnings ?? d.withdrawable ?? 0);
+      modeLoaded = true;
       kingsMode = d.kings_mode === true;
       canChoose = d.can_choose_withdraw_mode === true;
       mode = d.withdraw_mode === "instant" ? "instant" : "manual";
