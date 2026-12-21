@@ -237,7 +237,6 @@
       });
       return;
     }
-    if(d.notify!==undefined){enableAlerts(b);return;}
     if(d.view==="open"||d.view==="history"){ $("closeSlip").click();go(d.view);return; }
     if(d.view || d.competition || d.league!==undefined){
       toggleMenu(false);
@@ -293,7 +292,6 @@
     sending=false;$("stake").disabled=false;
     if(r.ok){
       picks=[];resetKey();$("stake").value="";view="open";$("closeSlip").click();U.refreshBalance();
-      offerAlerts();
     }
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
     slip();await refresh();
@@ -333,35 +331,7 @@
       if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
     }finally{busy=false;if(queued){queued=false;void refresh();}}
   }
-  // Phone notifications (installed app only): goals, cards, penalties, half time, full time and wins on matches you've staked.
-  const installed=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
-  const canPush=installed&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
-  const key64=s=>Uint8Array.from(atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-  async function subscribed(){
-    try{return Notification.permission==="granted"&&!!await (await navigator.serviceWorker.ready).pushManager.getSubscription();}catch{return false;}
-  }
-  async function enableAlerts(button){
-    try{
-      const k=await U.paymentApi("/api/support/push-key");
-      if(!k.ok||!k.data?.key)throw Error("Notifications aren't available right now.");
-      if(await Notification.requestPermission()!=="granted")throw Error("Notifications were not allowed on this device.");
-      const reg=await navigator.serviceWorker.register("/sw.js").then(()=>navigator.serviceWorker.ready);
-      const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key64(k.data.key)});
-      const r=await U.paymentApi("/api/support/push-subscribe",{body:sub.toJSON()});
-      if(!r.ok)throw Error("Couldn't turn notifications on. Try again.");
-      button?.remove();
-      U.toast?.("Match alerts are on: goals, cards, half time, full time and wins.","success");
-    }catch(e){U.toast?.(e.message||"Could not enable notifications.","error");}
-  }
-  async function offerAlerts(){
-    if(!canPush||!U.session.get()||Notification.permission==="denied"||document.getElementById("matchAlerts")||await subscribed())return;
-    const b=document.createElement("button");
-    b.id="matchAlerts";b.dataset.notify="";b.className="alerts";
-    b.textContent="🔔 Turn on match alerts for your bets";
-    $("ticketList").before(b);
-  }
   if(location.hash==="#open")setTimeout(()=>go("open"),0);
-  offerAlerts();
   const client=document.createElement("script");
   client.src=U.paymentBase+"/api/football-io/socket.io.js";
   client.onload=()=>window.io(U.paymentBase||location.origin,{path:"/api/football-io"}).on("football:update",refresh);

@@ -8,7 +8,7 @@ self.addEventListener("push", (event) => {
   const title = data.title || "WIN B Casino 🔔";
   const options = {
     body: data.body || "You have received a new message from WIN B Support. Tap to view your conversation.",
-    icon: "/assets/img/winb-mark.svg",
+    icon: "/assets/img/app/w-icon-192.png?v=holiday",
     badge: "/assets/img/winb-mark.svg",
     tag: data.tag || "support-reply",
     renotify: true,
