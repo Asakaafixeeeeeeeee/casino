@@ -56,6 +56,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
       ...feed.fixtures,
       ...custom.rows.map((row) => ({
         ...row,
+        ...(row.status==="SCHEDULED" ? {home_score:null,away_score:null} : {}),
         home_team_logo: row.home_logo_url ?? (row.home_team_has_logo ? `/api/football/teams/${row.home_team_id}/logo` : null),
         away_team_logo: row.away_logo_url ?? (row.away_team_has_logo ? `/api/football/teams/${row.away_team_id}/logo` : null),
         source: row.source,

@@ -34,7 +34,7 @@ test("football feed, clock, markets, wallet and trophy",async()=>{
   await admin({action:"wagering",enabled:true});
   const start=new Date(Date.now()+3600000).toISOString();
   const {id}=await admin({action:"create",country:"Ghana",league:"Cup",home:"A",away:"B",extra:10,hs:0,as:0,start,logo:"https://example.org/logo.png",
-    home_logo:"https://example.org/a.png",generate:false});
+    home_logo:"https://example.org/a.png",generate:false,correct_pick:"3-2",correct_price:25});
   const event={eventId:7,homeTeamName:"C",awayTeamName:"D",tournament:{name:"League",id:5},startTime:start,
     markets:[{name:"1X2",status:1,outcomes:[{name:"1",odds:2,active:1}]}]};
   await syncFeed(db,{data:{events:[event]}},"PENDING");
@@ -45,6 +45,8 @@ test("football feed, clock, markets, wallet and trophy",async()=>{
   const live=(await page()).find(f=>f.id===first.id)!;
   assert.equal(live.seconds,930);assert.equal(live.status,"LIVE");assert.equal(live.home_score,1);
   const mine0=(await page()).find(f=>f.id===id)!;
+  assert.equal(mine0.home_score,null);assert.equal(mine0.away_score,null);
+  assert.ok(mine0.markets.some((p:any)=>p.key==="Correct Score"&&p.name==="3-2"&&Number(p.odds)===25));
   assert.equal(mine0.logo,"https://example.org/logo.png");assert.equal(mine0.home_team_logo,"https://example.org/a.png");
   const line={action:"line",id,market:"1X2",selection:"1",price:2,visible:true,locked:false};
   await admin(line);
@@ -69,10 +71,13 @@ test("football feed, clock, markets, wallet and trophy",async()=>{
   const open=(await sportsTickets(db,userId)).open;
   assert.equal(open.length,2);
   // kickoff → live, clock running, odds tick
+  await db.query("UPDATE football_fixtures SET home_score=3,away_score=2 WHERE id=$1",[id]);
   await admin({action:"kickoff",id});
   await db.query("UPDATE football_markets SET tick_at=now()-interval '18 seconds' WHERE fixture_id=$1",[id]);
   await tickSports(db);
   assert.equal((await page()).find(f=>f.id===id)!.status,"LIVE");
+  const kicked=(await page()).find(f=>f.id===id)!;
+  assert.deepEqual([kicked.home_score,kicked.away_score],[0,0]);
   assert.equal(Number((await find()).manual),3.01);
   // goal event raises score and freezes markets; undo reverses it
   await admin({action:"event",id,kind:"GOAL",team:"home",player:"Ama"});

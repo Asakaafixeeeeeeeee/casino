@@ -90,9 +90,16 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
         id=(await c.query(`INSERT INTO football_fixtures(league_id,home_team_id,away_team_id,starts_at,source,
           published,automatic,extra,extra1,ht_minutes,home_score,away_score,max_stake,max_payout)
           VALUES($1,$2,$3,$4,'custom',true,true,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-          [league,h,a,start,integer(b.extra,60,4),integer(b.extra1,30,2),integer(b.ht_minutes,60,15),integer(b.hs,99,0),integer(b.as,99,0),
+          [league,h,a,start,integer(b.extra,60,4),integer(b.extra1,30,2),integer(b.ht_minutes,60,15),0,0,
            money(b.max_stake),money(b.max_payout)])).rows[0].id;
         if(b.generate!==false)await seed(c,id);
+        if(b.correct_price!=null && b.correct_price!==""){
+          const price=Number(b.correct_price);
+          check(price>1 && price<100000 && /^(?:[0-4]-[0-4]|Other)$/.test(b.correct_pick),"Choose a correct score and enter decimal odds above 1.");
+          await c.query(`INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended,locked,visible,drift)
+            VALUES($1,'Correct Score',$2,$3,'custom',false,false,true,0)
+            ON CONFLICT(fixture_id,market_key,selection) DO UPDATE SET manual=EXCLUDED.odds,drift=0`,[id,b.correct_pick,price]);
+        }
         break;
       }
       case "generate":await custom();await seed(c,id);break;
@@ -114,7 +121,7 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
       case "score":{
         const m=await custom();
         check(["LIVE","SCHEDULED","HALF_TIME"].includes(m.status),"This match is over");
-        const hs=integer(b.hs),as=integer(b.as);
+        const hs=m.status==="SCHEDULED"?0:integer(b.hs),as=m.status==="SCHEDULED"?0:integer(b.as);
         await c.query(`UPDATE football_fixtures SET home_score=$2,away_score=$3,extra=$4,extra1=$5,ht_minutes=$6,
           freeze_until=CASE WHEN (home_score,away_score) IS DISTINCT FROM ($2::int,$3::int) THEN now()+interval '15 seconds' ELSE freeze_until END,
           updated_at=now() WHERE id=$1`,[id,hs,as,integer(b.extra,60,m.extra),integer(b.extra1,30,m.extra1),integer(b.ht_minutes,60,m.ht_minutes)]);
@@ -283,7 +290,7 @@ export async function tickSports(db:Pool){
     for(const r of (await db.query(sql)).rows)changes.push({fixture:r.id,title,body:line(r)});
   };
   await run(`UPDATE football_fixtures f SET status='LIVE',half=1,clock_base=0,clock_at=starts_at,
-    home_score=coalesce(home_score,0),away_score=coalesce(away_score,0),updated_at=now()
+    home_score=0,away_score=0,updated_at=now()
     WHERE automatic AND source='custom' AND status='SCHEDULED' AND starts_at<=now() RETURNING f.id,${names}`,"Kick-off");
   await run(`UPDATE football_fixtures f SET status='HALF_TIME',clock_base=2700,clock_at=null,ht_home=home_score,ht_away=away_score,
     ht_until=now()+make_interval(mins=>ht_minutes),updated_at=now()

@@ -72,7 +72,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     });
   }
   function score(f){
-    return `<div class="scoreTime">${esc(clock(f))} ${f.status==="LIVE"&&!String(f.id).startsWith("sm-")?(f.seconds>=2700?"H2":"H1"):""} <b>${f.paused?"GOAL · Updating odds":""}</b></div>
+    return `<div class="scoreTime"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> <b>${f.paused?"GOAL · Updating odds":""}</b></div>
       ${["home","away"].map(side=>`<div class="scoreSide">${crest(f,side)}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}
       <button data-action="tickets">Open Bets (${openCount()}) ›</button>`;
   }
@@ -83,7 +83,8 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     const color=["#b82849","#2357b6","#08725f","#874599","#a94420","#137590"][seed%6];
     const shape=seed%2?"M5 9 32 3 59 9V34Q57 57 32 69Q7 57 5 34Z":"M4 6H60V36Q60 57 32 69Q4 57 4 36Z";
     const image=photo(f[side+"_team_logo"]);
-    return `<span aria-hidden="true" class="teamCrest">${image}
+    if(image)return `<span aria-hidden="true" class="teamCrest">${image}</span>`;
+    return `<span aria-hidden="true" class="teamCrest">
       <svg viewBox="0 0 64 72" focusable="false">
         <path d="${shape}" fill="${color}" stroke="#ffdc8e" stroke-width="2"/>
         <path d="${shape}" transform="translate(4 4) scale(.875)" fill="none" stroke="#fff" stroke-width="1.5"/>
@@ -173,7 +174,10 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
       if(!f){box.close();return;}
       if(live(f)&&get(".scoreBox")){
         current=f;
-        get(".scoreBox").innerHTML=score(f);
+        get(".scoreTime span").textContent=clock(f);
+        get(".scoreTime b").textContent=f.paused?"Updating odds":"";
+        box.querySelectorAll(".scoreSide b").forEach((b,i)=>b.textContent=(i?f.away_score:f.home_score)??"");
+        get(".scoreBox [data-action=tickets]").textContent="Open Bets ("+openCount()+") >";
         const next=JSON.stringify(f.markets);
         if(next!==signature){
           const top=box.scrollTop;

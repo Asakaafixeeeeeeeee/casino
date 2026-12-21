@@ -29,7 +29,7 @@
   const timeline = f => (f.events||[]).filter(e=>e.kind!=="CORNER"&&e.kind!=="FOUL").slice(-4).map(e=>
     `<span class="${e.team}">${ICON[e.kind]||esc(e.kind)} ${e.minute}'${e.player?" "+esc(e.player):""}</span>`).join("");
   const photo = src => /^(https:\/\/|data:image\/(png|jpeg|webp);base64,|\/api\/football\/)/.test(src)
-    ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
+    ? `<img alt="" src="${esc(src)}">` : "";
   const lockedIcon = '<svg role="img" aria-label="Locked" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg>';
   const outcomeRank = m => ({"1":0,home:0,x:1,draw:1,"2":2,away:2})[String(m.name).toLowerCase()] ?? 3;
   function odds(f,key) {
@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}">${practice.includes(f)?`<span data-clock="${f.id}">${demoClock(f)}</span>`:esc(clock(f))} ${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -353,6 +353,13 @@
     };
     data.fixtures.forEach(step);
     for(const s of tickets.open)s.legs.forEach(step);
-    if(data.fixtures.some(live)||view==="open"||document.querySelector("[data-clock]")||details.simulating())render();
+    if(view==="open"||details.simulating())render();
+    else {
+      const byId=new Map(data.fixtures.filter(live).map(f=>[String(f.id),f]));
+      for(const el of document.querySelectorAll("[data-match-time]")){
+        const f=byId.get(el.dataset.matchTime);
+        if(f)el.textContent=clock(f);
+      }
+    }
   },1000);
 })();

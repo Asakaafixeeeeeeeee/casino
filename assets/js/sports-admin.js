@@ -46,8 +46,8 @@
   const check=(n,title,v)=>`<label class="switchRow"><input role="switch" type="checkbox" name="${n}" ${v?"checked":""}> ${title}</label>`;
   const options=values=>values.map(v=>Array.isArray(v)?`<option value="${esc(v[0])}">${esc(v[1])}</option>`:`<option value="${esc(v)}">${esc(v)}</option>`).join("");
   const local=iso=>{const t=new Date(iso);return new Date(t-t.getTimezoneOffset()*60000).toISOString().slice(0,16);};
-  const scores=m=>field("hs","Home score",m?.home_score??0,"number",'required min="0" max="99"')+
-    field("as","Away score",m?.away_score??0,"number",'required min="0" max="99"')+
+  const scores=m=>(m && m.status!=="SCHEDULED"?field("hs","Current home score",m?.home_score??0,"number",'required min="0" max="99"')+
+    field("as","Current away score",m?.away_score??0,"number",'required min="0" max="99"'):"")+
     field("extra1","1st half added min",m?.extra1??2,"number",'required min="0" max="30"')+
     field("extra","2nd half added min",m?.extra??4,"number",'required min="0" max="60"')+
     field("ht_minutes","Half-time break (min)",m?.ht_minutes??15,"number",'required min="0" max="60"');
@@ -91,7 +91,10 @@
       ${form("wagering",check("enabled","Real-money wagering",d.settings.wagering_enabled)+btn("Save wagering"))}
       <details class="creator"><summary>Create pending match</summary>${form("create",
         '<h4>Fixture</h4>'+field("country","Country","Ghana")+field("league","Competition")+field("home","Home team")+field("away","Away team")+
-        field("start","Kickoff (local time)","","datetime-local")+'<h4>Score & timing</h4>'+scores()+
+        field("start","Kickoff (local time)","","datetime-local")+'<h4>Timing &middot; Kickoff starts at 0 : 0</h4>'+scores()+
+        '<h4>Correct Score odds (optional)</h4><label>Score selection<select name="correct_pick">'+options(catalog["Correct Score"])+'</select></label>'+
+        field("correct_price","Decimal odds","","number",'min="1.0001" max="99999" step="0.0001" placeholder="e.g. 18.50"')+
+        '<p>Sets a price only. Add goals during play. Edit more prices in Markets &amp; odds.</p>'+
         '<h4>Optional limits (GHS)</h4>'+field("max_stake","Max stake per bet","","number",'min="1" step="0.01"')+
         field("max_payout","Max payout per bet","","number",'min="1" step="0.01"')+
         '<h4>Logos</h4>'+logos()+check("generate","Generate all markets with random odds",true)+btn("Publish match"))}</details></section>
@@ -131,7 +134,7 @@
       (l?check("reset","Restore base odds",false):"")+btn(l?"Save price":"Add selection");
     tools.innerHTML=`<div class="deskBar"><h3>Match controls</h3>${badge(m)}</div>
       <div class="scorePanel"><small>${esc(m.league)} &middot; ${kickoff(m)}</small>
-      <div><strong>${esc(m.home)}</strong><b>${esc(m.home_score)} : ${esc(m.away_score)}</b><strong>${esc(m.away)}</strong></div>
+      <div><strong>${esc(m.home)}</strong><b>${m.status==="SCHEDULED"?"Pending":esc(m.home_score)+" : "+esc(m.away_score)}</b><strong>${esc(m.away)}</strong></div>
       <b id="sportsTimer">${esc(clock(m))}</b></div>
       <div class="exposure"><div>Open stakes<b>${ghs(staked)}</b></div><div>Largest payout per pick<b>${ghs(worst)}</b></div></div>
       ${custom&&open?`<div class="matchActions">
@@ -157,7 +160,7 @@
       <details><summary>Logos & limits</summary>${form("logos",logos()+btn("Save logos"))}
         ${form("limits",field("max_stake","Max stake per bet (GHS)",m.max_stake??"","number",'min="1" step="0.01"')+field("max_payout","Max payout per bet (GHS)",m.max_payout??"","number",'min="1" step="0.01"')+btn("Save match limits"))}</details>
       <details class="marketsPanel"><summary>Markets & odds</summary><p>Pick a market or type a new name. Betting locks automatically: at 44:00 until half time, through half time, until 46:00 in the second half, for 15–20 s after a goal, penalty, red card or VAR, and from 88:00.</p>
-      <datalist id="catalog">${options(markets)}</datalist>
+      <button type="button" id="correctPriceEditor">Edit Correct Score odds</button><datalist id="catalog">${options(markets)}</datalist>
       <input list="catalog" aria-label="Market" id="sportsMarket" value="${esc(selected)}">
       <div id="sportsLines"></div></details>`;
     const market=tools.querySelector("#sportsMarket");
@@ -180,6 +183,10 @@
             form("remove_line",`<input type="hidden" name="line" value="${l.id}">`+btn("Remove selection"),"Remove this selection?"))+"</details>";
         }).join("");
     }
+    tools.querySelector("#correctPriceEditor").onclick=()=>{
+      market.value="Correct Score";refresh();
+      tools.querySelector(".lineCard")?.scrollIntoView({block:"center"});
+    };
     market.oninput=refresh;refresh();
   }
   const read=file=>new Promise((resolve,reject)=>{
