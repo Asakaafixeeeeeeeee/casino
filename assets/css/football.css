@@ -206,3 +206,15 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 .priceCell+.priceCell{margin-top:4px}
 .priceGrid>.priceCell+.priceCell{margin-top:0}
 @media(max-width:380px){.priceCell{padding:5px;flex-wrap:wrap}}
+.game[data-details] .odd:disabled{pointer-events:none}
+.scoreBox{text-align:left;font-size:14px;margin-top:8px}
+.scoreTime{color:var(--yellow);font-variant-numeric:tabular-nums;padding:6px 0}
+.scoreTime b{float:right;color:var(--orange);font-size:12px}
+.scoreSide{display:flex;justify-content:space-between;align-items:center;background:var(--surface-3);color:white;font-weight:600;padding-left:10px;margin-bottom:3px}
+.scoreSide b{background:var(--yellow);color:#121212;text-align:center;min-width:40px;padding:6px}
+.sports .scoreBox button{color:var(--yellow);padding-left:0}
+.priceCell .up{color:#65e5a5}
+.priceCell .down{color:#ff9671}
+.priceCell .up::before{content:"↑"}
+.priceCell .down::before{content:"↓"}
+#pendingDetails .prices{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}

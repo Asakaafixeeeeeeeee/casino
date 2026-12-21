@@ -1,9 +1,10 @@
 // Demo prices are presentation data only. Provider markets use the sportsbook's own renderer.
-function pendingDetails({esc,photo,odds,localTime}){
+function pendingDetails({esc,photo,odds,localTime,live,clock,openCount}){
   const box=document.getElementById("pendingDetails");
   const get=q=>box.querySelector(q);
   let fixtures=[],current,category="All",panel="Markets",signature="";
   const stars=new Set();
+  let lastPrices=new Map();
   const categories=["All","Main","Goals","Half","Bookings","Corners","Handicap","Score"];
   const cell=(label,v)=>`<div class="priceCell">${esc(label)}<b>${v==null?"🔒":Number(v).toFixed(2)}</b></div>`;
   const grid=(n,body)=>`<div class="priceGrid" style="--cols:${n}">${body}</div>`;
@@ -47,22 +48,55 @@ function pendingDetails({esc,photo,odds,localTime}){
     return list;
   }
   const classify=k=>categories.slice(2).find(c=>k.toLowerCase().includes(c.toLowerCase().slice(0,4)))||"Main";
-  const markets=f=>f.demo?preview(f):[...new Set((f.markets||[]).map(m=>m.key))].map(name=>({name,cat:classify(name),body:odds(f,name)}));
+  const markets=f=>f.simulated?simulation(f):f.demo?preview(f):[...new Set((f.markets||[]).map(m=>m.key))].map(name=>({name,cat:classify(name),body:odds(f,name)}));
+  function simulation(f){
+    const group=new Map();
+    for(const m of f.markets){
+      if(!group.has(m.key))group.set(m.key,[]);
+      group.get(m.key).push(m);
+    }
+    const price=m=>cell(m.name,m.locked?null:m.odds);
+    return [...group].map(([name,items])=>{
+      const cat=items[0].cat;
+      if(name==="Correct Score"){
+        const cols=[[],[],[]];
+        for(const m of items){
+          const [x,y]=m.name.split(":").map(Number);
+          cols[x===y?1:x>y?0:2].push(price(m));
+        }
+        return {name,cat,body:grid(3,heads([f.home_team,"Draw",f.away_team])+cols.map(c=>"<div>"+c.join("")+"</div>").join(""))+cell("Other",f.paused||f.other>.999999?null:Math.min(999,.95/f.other))};
+      }
+      return {name,cat,body:grid(items.length,items.map(price).join(""))};
+    });
+  }
+  function score(f){
+    return `<div class="scoreTime">${esc(clock(f))} ${f.status==="LIVE"?(f.seconds>=2700?"H2":"H1"):""} <b>${f.paused?"GOAL · Updating odds":""}</b></div>
+      ${["home","away"].map(side=>`<div class="scoreSide">${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}
+      <button data-action="tickets">Open Bets (${openCount()}) ›</button>`;
+  }
   function badge(f,side){
     const name=f[side+"_team"];
     return `<div>${photo(f[side+"_team_logo"])||`<span class="crest">${esc(name.split(" ").map(w=>w[0]).join("").slice(0,3))}</span>`}<strong>${esc(name)}</strong></div>`;
   }
   function display(f){
+    lastPrices.clear();
     current=f;category="All";panel="Markets";
     signature=JSON.stringify(f);
     box.innerHTML=`<header><button data-action="back" aria-label="Back">‹</button><strong>${esc(f.home_team)} vs ${esc(f.away_team)}</strong><a href="sports.html" aria-label="Sports home">⌂</a></header>
-      <div class="matchHero"><div class="fixtureTools"><b>${f.demo?"DEMO · No betting":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
+      <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"DEMO · No betting":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
       <div>${esc([f.country,f.league].filter(Boolean).join(" · "))}</div>
       <div class="versus">${badge(f,"home")}<div>${esc(localTime(f,{weekday:"short",month:"short",day:"numeric"}))}<strong>${esc(localTime(f,{hour:"numeric",minute:"2-digit"}))}</strong></div>${badge(f,"away")}</div>
       <small>ID ${esc(f.id)} · Ghana time</small></div>
       <div class="marketTools"><div class="matchTabs">${["Markets","Stats","Codes"].map(t=>`<button data-panel="${t}">${t}</button>`).join("")}</div>
       <div class="strip"><button data-action="search" aria-label="Search markets"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><button data-cat="Saved" aria-label="Saved markets">★</button>${categories.map(c=>`<button data-cat="${c}">${c}</button>`).join("")}</div>
       <input type="search" placeholder="Search markets" aria-label="Market name" hidden></div><div class="marketBody"></div>`;
+    if(live(f)){
+      get(".versus").outerHTML='<div class="scoreBox">'+score(f)+'</div>';
+      get(".matchTabs").hidden=true;
+      box.querySelectorAll("[data-cat]").forEach(b=>{
+        if(f.simulated&&["Bookings","Corners","Half"].includes(b.dataset.cat))b.hidden=true;
+      });
+    }
     get("select").onchange=e=>display(fixtures[Number(e.target.value)]);
     get("input").oninput=draw;
     draw();box.scrollTop=0;
@@ -86,6 +120,7 @@ function pendingDetails({esc,photo,odds,localTime}){
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
+    if(d.action==="tickets"){box.close();document.querySelector('[data-view="open"]').click();return;}
     if(d.action==="back")return box.close();
     if(d.action==="search"){
       const input=get("input");input.hidden=!input.hidden;
@@ -103,14 +138,36 @@ function pendingDetails({esc,photo,odds,localTime}){
   });
   box.onclose=()=>{document.body.classList.remove("viewingMatch");current=null;};
   return {
+    simulating:()=>!!current?.simulated,
     count:f=>markets(f).length,
     open(id){const f=fixtures.find(x=>String(x.id)===id);if(!f)return;display(f);document.body.classList.add("viewingMatch");box.showModal();box.scrollTop=0;},
     update(rows){
-      fixtures=rows.filter(f=>f.status==="SCHEDULED");
+      fixtures=rows.filter(f=>f.status==="SCHEDULED"||live(f));
       if(!current)return;
       const f=fixtures.find(x=>x.id===current.id);
       if(!f){box.close();return;}
-      if(JSON.stringify(f)!==signature){display(f);return;}
+      if(live(f)&&get(".scoreBox")){
+        current=f;
+        get(".scoreBox").innerHTML=score(f);
+        const next=JSON.stringify(f.markets);
+        if(next!==signature){
+          const top=box.scrollTop;
+          if(!get(".scoreBox").dataset.locked)lastPrices=new Map([...box.querySelectorAll("details")].map(el=>[el.dataset.name,[...el.querySelectorAll(".priceCell b")].map(b=>Number(b.textContent))]));
+          get(".scoreBox").dataset.locked=f.paused?"yes":"";
+          draw();
+          for(const el of box.querySelectorAll("details")){
+            const previous=lastPrices.get(el.dataset.name);
+            if(!previous)continue;
+            el.querySelectorAll(".priceCell b").forEach((b,i)=>{
+              const delta=Number(b.textContent)-previous[i];
+              if(delta)b.classList.add(delta>0?"up":"down");
+            });
+          }
+          box.scrollTop=top;
+          signature=next;
+        }
+        if(f.simulated)return;
+      }else if(JSON.stringify(f)!==signature){display(f);return;}
       if(!f.demo)box.querySelectorAll("[data-pick]").forEach(b=>{
         const temp=document.createElement("div");temp.innerHTML=odds(f,b.closest("details").dataset.name);
         const fresh=[...temp.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===b.dataset.pick);

@@ -27,13 +27,13 @@
     ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
   function odds(f,key) {
     return `<div class="prices">${(f.markets||[]).filter(m=>m.key===key).map(m=>
-      `<button data-pick="${esc(m.id)}" class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||!data.wagering_enabled?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"—":Number(m.odds).toFixed(2)}</button>`
+      `<button ${f.simulated?"":`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${f.simulated||m.locked||!data.wagering_enabled?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"🔒":Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game"><small class="${live(f)?"live":""}">${practice.includes(f)?`<span data-clock="${f.id}">${demoClock(f)}</span>`:esc(clock(f))} ${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}">${practice.includes(f)?`<span data-clock="${f.id}">${demoClock(f)}</span>`:esc(clock(f))} ${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div>${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -54,7 +54,7 @@
   let scheduleTab="Highlights",line="1X2",country="";
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
   const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
-  const details=pendingDetails({esc,photo,odds,localTime});
+  const details=pendingDetails({esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length});
   function sampleRow(f){
     const cells=k=>f.lines[k].map((v,i)=>`<span title="${labels[k][i]}">${v.toFixed(2)}</span>`).join("");
 
@@ -87,19 +87,15 @@
   }
   const liveStart=Date.now();
   const practice=[
-    ["Ghana","Premier League","Tema City","Cape Coast FC",1,0,16,[1.72,3.55,4.90]],
-    ["England","Premier League","Northbridge","Eastford",1,1,38,[2.30,2.95,3.10]],
-    ["Spain","La Liga","Real Costa","Deportivo Azul",0,2,63,[14.5,7.20,1.12]]
-  ].map(([country,league,home_team,away_team,home_score,away_score,minute,values],i)=>({
+    ["Ghana","Premier League","Tema City","Cape Coast FC",1,0,16],
+    ["England","Premier League","Northbridge","Eastford",1,1,38],
+    ["Spain","La Liga","Real Costa","Deportivo Azul",0,2,63]
+  ].map(([country,league,home_team,away_team,home_score,away_score,minute],i)=>({
     country,league,home_team,away_team,home_score,away_score,minute,id:"preview-"+i,
     status:"LIVE",starts_at:new Date(liveStart-minute*60000).toISOString(),
-    markets:Object.entries({"1X2":values,"Double Chance":[1.2,1.34,1.62],"Over/Under 2.5":[1.73,2.1],BTTS:[1.65,2.25]})
-      .flatMap(([key,prices],j)=>prices.map((odds,n)=>({key,odds,name:[["1","X","2"],["1X","12","X2"],["Over","Under"],["Yes","No"]][j][n]})))
+    simulated:true,initial:[home_score,away_score],share:[.54,.50,.45][i],markets:[]
   }));
-  function demoClock(f){
-    const seconds=(f.minute*60+Math.floor((Date.now()-liveStart)/1000))%5400;
-    return clock({...f,seconds});
-  }
+  function demoClock(f){return clock(f);}
   const slider=$("featured");
   let paused=false, nextSlide=Date.now()+10000;
   slider.addEventListener("pointerdown",()=>paused=true);
@@ -116,6 +112,7 @@
   },250);
   function render(){
     const liveDemo=data.enabled===true&&data.wagering_enabled===false&&!data.fixtures.some(live);
+    if(liveDemo)practice.forEach(f=>simulateFootball(f,Math.floor((Date.now()-liveStart)/1000)));
     const rows = liveDemo?data.fixtures.concat(practice):data.fixtures, mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
     $("filterName").hidden=!competition;
@@ -130,7 +127,7 @@
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
     if(mine) return renderTickets();
-    const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.flatMap(f=>(f.markets||[]).map(m=>m.key))])];
+    const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
     const groups = new Map();
     const upcoming=[];
@@ -273,12 +270,8 @@
   document.head.append(client);
   refresh();setInterval(refresh,10000);
   setInterval(()=>{
-    document.querySelectorAll("[data-clock]").forEach(el=>{
-      const f=practice.find(x=>x.id===el.dataset.clock);
-      if(f)el.textContent=demoClock(f);
-    });
     for(const f of data.fixtures)if(f.status==="LIVE")f.seconds=Number(f.seconds||0)+1;
     for(const s of tickets.open)for(const l of s.legs)if(l.status==="LIVE")l.seconds++;
-    if(data.fixtures.some(live)||view==="open")render();
+    if(data.fixtures.some(live)||view==="open"||document.querySelector("[data-clock]")||details.simulating())render();
   },1000);
 })();
