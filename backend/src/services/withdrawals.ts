@@ -1,4 +1,6 @@
 import { logAction } from "./admin.js";
+import { randomUUID } from 'node:crypto';
+import { matchesReceiver, payout, payoutConfig } from './moolre.js';
 import { notifyPendingWithdrawal } from "./notify.js";
 import type { Pool, PoolClient } from "pg";
 import { completeWithdrawal, refundWithdrawal, withdraw } from "./balanceService.js";
@@ -48,7 +50,10 @@ export async function withdrawalView(db: Pool, userId: string, exemptDepositRequ
   const rules = await getMoneyRules(db);
   const pt = await playthroughOf(db, userId, rules);
   const depositProgress = await withdrawalDepositProgress(db, userId, rules);
+  const first = !!payoutConfig() && !(await db.query(`SELECT 1 FROM withdrawals WHERE user_id=$1
+    AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`, [userId])).rows.length;
   return {
+    first_instant: first,
     ...base,
     withdrawable: (exemptDepositRequirement || depositProgress.eligible)
       ? Math.max(0, Math.round(Math.min(base.withdrawable, pt.withdrawable_by_rule) * 100) / 100)
@@ -84,8 +89,14 @@ export async function requestWithdrawal(
   user: { id: string; phone: string },
   amountMajor: number,
   idempotencyKey: string,
-  exemptDepositRequirement = false
-): Promise<{ id: string }> {
+  exemptDepositRequirement = false,
+  instant = false
+): Promise<{ id: string; status?: string }> {
+  if (amountMajor < 10) throw new WithdrawalError('invalid_request', 'Minimum withdrawal is GHS 10.00.');
+  if (!Number.isFinite(amountMajor) || Math.round(amountMajor*100)/100 !== amountMajor ||
+      !idempotencyKey || idempotencyKey === 'undefined' || idempotencyKey.length > 128) {
+    throw new WithdrawalError('invalid_request', 'Check the amount and request ID.');
+  }
   if (!networkForPhone(user.phone)) {
     throw new WithdrawalError("unsupported_number", "Withdrawals go to your registered number, which must be MTN, Telecel or AirtelTigo.");
   }
@@ -96,6 +107,15 @@ export async function requestWithdrawal(
        a request over the rest is refused with the admin's message. It never holds winnings (capped by the deposited
        part of the balance) and never deducts anything. Checked first so the player reads why and how much is left to bet. */
     const { withdrawable } = await withdrawableOf(client, user.id, true);
+    const prior = (await client.query(`SELECT w.id,w.amount,w.status,w.moolre_ref FROM withdrawals w
+      JOIN ledger_journal j ON j.id=w.journal_id WHERE w.user_id=$1 AND j.idempotency_key=$2`,
+      [user.id, `withdraw:${user.id}:${idempotencyKey}`])).rows[0];
+    if (prior) {
+      if (Number(prior.amount)!==amountMajor || !!prior.moolre_ref!==instant)
+        throw new WithdrawalError('request_changed','Request ID already used.',409);
+      await client.query('COMMIT');
+      return {id:prior.id,status:prior.status.toLowerCase()};
+    }
     const rules = await getMoneyRules(client);
     const depositProgress = await withdrawalDepositProgress(client, user.id, rules);
     if (!exemptDepositRequirement && !depositProgress.eligible) {
@@ -115,12 +135,27 @@ export async function requestWithdrawal(
     }
     /* the client's key is namespaced to the player: on its own it shared the ledger's key space with the server's
        settlement keys, so a player could take "win:live:<their bet id>" and stall a whole round's settlement */
+    const config = instant ? payoutConfig() : null;
+    if (instant) {
+      if (!config || amountMajor !== 10 || (await client.query(`SELECT 1 FROM withdrawals WHERE user_id=$1
+        AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`, [user.id])).rows.length)
+        throw new WithdrawalError('instant_unavailable','First instant withdrawal unavailable. Use manual review.',409);
+      const owner = (await client.query('SELECT full_name FROM users WHERE id=$1 AND phone=$2',[user.id,user.phone])).rows[0];
+      if (!owner || !await matchesReceiver(config,user.phone,owner.full_name).catch(()=>false))
+        throw new WithdrawalError('receiver_check','Unable to confirm the registered wallet. Use manual review.',409);
+    }
+    const ref = instant ? randomUUID() : null;
     const journalId = await withdraw(client, user.id, "GHS", amountMajor, `withdraw:${user.id}:${idempotencyKey}`, "momo:" + user.phone);
     const { rows } = await client.query<{ id: string }>(
-      `INSERT INTO withdrawals (user_id, journal_id, amount, currency, phone) VALUES ($1, $2, $3, 'GHS', $4) RETURNING id`,
-      [user.id, journalId, amountMajor, user.phone]
+      `INSERT INTO withdrawals (user_id, journal_id, amount, currency, phone,status,moolre_ref) VALUES ($1, $2, $3, 'GHS', $4,$5,$6) RETURNING id`,
+      [user.id, journalId, amountMajor, user.phone,instant?'PAYING':'REQUESTED',ref]
     );
     await client.query("COMMIT");
+    if (ref && config) {
+      const id = rows[0]!.id;
+      void reconcileMoolre(db, config, id, ref, user.phone, true).catch(()=>console.error('Payout awaiting status check',id));
+      return {id,status:'paying'};
+    }
     notifyPendingWithdrawal(db, user.id, amountMajor, user.phone); // emailed in the background; never blocks the request
     return rows[0]!;
   } catch (e) {
@@ -136,6 +171,36 @@ export async function requestWithdrawal(
   } finally {
     client.release();
   }
+}
+
+async function reconcileMoolre(db: Pool, config: NonNullable<ReturnType<typeof payoutConfig>>, id: string, ref: string, phone: string, initiate: boolean) {
+  const result = await payout(config,ref,phone,initiate).catch(()=>null);
+  if (result) await settleWithdrawal(db,id,result,'Moolre: '+result,'Moolre',['PAYING']);
+  else await db.query(`UPDATE withdrawals SET updated_at=now(),gateway_note='Moolre: awaiting confirmation'
+    WHERE id=$1 AND status='PAYING'`,[id]);
+}
+
+export async function checkPendingMoolre(db: Pool) {
+  // Turning off new transfers must not strand holds for transfers already sent.
+  const config = payoutConfig(true);
+  if (!config) return;
+  const {rows}=await db.query(`SELECT id,moolre_ref,phone FROM withdrawals WHERE status='PAYING'
+    AND moolre_ref IS NOT NULL AND updated_at < now()-interval '20 seconds' ORDER BY updated_at LIMIT 10`);
+  await Promise.all(rows.map(w=>reconcileMoolre(db,config,w.id,w.moolre_ref,w.phone,false)));
+}
+
+export function startMoolreChecks(db: Pool) {
+  if (!payoutConfig(true)) return;
+  let busy=false;
+  const check = async () => {
+    if (busy) return;
+    busy=true;
+    try {
+      await checkPendingMoolre(db);
+    } catch { console.error('Moolre reconciliation failed'); } finally { busy=false; }
+  };
+  setInterval(check,30000).unref();
+  void check();
 }
 
 export async function listWithdrawals(db: Pool, status?: string): Promise<WithdrawalRow[]> {

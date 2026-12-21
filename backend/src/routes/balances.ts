@@ -82,13 +82,14 @@ export function balancesRouter(db: Pool): Router {
     try {
       const user = requireUser(req);
       const { amount, idempotency_key } = req.body as { amount?: unknown; idempotency_key?: unknown };
-      const amt = Math.round(Number(amount) * 100) / 100;
-      if (!Number.isFinite(amt) || amt <= 0) {
+      const amt = typeof amount === 'number' || (typeof amount === 'string' && /^\d+(?:\.\d{1,2})?$/.test(amount)) ? Number(amount) : NaN;
+      if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) / 100 !== amt ||
+          (req.body.instant !== undefined && typeof req.body.instant !== 'boolean')) {
         res.status(400).json({ error: "invalid_amount", message: "Enter an amount" });
         return;
       }
-      const w = await requestWithdrawal(db, user, amt, String(idempotency_key), isAdmin(user));
-      res.status(201).json({ status: "requested", id: w.id, amount: amt, phone: user.phone });
+      const w = await requestWithdrawal(db, user, amt, typeof idempotency_key === 'string' ? idempotency_key : '', isAdmin(user), req.body?.instant === true);
+      res.status(201).json({ status: w.status ?? "requested", id: w.id, amount: amt, phone: user.phone });
     } catch (e) {
       if (e instanceof WithdrawalError) {
         res.status(e.status).json({ error: e.code, message: e.message });

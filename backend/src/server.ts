@@ -1,3 +1,4 @@
+import { startMoolreChecks } from './services/withdrawals.js';
 import {startSports} from "./services/sportsFeed.js";
 import {tickSports} from "./services/sportsControl.js";
 // src/server.ts
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
   const http=app.listen(PORT, () => console.log(`balance service on :${PORT}`));
   startSports(db,http,()=>tickSports(db));
   startPendingRecheck(db);
+  startMoolreChecks(db);
   startFlightSweep(db);
   startLiveSweep(db);
   startSessionSweep(db);

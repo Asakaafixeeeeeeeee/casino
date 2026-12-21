@@ -9,7 +9,7 @@
   /* Match the page's GHS 20 fallback until the live server rule arrives; a cached value can be stale. */
   let DEPOSIT_MIN = 20;
   let DEPOSIT_MAX = 50000;
-  const WITHDRAW_MIN = 20;
+  const WITHDRAW_MIN = 10;
 
   const $ = (id) => document.getElementById(id);
   const msg = $("msg");
@@ -89,14 +89,14 @@
   }
 
   /* increment chips add to the amount; "max" fills the balance */
-  function wireIncrements(hostId, input, onChange) {
+  function wireIncrements(hostId, input, onChange, maximum = () => U.wallet.balance()) {
     const host = $(hostId);
     if (!host) return;
     host.addEventListener("click", (e) => {
       const b = e.target.closest("[data-add]");
       if (!b) return;
       if (b.dataset.add === "max") {
-        const bal = U.wallet.balance();
+        const bal = maximum();
         input.value = bal > 0 ? bal.toFixed(2) : "";
       } else {
         const cur = Number(input.value) || 0;
@@ -598,20 +598,29 @@
     if (!requireSignIn(submit)) return;
 
     const wdAmount = $("wdAmount");
+    const instant = $("wdInstant");
+    let available = 0, sending = false, requestKey, lastRequest;
     const sync = () => {
       showError("wdAmountErr", "");
-      submit.disabled = !(Number(wdAmount.value) >= WITHDRAW_MIN);
+      submit.disabled = sending || !wdAmount.validity.valid || !(Number(wdAmount.value) >= WITHDRAW_MIN && Number(wdAmount.value) <= available);
+      instant.disabled = sending || available < 10;
     };
     wdAmount.addEventListener("input", sync);
-    wireIncrements("wquick", wdAmount, sync);
+    wireIncrements("wquick", wdAmount, sync, () => Math.min(available, Number(wdAmount.max)));
 
     /* only winnings can be withdrawn: say how much of the balance that is, when part of it is deposited money; and,
        while the play-through rule is on (Admin -> Betting & withdrawal settings), how much deposited money is held
        and how much more must be bet. Winnings are never held; nothing is ever deducted. */
     const showWithdrawable = async () => {
       const r = await U.paymentApi("/api/user/withdraw/available");
-      if (!r.ok || !r.data) return;
+      if (!r.ok || !r.data) {
+        msg.textContent = "Couldn't check your withdrawable balance. Refresh to retry.";
+        return;
+      }
       const d = r.data;
+      available = Number(d.withdrawable);
+      $("wdFirst").hidden = !d.first_instant || available < 10;
+      sync();
       const info = $("wdInfo");
       if (info && d.withdraw_info) { info.textContent = d.withdraw_info; info.hidden = false; }
       const pt = d.playthrough || {};
@@ -622,7 +631,7 @@
         if (!depositBox.hidden) {
           const explanation = deposits.triggered
             ? (deposits.eligible
-              ? "You have completed the required qualifying deposits. Withdrawal deposit eligibility is unlocked."
+              ? "You have met the deposit-count requirement. This does not approve a withdrawal or guarantee payment."
               : (deposits.message || "Complete the required qualifying deposits before withdrawing."))
             : (deposits.policy_message || "The requirement activates after a qualifying deposit, casino bet and win.");
           depositBox.innerHTML = "<strong>Withdrawal deposit requirement</strong><p>" + U.esc(explanation) + "</p>" +
@@ -653,9 +662,11 @@
     };
     showWithdrawable();
 
-    submit.addEventListener("click", async () => {
-      const amt = Math.round(Number(wdAmount.value) * 100) / 100;
-      const bal = U.wallet.balance();
+    async function sendWithdrawal(fast) {
+      if (sending) return;
+      const amt = fast ? 10 : Math.round(Number(wdAmount.value) * 100) / 100;
+      if (fast && !confirm("Send GHS 10.00 to " + maskPhone(regPhone) + " now?")) return;
+      const bal = available;
       const ok = showError("wdAmountErr",
         !amt ? "Enter an amount." :
         amt < WITHDRAW_MIN ? "Minimum withdrawal is GHS " + WITHDRAW_MIN.toFixed(2) + "." :
@@ -663,9 +674,14 @@
       if (!ok) return;
 
       msg.innerHTML = "<div class='alert alert-info'>Requesting withdrawal…</div>";
-      const idempotencyKey = "withdraw:" + crypto.randomUUID() + ":" + Date.now();
+      const signature = fast + ":" + amt;
+      if (signature !== lastRequest) requestKey = "withdraw:" + crypto.randomUUID();
+      lastRequest = signature;
+      sending = true;
+      sync();
+      try {
       const result = await U.paymentApi("/api/user/withdraw", {
-        body: { amount: amt, idempotency_key: idempotencyKey }
+        body: { amount: amt, idempotency_key: requestKey, instant: fast }
       });
       if (!result.ok) {
         msg.innerHTML = "<div class='alert alert-error'>Withdrawal could not be processed. " +
@@ -673,14 +689,26 @@
         U.toast("Withdrawal failed", "error");
         return;
       }
-      await U.refreshBalance();
+      lastRequest = null;
+      available = 0;
+      $("wdFirst").hidden = true;
+      await Promise.all([U.refreshBalance(),showWithdrawable()]);
+      if (fast) {
+        msg.textContent = result.data.status === 'paid' ? 'GHS 10.00 paid.' : result.data.status === 'declined'
+          ? 'Payout declined. Your funds have been returned.' : 'GHS 10.00 payout pending confirmation. Check Transaction records before retrying.';
+        return;
+      }
       msg.innerHTML = "<div class='alert alert-ok'>Withdrawal of " + U.money(amt) +
         " requested. It will be sent to " + U.esc(maskPhone(regPhone)) + " once it's approved — follow it in " +
         "<a href='transactions.html'>Transaction records</a>.</div>";
       U.toast("Withdrawal requested: " + U.money(amt), "ok");
       wdAmount.value = "";
-      sync();
-    });
+      } catch {
+        msg.textContent = "Could not confirm the request. Check Transaction records before retrying.";
+      } finally { sending = false; sync(); }
+    }
+    submit.addEventListener('click', () => sendWithdrawal(false));
+    instant.addEventListener('click', () => sendWithdrawal(true));
 
     sync();
   }

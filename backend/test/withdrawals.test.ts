@@ -15,7 +15,7 @@ import { setupWalletDb } from "./helpers/walletDb.js";
 
 const PHONE = "0241234194";
 const config = loadTellerConfig({
-  TELLER_BASE_URL: "https://test.theteller.net",
+  TELLER_BASE_URL: "https://theteller.test",
   TELLER_MERCHANT_ID: "TTM-00012020",
   TELLER_API_USERNAME: "user",
   TELLER_API_KEY: "key",
