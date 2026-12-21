@@ -1,3 +1,4 @@
+import { collectionConfig } from "./moolreDeposits.js";
 // src/services/paymentSettings.ts
 //
 // The admin's Payteller Payment Settings: the deposit switch and Payteller connection state.
@@ -14,13 +15,14 @@ type Db = Pool;
 
 export const PAYMENTS_OFF_MESSAGE = "Payments are temporarily unavailable. Please try again later.";
 
-export interface PaymentSettings { payments_enabled: boolean; updated_by: string | null; updated_at: string | null }
+export interface PaymentSettings { deposit_provider: "moolre" | "payteller"; payments_enabled: boolean; updated_by: string | null; updated_at: string | null }
 
 /** The switch as saved; ON when the row is somehow missing, which is how the site worked before the switch existed. */
 export async function getPaymentSettings(db: Db): Promise<PaymentSettings> {
-  const row = (await db.query<{ payments_enabled: boolean; updated_by: string | null; updated_at: Date | null }>(
-    `SELECT payments_enabled, updated_by, updated_at FROM payment_settings WHERE id = 1`)).rows[0];
+  const row = (await db.query<{ deposit_provider: "moolre" | "payteller"; payments_enabled: boolean; updated_by: string | null; updated_at: Date | null }>(
+    `SELECT deposit_provider, payments_enabled, updated_by, updated_at FROM payment_settings WHERE id = 1`)).rows[0];
   return {
+    deposit_provider: row?.deposit_provider ?? (process.env.MOOLRE_PUBLIC_KEY ? "moolre" : "payteller"),
     payments_enabled: row ? row.payments_enabled !== false : true,
     updated_by: row?.updated_by ?? null,
     updated_at: row?.updated_at ? new Date(row.updated_at).toISOString() : null,
@@ -33,12 +35,15 @@ export const paymentsEnabled = async (db: Db) => (await getPaymentSettings(db)).
 export async function setPaymentsEnabled(db: Db, admin: string, input: Record<string, unknown>): Promise<PaymentSettings> {
   if (typeof input.enabled !== "boolean") throw new AdminError("invalid_switch", "Say whether payments are on (true) or off (false)", 400);
   const before = await getPaymentSettings(db);
+  const provider = input.provider === undefined ? before.deposit_provider : input.provider;
+  if (provider !== "moolre" && provider !== "payteller") throw new AdminError("invalid_provider", "Unknown deposit provider", 400);
+  if (input.enabled && provider === "moolre" && !collectionConfig()) throw new AdminError("not_configured", "Moolre key missing", 409);
   await db.query(
-    `INSERT INTO payment_settings (id, payments_enabled, updated_by, updated_at) VALUES (1, $1, $2, now())
-     ON CONFLICT (id) DO UPDATE SET payments_enabled = EXCLUDED.payments_enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [input.enabled, admin]);
-  await logAction(db, admin, input.enabled ? "payments.on" : "payments.off", "payteller",
-    { before: before.payments_enabled, after: input.enabled });
+    `INSERT INTO payment_settings (id, payments_enabled, updated_by, updated_at, deposit_provider) VALUES (1, $1, $2, now(), $3)
+     ON CONFLICT (id) DO UPDATE SET deposit_provider = EXCLUDED.deposit_provider, payments_enabled = EXCLUDED.payments_enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [input.enabled, admin, provider]);
+  await logAction(db, admin, input.enabled ? "payments.on" : "payments.off", provider,
+    { previous_provider: before.deposit_provider, before: before.payments_enabled, after: input.enabled });
   return getPaymentSettings(db);
 }
 
@@ -113,6 +118,7 @@ export async function paymentSettingsOverview(db: Db, env: NodeJS.ProcessEnv = p
 
   return {
     ...settings,
+    moolre_configured: !!collectionConfig(env),
     off_message: PAYMENTS_OFF_MESSAGE,
     payteller: {
       configured, missing, mode, api_base_url: apiBaseUrl,

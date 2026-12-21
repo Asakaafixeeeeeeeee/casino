@@ -197,3 +197,45 @@ test("one-cedi deposit minimum follows the authenticated phone", async () => {
     assert.equal(requests.length, 1);
   });
 });
+
+test("Moolre checkout uses the public key and settles once after switching back to Payteller", async () => {
+  const { db, userId, balance } = await ready();
+  const { setPaymentsEnabled } = await import("../src/services/paymentSettings.js");
+  const env = { MOOLRE_USER: "merchant", MOOLRE_PUBLIC_KEY: "public", MOOLRE_ACCOUNT: "123" };
+  const saved = Object.entries(env).map(([k]) => [k, process.env[k]] as const);
+  const original = globalThis.fetch;
+  Object.assign(process.env, env);
+  let mismatch = true;
+  let reference = "";
+  globalThis.fetch = async (url, init) => {
+    assert.equal(new Headers(init?.headers).get("X-API-PUBKEY"), "public");
+    assert.equal(new Headers(init?.headers).has("X-API-KEY"), false);
+    const body = JSON.parse(String(init?.body));
+    if (String(url) === "https://moolre.test/embed/link") {
+      assert.equal(body.amount, "255.00");
+      reference = body.externalref;
+      return Response.json({ status: 1, data: { authorization_url: "https://pos.moolre.com/test" } });
+    }
+    assert.equal(String(url), "https://moolre.test/open/transact/status");
+    assert.equal(body.id, reference);
+    return Response.json({ status: 1, data: { transactionid: "tx", txstatus: 1, amount: "255",
+      accountnumber: "123", externalref: mismatch ? "wrong" : reference } });
+  };
+  try {
+    const start = await call(db, userId, "moolre-test");
+    assert.equal(start.body.checkout_url, "https://pos.moolre.com/test");
+    const check = () => call(db, userId, "", { path: "/teller/status/:id", txId: String(start.body.transaction_id) });
+    await setPaymentsEnabled(db, "admin", { enabled: true, provider: "payteller" });
+    await check();
+    assert.equal(await balance(), 0);
+    mismatch = false;
+    await check();
+    await check();
+    assert.equal(await balance(), 255);
+  } finally {
+    globalThis.fetch = original;
+    for (const [k,v] of saved) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});

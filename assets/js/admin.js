@@ -3225,6 +3225,15 @@
   const TP_CONN = { connected: ["Connected", "ok"], unreachable: ["Not reachable", "bad"], not_configured: ["Not configured", "bad"] };
   function renderPaymentSettings(d) {
     const on = d.payments_enabled;
+    const active = d.deposit_provider === "moolre" ? "Moolre" : "Payteller";
+    function providerSwitch(name, ready) {
+      const selected = on && active === name;
+      return '<div class="adm-studio-head"><div><strong>' + name + ' ' + (selected ? 'ON' : 'OFF') +
+        '</strong><small>' + (ready ? 'Configured' : 'Credentials missing') + '</small></div>' +
+        '<label class="adm-switch adm-tp-switch"><input type="checkbox" data-pay-switch="' + name +
+        '" aria-label="' + name + ' deposits"' + (selected ? ' checked' : ready ? '' : ' disabled') +
+        '><span aria-hidden="true"></span></label></div>';
+    }
     const t = d.payteller;
     const c = tp.test ? Object.assign({}, d.connection, tp.test, { status: tp.test.reachable ? "connected" : (t.configured ? "unreachable" : "not_configured") }) : d.connection;
     const conn = TP_CONN[c.status] || [c.status, ""];
@@ -3233,9 +3242,9 @@
     panelOf("payments").innerHTML =
       '<section class="adm-card adm-tp-hero ' + (on ? "is-on" : "is-off") + '">' +
         '<div class="adm-studio-head"><div><strong>Payments are ' + (on ? "ON" : "OFF") + "</strong><small>" +
-          (on ? "New deposits use Payteller secure checkout."
+          (on ? "New deposits use " + active + " secure checkout."
             : "No one can start a new deposit. Payments already started are still checked with their original provider and credited.") + "</small></div>" +
-        '<label class="adm-switch adm-tp-switch"><input type="checkbox" data-pay-switch' + (on ? " checked" : "") + ' aria-label="Payteller deposits on or off"><span aria-hidden="true"></span></label></div>' +
+        '</div>' + providerSwitch("Moolre", d.moolre_configured) + providerSwitch("Payteller", t.configured) +
         (on ? "" : '<div class="adm-tp-notice"><span>Players see</span><p>' + esc(d.off_message) + "</p></div>") +
         '<p class="adm-note">' + (d.updated_by ? "Last changed " + when(d.updated_at) + " by " + esc(d.updated_by) : "Never changed (on by default)") +
           ". The switch stays as you set it until an admin changes it.</p></section>" +
@@ -3272,16 +3281,17 @@
   }
   async function paymentSwitch(input) {
     const on = input.checked;
+    const provider = input.dataset.paySwitch;
     const ok = on
-      ? await ask({ title: "Turn deposits ON?", text: "Players can start deposits through Payteller secure checkout.", yes: "Turn ON" })
+      ? await ask({ title: "Use " + provider + "?", text: "This turns off the other provider for new deposits.", yes: "Turn ON" })
       : await ask({ title: "Turn payments OFF?", text: "No one can start a new payment anywhere on the website. Players see: “" + esc(tp.last ? tp.last.off_message : "Payments are temporarily unavailable. Please try again later.") +
           "” Payments already started are still verified and credited.", yes: "Turn OFF", danger: true });
     if (ok === null) { input.checked = !on; return; }
     input.disabled = true;
-    const r = await api("/payment-settings", { enabled: on });
+    const r = await api("/payment-settings", { enabled: on, provider: provider.toLowerCase() });
     input.disabled = false;
     if (!r.ok) { input.checked = !on; return flash("error", errText(r, "Couldn't change it.")); }
-    flash("ok", "Payteller deposits are now <b>" + (on ? "ON" : "OFF") + "</b>.");
+    flash("ok", provider + " deposits are now <b>" + (on ? "ON" : "OFF") + "</b>.");
     refreshBadges();
     loadPaymentSettings(false);
   }
@@ -4264,7 +4274,7 @@
     blocked: { title: AC.blocked.title, lead: AC.blocked.lead },
     banned: { title: AC.banned.title, lead: AC.banned.lead },
     deleted: { title: AC.deleted.title, lead: AC.deleted.lead },
-    payments: { title: "Payteller Payment Settings", lead: "Switch Payteller deposits ON or OFF for the website, and check the merchant ID and connection. OFF stops new deposits only; payments already started are still verified and credited. Payouts remain on their separate provider. API keys and passwords stay hidden." },
+    payments: { title: "Deposit settings", lead: "Turn on one provider for new deposits or turn both off. Pending deposits stay with their original provider. Withdrawal settings are separate." },
     depositrestrictions: { title: "Deposit Restrictions", lead: "Review provider-confirmed failed deposits and manage the 30-hour deposit restriction. Pending or uncertain payment statuses never start a restriction." },
     football: { title: "Football Management", lead: "Manage custom leagues, teams and fixtures; control the football information page. Provider odds and real-money wagering are not enabled." },
     moneyrules: { title: "Betting & withdrawal settings", lead: "The minimum deposit, the betting eligibility rule and the withdrawal play-through rule, with the messages players see. Both rules are OFF by default, never deduct money and never hold winnings. Every change is confirmed, logged and shown in the history below." },

@@ -127,7 +127,7 @@
       const usual = MOMO.find((m) => m.prefixes.includes(p.slice(0, 3)));
       $("depPhoneHint").textContent = !U.isGhanaMobile(p) ? "Your registered number isn't a Ghanaian mobile money number, so mobile money deposits aren't available. Contact support."
         : usual && net && usual !== net ? "Numbers starting " + p.slice(0, 3) + " are usually " + usual.name + ". Keep " + net.name + " only if your number moved there."
-        : "Use your registered number on Payteller checkout. It is not prefilled, so check it before paying.";
+        : "Use your registered number at checkout. It is not prefilled, so check it before paying.";
     }
     $("provMenu").addEventListener("click", () => setTimeout(phoneHint, 0));
     phoneHint();
@@ -512,7 +512,7 @@
       waiting = true;
       sync();
       msg.innerHTML = "";
-      PayFX.waiting({ title: "Opening secure checkout", text: "Connecting to Payteller…", amount: amt });
+      PayFX.waiting({ title: "Opening secure checkout", text: "Connecting to checkout…", amount: amt });
       const result = await U.paymentApi("/api/payments/teller/momo", {
         body: {
           amount: amt,
@@ -556,9 +556,9 @@
       PayFX.waiting({
         amount: amt,
         text: result.data.checkout_url
-          ? "Continue in Payteller’s secure checkout to complete your " + U.esc(net.name) + " payment."
+          ? "Continue in secure checkout to complete your " + U.esc(net.name) + " payment."
           : "Payment pending verification. We’re checking the transaction status; please check your deposit history before trying again.",
-        onHide: () => showMsg("info", "Waiting for you to complete the payment in Payteller…")
+        onHide: () => showMsg("info", "Waiting for you to complete the payment at checkout…")
       });
       if (result.data.checkout_url) {
         PayFX.close();

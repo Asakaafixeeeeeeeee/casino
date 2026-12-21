@@ -345,9 +345,9 @@ export async function createPaymentIntent(
   idempotencyKey: string,
   redirectUrl: string,
   network: string | null = null,
-  gateway: "teller" | "payteller" = "teller"
-): Promise<{ id: string; transactionId: string | null; checkoutUrl: string | null; status: string; gateway: "teller" | "payteller" }> {
-  const existing = await client.query<{ id: string; user_id: string; amount: string; currency: string; transaction_id: string | null; checkout_url: string | null; status: string; gateway: "teller" | "payteller" }>(
+  gateway: "teller" | "payteller" | "moolre" = "teller"
+): Promise<{ id: string; transactionId: string | null; checkoutUrl: string | null; status: string; gateway: "teller" | "payteller" | "moolre" }> {
+  const existing = await client.query<{ id: string; user_id: string; amount: string; currency: string; transaction_id: string | null; checkout_url: string | null; status: string; gateway: "teller" | "payteller" | "moolre" }>(
     `SELECT id, user_id, amount, currency, transaction_id, checkout_url, status, gateway FROM payment_intents WHERE idempotency_key = $1`,
     [idempotencyKey]
   );

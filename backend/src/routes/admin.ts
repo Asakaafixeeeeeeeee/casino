@@ -279,10 +279,10 @@ export function adminRouter(db: Pool): Router {
   r.post("/deposits/:txId/recheck", handle(async (req, res) => {
     try {
       const txId = String(req.params.txId);
-      const gateway = (await db.query<{ gateway: "teller" | "payteller" }>(
+      const gateway = (await db.query<{ gateway: "teller" | "payteller" | "moolre" }>(
         `SELECT gateway FROM payment_intents WHERE transaction_id = $1`, [txId])).rows[0]?.gateway;
       if (!gateway) throw new DepositError("not_found", "No deposit with that reference", 404);
-      const config = gateway === "payteller" ? loadPaytellerConfig(process.env) : loadTellerConfig(process.env);
+      const config = gateway === "moolre" ? null : gateway === "payteller" ? loadPaytellerConfig(process.env) : loadTellerConfig(process.env);
       res.json(await recheckDeposit(db, config, txId, requireUser(req).phone));
     } catch (e) {
       if (e instanceof DepositError) { res.status(e.status).json({ error: e.code, message: e.message }); return; }

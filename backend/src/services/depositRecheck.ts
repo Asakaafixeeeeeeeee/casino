@@ -1,3 +1,4 @@
+import { checkMoolreCollection } from "./moolreDeposits.js";
 import type { Pool } from "pg";
 import { logAction } from "./admin.js";
 import { checkTellerStatus, depositReference, paidPesewas, reasonText, verdict, type TellerConfig } from "./teller.js";
@@ -21,7 +22,7 @@ export class DepositError extends Error {
 
 export interface WaitingDeposit {
   transaction_id: string;
-  gateway: "teller" | "payteller";
+  gateway: "teller" | "payteller" | "moolre";
   /** "DES" + the transaction id: what TheTeller shows as the payment's description */
   reference: string;
   amount: number;
@@ -33,8 +34,8 @@ export interface WaitingDeposit {
   phone: string | null;
 }
 
-const isPaytellerConfig = (config: TellerConfig | PaytellerConfig): config is PaytellerConfig =>
-  "username" in config;
+const isPaytellerConfig = (config: TellerConfig | PaytellerConfig | null): config is PaytellerConfig =>
+  !!config && "username" in config;
 
 /** Deposits still waiting for TheTeller, and those declined in the last day (a late approval can still arrive). */
 export async function waitingDeposits(db: Pool): Promise<WaitingDeposit[]> {
@@ -48,8 +49,8 @@ export async function waitingDeposits(db: Pool): Promise<WaitingDeposit[]> {
 }
 
 /** Asks the original gateway about one deposit and settles it: approved credits once, declined fails it, no answer waits. */
-export async function recheckDeposit(db: Pool, config: TellerConfig | PaytellerConfig, transactionId: string, admin: string) {
-  const local = (await db.query<{ user_id: string; status: string; gateway: "teller" | "payteller" }>(
+export async function recheckDeposit(db: Pool, config: TellerConfig | PaytellerConfig | null, transactionId: string, admin: string) {
+  const local = (await db.query<{ user_id: string; status: string; gateway: "teller" | "payteller" | "moolre" }>(
     `SELECT user_id, status, gateway FROM payment_intents WHERE transaction_id = $1`, [transactionId])).rows[0];
   if (!local) throw new DepositError("not_found", "No deposit with that TheTeller reference", 404);
   if (local.gateway === "payteller" && !isPaytellerConfig(config)) {
@@ -63,7 +64,13 @@ export async function recheckDeposit(db: Pool, config: TellerConfig | PaytellerC
   let paid: number | null = null;
   let note: string | null = null;
   try {
-    if (local.gateway === "payteller") {
+    if (local.gateway === "moolre") {
+      const remote = await checkMoolreCollection(depositReference(transactionId));
+      v = paytellerVerdict(remote.status);
+      paid = paytellerPaidPesewas(remote.amount);
+      note = remote.error || null;
+    } else if (!config) throw new Error("Missing configuration");
+    else if (local.gateway === "payteller") {
       if (!isPaytellerConfig(config)) throw new Error("Payteller configuration was not selected");
       const remote = await checkPaytellerPayment(config, depositReference(transactionId));
       v = paytellerVerdict(remote.status);

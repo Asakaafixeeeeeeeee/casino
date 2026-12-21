@@ -72,6 +72,7 @@ const migrationFiles = [
   "064_min_deposit_255.sql",
   "065_scripted_replays.sql",
   "068_cashout_prices.sql",
+  "069_moolre_deposits.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

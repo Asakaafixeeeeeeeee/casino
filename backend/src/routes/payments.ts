@@ -1,3 +1,4 @@
+import { checkMoolreCollection, createMoolreLink, collectionConfig } from "../services/moolreDeposits.js";
 import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
 import type { Pool } from "pg";
@@ -30,7 +31,7 @@ import { noteIntent, reopenFailedIntent, settleIntent } from "../services/teller
 import { checkDeposit, LimitError } from "../services/responsibleGaming.js";
 import { partnerOf } from "../services/affiliates.js";
 import { permissionsOf } from "../services/partnerPlatform.js";
-import { PAYMENTS_OFF_MESSAGE, paymentsEnabled } from "../services/paymentSettings.js";
+import { PAYMENTS_OFF_MESSAGE, getPaymentSettings, paymentsEnabled } from "../services/paymentSettings.js";
 import {
   acceptRules, amountText, fundsOf, getMoneyRules, hasAcceptedRules, MAX_DEPOSIT, MoneyRuleError, publicRules,
 } from "../services/moneyRules.js";
@@ -145,7 +146,7 @@ export function paymentsRouter(db: Pool): Router {
   const MAX_OPEN_PROMPTS = 1;
   async function openIntent(
     userId: string, amount: number, key: string, redirectUrl: string, res: Response, a: DepositAttempt,
-    network: string | null = null, gateway: "teller" | "payteller" = "teller"
+    network: string | null = null, gateway: "teller" | "payteller" | "moolre" = "teller"
   ) {
     const client = await db.connect();
     try {
@@ -245,15 +246,17 @@ export function paymentsRouter(db: Pool): Router {
     throw new Error("Could not allocate a unique TheTeller transaction ID");
   }
 
-  async function startPaytellerCheckout(
+  async function startHostedCheckout(
     userId: string, accountId: string, amount: number, key: string, res: Response, attempt: DepositAttempt
   ): Promise<void> {
     const site = siteUrl();
-    const config = loadPaytellerConfig(process.env);
+    const { deposit_provider: provider, payments_enabled } = await getPaymentSettings(db);
+    if (!payments_enabled || (provider === "moolre" && !collectionConfig())) return reject(res, 503, "payments_off", PAYMENTS_OFF_MESSAGE, attempt);
+    const config = provider === "payteller" ? loadPaytellerConfig(process.env) : null;
     const network = typeof attempt.network === "string" ? attempt.network : null;
-    const intent = await openIntent(userId, amount, key, `${site}/wallet.html`, res, attempt, network, "payteller");
+    const intent = await openIntent(userId, amount, key, `${site}/wallet.html`, res, attempt, network, provider);
     if (!intent) return;
-    if (intent.gateway !== "payteller") {
+    if (intent.gateway !== provider) {
       return reject(res, 409, "payment_provider_changed", "This payment was already started with another provider. Check your deposit history.", attempt);
     }
     if (intent.transactionId && intent.checkoutUrl && intent.status === "PENDING") {
@@ -278,7 +281,7 @@ export function paymentsRouter(db: Pool): Router {
     console.log("[payment/security] %s", JSON.stringify({ event: "gateway_creation_claimed", user_id: userId, amount, reference, ...attempt.context }));
 
     try {
-      const { checkoutUrl } = await createPaytellerPayment(config, {
+      const { checkoutUrl } = !config ? await createMoolreLink(amount, reference, checkoutEmail(accountId, new URL(site).hostname)) : await createPaytellerPayment(config, {
         amountMajor: amount,
         reference,
         customerEmail: checkoutEmail(accountId, new URL(site).hostname),
@@ -312,9 +315,11 @@ export function paymentsRouter(db: Pool): Router {
 
   router.get("/config", async (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader("Cache-Control", "no-store");
-    let on: boolean;
+    let on: boolean, provider: string;
     try {
-      on = await paymentsEnabled(db);
+      const settings = await getPaymentSettings(db);
+      on = settings.payments_enabled;
+      provider = settings.deposit_provider;
     } catch (e) {
       next(e);
       return;
@@ -330,6 +335,10 @@ export function paymentsRouter(db: Pool): Router {
     }
     const sw = { paymentsOn: on, ...(on ? {} : { message: PAYMENTS_OFF_MESSAGE }), minDeposit: rules.min_deposit, maxDeposit: rules.max_deposit, rules };
     try {
+      if (provider === "moolre") {
+        res.json({ ...sw, provider, enabled: !!collectionConfig() });
+        return;
+      }
       const config = loadPaytellerConfig(process.env);
       res.json({
         ...sw,
@@ -428,7 +437,7 @@ export function paymentsRouter(db: Pool): Router {
         return reject(res, 409, "phone_not_confirmed", PHONE_NOT_CONFIRMED_MESSAGE, attempt);
       }
 
-      await startPaytellerCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
+      await startHostedCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
     } catch (error) {
       next(error);
     }
@@ -472,7 +481,7 @@ export function paymentsRouter(db: Pool): Router {
       }
       attempt.phone = target.local;
       attempt.network = network ?? target.network;
-      await startPaytellerCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
+      await startHostedCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
     } catch (error) {
       next(error);
     }
@@ -483,7 +492,7 @@ export function paymentsRouter(db: Pool): Router {
     try {
       const user = requireUser(req);
       const txId = String(req.params.id ?? "");
-      const { rows } = await db.query<{ user_id: string; status: string; updated_at: Date; gateway: "teller" | "payteller" }>(
+      const { rows } = await db.query<{ user_id: string; status: string; updated_at: Date; gateway: "teller" | "payteller" | "moolre" }>(
         `SELECT user_id, status, updated_at, gateway FROM payment_intents WHERE transaction_id = $1`,
         [txId]
       );
@@ -513,8 +522,8 @@ export function paymentsRouter(db: Pool): Router {
         let v: "approved" | "declined" | null;
         let amount: number | null;
         let reason: string;
-        if (local.gateway === "payteller") {
-          const remote = await checkPaytellerPayment(loadPaytellerConfig(process.env), depositReference(txId));
+        if (local.gateway === "payteller" || local.gateway === "moolre") {
+          const remote = local.gateway === "moolre" ? await checkMoolreCollection(depositReference(txId)) : await checkPaytellerPayment(loadPaytellerConfig(process.env), depositReference(txId));
           v = paytellerVerdict(remote.status);
           amount = paytellerPaidPesewas(remote.amount);
           reason = typeof remote.error === "string" ? remote.error : "";
@@ -583,7 +592,7 @@ export function paymentsRouter(db: Pool): Router {
 export function startPendingRecheck(db: Pool): void {
   const run = async () => {
     try {
-      const { rows } = await db.query<{ transaction_id: string; gateway: "teller" | "payteller"; status: "PENDING" | "FAILED" }>(
+      const { rows } = await db.query<{ transaction_id: string; gateway: "teller" | "payteller" | "moolre"; status: "PENDING" | "FAILED" }>(
         `SELECT transaction_id, gateway, status FROM payment_intents
           WHERE transaction_id IS NOT NULL
             AND (status = 'PENDING' OR (status = 'FAILED' AND updated_at > now() - interval '6 hours'))
@@ -594,8 +603,8 @@ export function startPendingRecheck(db: Pool): void {
       for (const { transaction_id: txId, gateway, status } of rows) {
         if (momoWaiting.has(txId)) continue;
         try {
-          if (gateway === "payteller") {
-            const remote = await checkPaytellerPayment(loadPaytellerConfig(process.env), depositReference(txId));
+          if (gateway === "payteller" || gateway === "moolre") {
+            const remote = gateway === "moolre" ? await checkMoolreCollection(depositReference(txId)) : await checkPaytellerPayment(loadPaytellerConfig(process.env), depositReference(txId));
             const v = paytellerVerdict(remote.status);
             const note = typeof remote.error === "string" ? remote.error : "";
             if (v === "approved") {
