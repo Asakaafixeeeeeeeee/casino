@@ -39,6 +39,52 @@
       <div>${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
       ${expanded===f.id?`<div class="more">${keys.map(k=>`<div class="marketTitle">${esc(k)}</div>${odds(f,k)}`).join("")||"No open markets"}</div>`:""}</article>`;
   }
+  // Temporary, display-only samples. Never added to data.fixtures or the betslip.
+  const samples=[
+    [28114,"Australia","A-League","Macarthur FC","Central Coast Mariners",1.81,3.90,4.10],
+    [34129,"Azerbaijan","Premier League","Imisli FK","Sabah Masazir",9.80,5.60,1.25],
+    [33515,"Saudi Arabia","Saudi Pro League","Al-Riyadh SC","Al-Hilal SFC",20,11.50,1.09],
+    [10392,"Türkiye","Super Lig","Trabzonspor","Kocaelispor",1.52,4.67,5.80],
+    [50726,"Ghana","Premier League","Accra Lions","Kumasi Stars",2.15,3.25,3.40]
+  ].map(([id,country,league,home_team,away_team,a,x,b],i)=>({
+    id:"demo-"+id,country,league,home_team,away_team,status:"SCHEDULED",demo:true,
+    starts_at:new Date(Math.ceil(Date.now()/900000)*900000+[30,80,145,210,300][i]*60000).toISOString(),
+    lines:{"1X2":[a,x,b],"O/U 2.5":[1.85+i*.03,1.95-i*.03],"DC":[1/a+1/x,1/a+1/b,1/x+1/b].map(n=>Math.max(1.01,1/n)),"BTTS":[1.78+i*.05,2.02-i*.05]}
+  }));
+  let scheduleTab="Highlights",line="1X2",country="";
+  const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
+  const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
+  function sampleRow(f){
+    const cells=k=>f.lines[k].map((v,i)=>`<span title="${labels[k][i]}">${v.toFixed(2)}</span>`).join("");
+    const open=expanded===f.id;
+    return `<article class="sample">
+      <div class="meta"><strong>HOT 🔥</strong><time>${localTime(f,{hour:"numeric",minute:"2-digit"})}</time>
+      <span>ID ${f.id.slice(5)}</span><span>${esc(f.country)} - ${esc(f.league)}</span></div>
+      <div class="lineup"><div>${esc(f.home_team)}<br>${esc(f.away_team)}</div><div class="quote">${cells(line)}</div></div>
+      <button data-expand="${f.id}" aria-expanded="${open}">${open?"Close":"+"+(Object.keys(labels).length-1)+" markets ›"}</button>
+      ${open?Object.keys(labels).filter(k=>k!==line).map(k=>`<div class="lineup"><div>${k}<small>${labels[k].join(" / ")}</small></div><div class="quote">${cells(k)}</div></div>`).join(""):""}
+    </article>`;
+  }
+  function schedule(rows,demo){
+    const choices=[...new Set(rows.map(f=>f.country).filter(Boolean))].sort();
+    const tabs=(values,key,current)=>values.map(k=>`<button data-${key}="${esc(k)}" class="${current===k?"on":""}">${esc(k)}</button>`).join("");
+    const today=new Date().toISOString().slice(0,10);
+    let day="",content="";
+    for(const f of rows.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))){
+      if(scheduleTab==="Today"&&f.starts_at.slice(0,10)!==today)continue;
+      if(scheduleTab==="Countries"&&country&&country!==f.country)continue;
+      const date=localTime(f,{weekday:"long",month:"2-digit",day:"2-digit"});
+      if(date!==day){day=date;content+=`<h3>${esc(day)}</h3>`;}
+      content+=f.demo?sampleRow(f):`<div class="comp">${esc(f.country)} · ${esc(f.league)}</div>${game(f)}`;
+    }
+    return `<section class="schedule">
+      <div class="sportTitle">Sports <b>Football</b>${demo?"<small>DEMO · No betting</small>":""}</div>
+      <div class="strip period">${tabs(["Highlights","Today","Countries"],"period",scheduleTab)}</div>
+      ${scheduleTab==="Countries"?'<div class="strip">'+tabs(["",...choices],"nation",country).replace('></button>','>All</button>')+'</div>':""}
+      ${demo?`<div class="strip">${tabs(Object.keys(labels),"line",line)}</div>
+      <div class="lineup legend"><div></div><div class="quote">${labels[line].map(x=>"<span>"+x+"</span>").join("")}</div></div>`:""}
+      ${content||'<div class="empty">No upcoming matches in this view.</div>'}</section>`;
+  }
   function render(){
     const rows = data.fixtures, mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
@@ -47,24 +93,31 @@
     $("liveCount").textContent=rows.filter(live).length;
     $("soonCount").textContent=rows.filter(f=>f.status==="SCHEDULED").length;
     $("markets").style.display = mine?"none":"flex";
-    const list = ["",...new Set(rows.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    const demo=data.enabled!==false&&!data.wagering_enabled&&!rows.some(f=>f.status==="SCHEDULED")&&data.enabled===true;
+    const feed=demo?rows.concat(samples):rows;
+    $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
+    const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
     if(mine) return renderTickets();
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
     const groups = new Map();
-    for(const f of rows){
+    const upcoming=[];
+    for(const f of feed){
       if(competition && !(competition==="England" ? /premier league/i.test(f.league) && (!f.country || /england/i.test(f.country)) : /la liga|laliga/i.test(f.league))) continue;
       if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
       const pending=f.status==="SCHEDULED";
       const until=Date.parse(f.starts_at)-Date.now();
       if(view==="hours" && !(pending && until>=0 && until<=10800000)) continue;
       if(view==="live"&&!live(f)||view==="pending"&&!pending||view==="results"&&(pending||live(f))||view==="all"&&!pending&&!live(f)||view==="today"&&f.starts_at.slice(0,10)!==new Date().toISOString().slice(0,10)) continue;
+      if(pending){upcoming.push(f);continue;}
       const name = [f.country,f.league].filter(Boolean).join(" · ");
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(f);
     }
-    $("matches").innerHTML=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("")||
+    const board=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("");
+    const showSchedule=!["results","live"].includes(view)&&data.enabled!==false;
+    $("matches").innerHTML=board+(view==="all"?`<button class="events" data-view="live">All Live Events ${rows.filter(live).length} ›</button>`:"")+(showSchedule?schedule(upcoming,demo):"")||
       `<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;
   }
   const sidebar=$("leagues").parentElement;
@@ -98,7 +151,10 @@
     if(d.competition){
       view="all";
       league="";
-    } else if(d.view){view=d.view;$("closeSlip").click();}
+    } else if(d.view){view=d.view;scheduleTab=view==="today"?"Today":"Highlights";country="";$("closeSlip").click();}
+    else if(d.period){scheduleTab=d.period;country="";}
+    else if(d.nation!==undefined)country=d.nation;
+    else if(d.line)line=d.line;
     else if(d.league!==undefined){league=d.league;if(["open","history"].includes(view))view="all";}
     else if(d.market)market=d.market;
     else if(d.expand)expanded=expanded===d.expand?"":d.expand;

@@ -122,3 +122,28 @@
 }
 
 .sports #showSlip[hidden]{display:none}
+
+.sports .events{display:block;width:100%;text-align:right;color:var(--yellow);padding:14px 16px;background:#191c22}
+.schedule{background:#fafafa;color:#17191e;min-height:240px}
+.sportTitle{display:flex;align-items:center;font-size:19px;font-weight:800;padding:13px 10px;gap:12px}
+.sportTitle b{font-size:15px;color:#087e44;border-left:1px solid #ddd;padding-left:12px}
+.sportTitle small{font-size:11px;color:#754000;background:#ffedbf;padding:4px 7px;border-radius:4px;margin-left:auto}
+.schedule .strip{border-color:#e5e6e9}
+.sports .schedule .strip button{font-size:13px;padding:10px 13px}
+.schedule .period button{flex:1}
+.sports .schedule .strip .on{color:#15181d;border-color:#09934b}
+.schedule h3{margin:0;padding:10px;font-size:13px}
+.lineup{display:grid;grid-template-columns:44% 56%;align-items:center;padding:0 10px;font-size:clamp(12px,2.45vw,15px);line-height:1.6}
+.lineup>div:first-child{padding-right:5px;overflow-wrap:anywhere}
+.quote{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+.legend{background:#eff1f3;padding-block:7px;font-size:11px}
+.sample{padding:9px 0 5px;border-bottom:1px solid #e9ebed}
+.sample .quote span{background:#d9eee0;color:#075e32;border-radius:2px;font-weight:750;font-size:clamp(13px,3vw,18px);padding:6px 0}
+.meta{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:clamp(10px,2vw,12px);color:#68707c;margin-bottom:4px;padding-right:8px}
+.meta time{color:#131519}
+.meta span:last-child{overflow:hidden;text-overflow:ellipsis}
+.meta strong{color:white;background:#de1019;font:bold italic 11px Arial;padding:1px 9px 1px 7px;clip-path:polygon(0 0,90% 0,100% 100%,0 100%)}
+.sports .sample button{font-size:12px;color:#626b79;padding:3px 10px 6px}
+.sample small{display:block}
+.schedule .empty{color:#565c68}
+.schedule .game,.schedule .comp{background:var(--surface);color:white}
