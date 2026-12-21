@@ -11,7 +11,7 @@
 <title>Football — WIN B WIN</title>
 <meta name="description" content="WIN B Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=44">
-<link rel="stylesheet" href="assets/css/football.css?v=20">
+<link rel="stylesheet" href="assets/css/football.css?v=21">
 <link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png">
@@ -79,15 +79,26 @@
 <button id="showSlip" aria-controls="slip">Betslip <span class="count">0</span></button>
 <button class="simLauncher" aria-label="Open simulation betslip" hidden></button>
 <dialog id="simSheet" aria-label="Simulation betslip">
-<header><b>SIM · Betslip (<span id="simCount"></span>)</b><button id="simClose" aria-label="Collapse betslip">⌄</button><button id="simClear">Clear</button></header>
-<div id="simModes"><button data-mode="Singles">Single</button><button data-mode="Multiple">Multiple</button><button data-mode="System">System · 2</button></div>
+<header>
+<div class="simTop"><span><b id="simCount"></b> <span class="simSwitch">REAL <b>SIM</b></span></span>
+<button id="simClose" aria-label="Collapse betslip"><svg width="22" height="14" viewBox="0 0 22 14"><path d="M2 2l9 9 9-9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+<span>GHS <span id="simTotal"></span></span></div>
+<div class="simTools"><button id="simPins">&#9872; My Pins</button><span><button id="simClear" aria-label="Clear selections"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 4h20M6 4V1h8v3M3 6v14h14V6M7 10l6 6m0-6-6 6"/></svg></button><button id="simSettings" aria-label="Stake settings">&#9881;&#xfe0e;</button></span></div>
+<div id="simModes"><button data-mode="Singles">Single</button><button data-mode="Multiple">Multiple</button><button data-mode="System">System</button></div>
+</header>
+<section class="simBody">
+<label id="simPrefs" hidden><input type="checkbox" id="simRemember"> Keep stake for next SIM bet</label>
 <div id="simLegs"></div>
+<details><summary>More football picks</summary><div id="simExtras"></div></details>
+<small id="simHint" role="status"></small>
 <footer>
-<label><span id="simUnit">Stake</span><span>Demo GHS <input id="simAmount" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" placeholder="0.00"></span></label>
-<div><span>Total stake</span><b id="simTotal"></b></div><div><span id="simOddsLabel"></span><b id="simOdds"></b></div>
-<div class="simPayout">Potential win <b id="simWin"></b></div>
-<small id="simHint"></small><button id="simSubmit">Place demo bet</button>
-</footer></dialog>
+<label><span id="simUnit"></span><span>GHS <input id="simAmount" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" placeholder="0.00" value="1"></span></label>
+<div><span id="simOddsLabel"></span><span id="simOdds"></span></div>
+<div>Max Bonus <span>0.00</span></div>
+<div class="simPayout">Potential Win <b id="simWin"></b></div>
+</footer></section>
+<div class="simActions"><button id="simBook">Book Bet</button><button id="simSubmit"><span id="simLabel"></span><small id="simPay"></small></button></div>
+</dialog>
 <dialog id="cup" aria-labelledby="winTitle"><div class="trophy">&#127942;</div><h2 id="winTitle">You won!</h2><div id="win"></div><button id="ack">View in Bet History</button></dialog>
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=61"></script>
@@ -100,7 +111,7 @@
 <script src="assets/js/pending.js?v=5"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=4"></script>
-<script src="assets/js/sim-slip.js?v=2"></script>
+<script src="assets/js/sim-slip.js?v=3"></script>
 <script src="assets/js/fixture-search.js?v=1"></script>
 <script src="assets/js/football.js?v=16"></script>
 </body>

@@ -45,7 +45,8 @@ function simulationSlip({esc,go}){
     $("simOdds").textContent=fixed(combo());
     $("simWin").textContent=fixed(combo()*amount||0);
     $("simSubmit").disabled=locked||!ok;
-    $("simSubmit").textContent=locked?"Market locked":changed?"Accept new odds":"Place demo bet";
+    $( "simPay" ).textContent=locked||changed?"":"About to pay "+fixed(total||0)+" SIM";
+    $("simLabel").textContent=locked?"Market locked":changed?"Accept new odds":"Place Bet";
     $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Test credits only";
     for(const p of list){
       const el=$("simPrice-"+p.fixture),price=quote(p);
@@ -65,15 +66,20 @@ function simulationSlip({esc,go}){
     });
     $("desktopSim").hidden=!count;
     $("desktopSim").innerHTML="<strong>SIM betslip ("+count+")</strong>"+[...picks.values()].map(p=>"<span>"+esc(p.match)+"<br><b>"+esc(p.name)+" @"+fixed(p.odds)+"</b></span>").join("")+"<strong>Review slip &middot; "+fixed(combo())+" &rsaquo;</strong>";
-    if(!count){stake.value="";if(sheet.open)sheet.close();return;}
+    if(!count){if(!$("simRemember").checked)stake.value="1";if(sheet.open)sheet.close();return;}
     $("simLegs").innerHTML=[...picks.values()].map(p=>`<article><button type="button" data-drop="${esc(p.fixture)}" aria-label="Remove selection">×</button><div><b>${esc(p.name)}</b><br>${esc(p.match)}<small>${esc(p.key)}</small></div><b id="simPrice-${esc(p.fixture)}">${fixed(p.odds)}</b></article>`).join("");
     $("simCount").textContent=count;
+    $("simExtras").innerHTML=fixtures.filter(f=>f.demo&&f.lines?.["1X2"]&&!picks.has(f.id)).slice(0,3).map(f=>{
+      const price=f.lines["1X2"][0];
+      return '<button '+attr(f,"1X2","Home",price)+'>'+esc(f.home_team)+' vs '+esc(f.away_team)+' &middot; Home @'+fixed(price)+'</button>';
+    }).join("")||"No more practice matches";
+
     $("simModes").querySelectorAll("button").forEach(b=>{
       b.disabled=b.dataset.mode==="System"&&count<3||b.dataset.mode==="Multiple"&&count<2;
       b.setAttribute("aria-pressed",String(b.dataset.mode===(count===1?"Singles":mode)));
     });
-    $("simUnit").textContent=mode==="System"?"Stake per double":mode==="Singles"?"Stake per single":"Stake";
-    $("simOddsLabel").textContent=groups().length>1?"Sum of odds":"Total odds";
+    $("simUnit").textContent=mode==="System"?"Stake per double":mode==="Singles"?"Stake per single":"Total Stake";
+    $("simOddsLabel").textContent=groups().length>1?"Sum of odds":"Total Odds";
     status();
   }
   function open(){
@@ -104,9 +110,24 @@ function simulationSlip({esc,go}){
     else if(quote(p)!=null&&Number.isFinite(p.odds)&&p.odds>1)picks.set(f.id,p);
     draw();mini();
   },true);
+  let pin=[];
   sheet.onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     if(b.id==="simClose")return sheet.close();
+    if(b.id==="simSettings"){
+      $("simPrefs").hidden=!$("simPrefs").hidden;
+      return;
+    }
+    if(b.id==="simBook"){
+      pin=[...picks.values()].map(p=>({...p}));
+      $("simPins").textContent="My Pins (1)";
+      $("simHint").textContent="SIM slip saved in My Pins until reload";
+      return;
+    }
+    if(b.id==="simPins"){
+      if(!pin.length){$("simHint").textContent="Use Book Bet to pin a SIM slip";return;}
+      for(const p of pin)if(quote(p)!=null)picks.set(p.fixture,{...p});
+    }
     if(b.dataset.drop)picks.delete(b.dataset.drop);
     if(b.id==="simClear")picks.clear();
     if(b.dataset.mode)mode=b.dataset.mode;
@@ -120,7 +141,7 @@ function simulationSlip({esc,go}){
       const orders=groups().map(legs=>({practice:true,stake:amount,potential:+fixed(amount*product(legs)),legs}));
       accepted=[...orders,...accepted].slice(0,100);
       try{sessionStorage.setItem(store,JSON.stringify(accepted));}catch{}
-      picks.clear();stake.value="";draw();mini();
+      picks.clear();draw();mini();
       if($("pendingDetails").open)$("pendingDetails").close();
       go("open");return;
     }
