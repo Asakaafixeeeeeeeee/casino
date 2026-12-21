@@ -30,7 +30,7 @@ body.fruits-page { padding-bottom: calc(14px + var(--safe-bottom)); overflow-x: 
 .fr-hud-item span { font-size: .6rem; font-weight: 800; letter-spacing: .12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; color: rgba(255, 220, 190, .6); }
 .fr-hud-item b { font-size: clamp(.85rem, 3.6vw, 1rem); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .fr-hud-item small { font-size: .56rem; }
-.fr-hud-WINBCASINO { color: #ffd45c; }
+.fr-hud-win b { color: #ffd45c; }
 .fr-hud-win.pop b { animation: fr-pop .5s ease; }
 @keyframes fr-pop { 30% { transform: scale(1.18); } }
 .fr-lines { display: grid; place-items: center; line-height: 1; padding: 4px 10px; border-radius: 10px; background: var(--fr-gold); color: #3a2000; box-shadow: 0 0 0 1px #5a3605, 0 0 14px rgba(255, 190, 80, .35); }
