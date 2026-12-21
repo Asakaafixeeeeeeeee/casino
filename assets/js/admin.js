@@ -396,13 +396,17 @@
                 "<tr><td>" + esc(g.name) + "</td><td>" + count(g.bets) + "</td><td>" + money(g.staked) + "</td><td>" + money(g.paid) + '</td><td class="' + tone(g.net) + '"><b>' + money(g.net) +
                 "</b></td><td>" + money(g.top_win) + "</td><td>" + when(g.last_bet) + "</td></tr>"))
             : '<p class="me-sheet-note">No real-money bets yet.</p>') +
-        '<h3 class="me-sheet-sub">Rewards and adjustments</h3><form class="adm-adjust agm-reward" data-act="adjust">' +
-          '<div class="field"><label for="adjKind">Type</label><select class="select" id="adjKind">' +
-            '<option value="PROMO">Promotional reward</option><option value="BONUS">Bonus</option><option value="CORRECTION">Correction (add or take off)</option></select></div>' +
-          '<div class="field"><label for="adjAmt">Amount (GHS) — negative only for a correction</label><input id="adjAmt" type="number" step="0.01" inputmode="decimal" placeholder="e.g. 20" required></div>' +
-          '<div class="field"><label for="adjWhy">Reason (goes in the ledger)</label><input id="adjWhy" type="text" maxlength="200" minlength="8" placeholder="e.g. Goodwill for a delayed payout" required></div>' +
-          '<button class="btn btn-primary btn-sm" type="submit">Give / apply</button></form>' +
-        '<p class="hint">Recorded in the ledger and the audit log with its type, the reason and your number. Rewards never change a bet or its result.</p>' +
+        '<h3 class="me-sheet-sub">Adjust balance (+ / −)</h3><form class="adm-adjust agm-reward" data-act="adjust">' +
+          '<div class="field"><label>Action</label><div class="adm-inline" style="gap:10px">' +
+            '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="adjDir" value="add" checked> <strong>+ Add to balance</strong></label>' +
+            '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="adjDir" value="take"> <strong>− Deduct from balance</strong></label>' +
+          '</div></div>' +
+          '<div class="field"><label for="adjKind">Type (for + Add)</label><select class="select" id="adjKind">' +
+            '<option value="CORRECTION">Balance credit / correction</option><option value="PROMO">Promotional reward</option><option value="BONUS">Bonus</option></select></div>' +
+          '<div class="field"><label for="adjAmt">Amount (GHS)</label><input id="adjAmt" type="number" step="0.01" min="0.01" max="50000" inputmode="decimal" placeholder="e.g. 50" required></div>' +
+          '<div class="field"><label for="adjWhy">Reason (goes in the ledger)</label><input id="adjWhy" type="text" maxlength="200" minlength="8" placeholder="e.g. Admin balance top-up or deduction" required></div>' +
+          '<button class="btn btn-primary btn-sm" type="submit">Apply adjustment</button></form>' +
+        '<p class="hint">Add (+) or deduct (−) any amount without needing a deposit. Recorded in the ledger and audit log with your number and reason.</p>' +
         (rewards.length
           ? fold("Rewards and adjustments given", rewards.length, table(["When", "Type", "Amount", "Reason", "By"], rewards.map((x) =>
               "<tr><td>" + when(x.at) + "</td><td>" + esc(x.description || "Adjustment") + '</td><td class="' + tone(x.amount) + '"><b>' + money(x.amount) + "</b></td><td class='adm-wrapcell'>" + esc(x.reason || "") +
@@ -484,18 +488,24 @@
     s.body.addEventListener("submit", async (e) => {
       if (!e.target.matches("form[data-act=adjust]")) return;
       e.preventDefault();
-      const amount = Number(s.body.querySelector("#adjAmt").value);
+      const rawAmt = Number(s.body.querySelector("#adjAmt").value);
+      const dir = (s.body.querySelector('input[name="adjDir"]:checked') || { value: "add" }).value;
+      const take = dir === "take" || rawAmt < 0;
+      const absAmt = Math.abs(rawAmt);
+      const amount = take ? -absAmt : absAmt;
       const reason = s.body.querySelector("#adjWhy").value.trim();
-      const kind = s.body.querySelector("#adjKind").value;
-      const KIND = { PROMO: "promotional reward", BONUS: "bonus", CORRECTION: "correction" };
-      if (!amount || reason.length < 8) return flash("error", "Enter an amount and a reason of at least 8 characters.");
-      if (kind !== "CORRECTION" && amount < 0) return flash("error", "Rewards and bonuses add money. Use a correction to take money off.");
-      const yes = await ask({ title: (amount > 0 ? "Give " : "Take ") + money(Math.abs(amount)) + (amount > 0 ? " as a " + KIND[kind] + "?" : " off?"),
-        text: "This goes in the ledger as a " + KIND[kind] + ", with your number and the reason. It doesn't change any bet.", yes: "Apply", danger: amount < 0 });
+      const kind = take ? "CORRECTION" : s.body.querySelector("#adjKind").value;
+      const KIND = { PROMO: "promotional reward", BONUS: "bonus", CORRECTION: "balance adjustment" };
+      if (!absAmt || reason.length < 8) return flash("error", "Enter an amount and a reason of at least 8 characters.");
+      const yes = await ask({ title: (amount > 0 ? "Add " : "Deduct ") + money(absAmt) + (amount > 0 ? " to this balance?" : " from this balance?"),
+        text: "This goes in the ledger as a " + KIND[kind] + ", with your number and the reason. It doesn't change any bet.", yes: amount > 0 ? "+ Add money" : "− Deduct money", danger: amount < 0 });
       if (yes === null) return;
       const r = await api("/users/" + id + "/adjust", { amount, reason, kind, idempotency_key: newKey() });
       flash(r.ok ? "ok" : "error", r.ok ? "Adjusted — their balance is now " + money(r.data.balance) + "." : errText(r, "Couldn't adjust."));
-      if (r.ok) draw();
+      if (r.ok) {
+        draw();
+        if (state.tab === "players") loadPlayers();
+      }
     });
     draw();
   }

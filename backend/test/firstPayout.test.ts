@@ -4,7 +4,7 @@ import { setupWalletDb } from './helpers/walletDb.js';
 import { checkPendingMoolre, requestWithdrawal, rejectWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView } from '../src/services/withdrawals.js';
 import { deposit, postMovement, SystemAccount } from '../src/services/balanceService.js';
 import { betEligibility } from '../src/services/moneyRules.js';
-import { setUserWithdrawalPrivileges, userDetail } from '../src/services/admin.js';
+import { adjustBalance, setUserWithdrawalPrivileges, userDetail } from '../src/services/admin.js';
 import { payout } from '../src/services/moolre.js';
 
 test('GHS winnings cannot fund a stake; first transfer is unique and manual minimum is one pesewa', async t => {
@@ -212,4 +212,18 @@ test('3-deposit unlock, admin raised instant limit, Me withdrawal settings and K
   await waitPaid(kInst2.id);
   assert.equal(await env2.balance(),7);
   assert.deepEqual(sentAmounts.slice(-2),['2.50','120.00']);
+
+  // Admin can + and - a user's balance without any deposit, and the added funds can be staked
+  const env3=await setupWalletDb();
+  const added=await adjustBalance(env3.db,'0200000001',env3.userId,{amount:100,reason:'Admin balance top up',idempotency_key:'adj-plus-1',kind:'CORRECTION'});
+  assert.equal(added.balance,100);
+  assert.equal((await betEligibility(env3.db,env3.userId,25)).eligible,true);
+  await env3.client.query('BEGIN');
+  await postMovement(env3.client,{entryType:'BET_PLACED',idempotencyKey:'bet:admin-credit',legs:[
+    {userId:env3.userId,currencyCode:'GHS',direction:'DEBIT',amountMajor:25},
+    {userId:null,systemAccount:SystemAccount.House,currencyCode:'GHS',direction:'CREDIT',amountMajor:25}
+  ]});
+  await env3.client.query('COMMIT');
+  const deducted=await adjustBalance(env3.db,'0200000001',env3.userId,{amount:-30,reason:'Admin balance deduction',idempotency_key:'adj-minus-1',kind:'CORRECTION'});
+  assert.equal(deducted.balance,45);
 });

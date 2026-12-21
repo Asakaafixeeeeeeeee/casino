@@ -24,9 +24,8 @@ test("sign-up asks for the player's full name and keeps it", async ({ page, requ
   await page.locator("#depositTerms").check();
   await page.locator("#regBtn").click();
   const consent = page.locator('#moneyConsent');
-  await expect(consent).toContainText('READ ALL OUR TERMS AND CONDITIONS');
-  await expect(consent).toContainText('GHS 5.00');
-  await expect(consent).toContainText('3 separate successful deposits');
+  await expect(consent).toContainText('TERMS AND CONDITIONS');
+  await expect(consent.locator('a[href="terms.html#money-rules"]').first()).toContainText('TERMS & CONDITIONS');
   await expect(consent.locator('#consentAccept')).toBeDisabled();
   await consent.getByRole('button',{name:'Go back'}).click();
   expect(await sessionToken(page)).toBeNull();

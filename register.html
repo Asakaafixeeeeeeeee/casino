@@ -163,20 +163,17 @@
 </main>
 
 <style>
-  #moneyConsent{width:min(94vw,460px);max-height:88dvh;overflow:auto;margin:auto;padding:0;border:1px solid rgba(245,184,46,.38);border-radius:18px;background:#14171d;color:#eef1f6;box-shadow:0 24px 64px rgba(0,0,0,.78);line-height:1.5}
+  #moneyConsent{width:min(94vw,440px);max-height:88dvh;overflow:auto;margin:auto;padding:0;border:1px solid rgba(245,184,46,.38);border-radius:18px;background:#14171d;color:#eef1f6;box-shadow:0 24px 64px rgba(0,0,0,.78);line-height:1.5}
   #moneyConsent::backdrop{background:rgba(6,8,12,.76);backdrop-filter:blur(4px)}
   #moneyConsent .tc-head{padding:20px 22px 14px;background:linear-gradient(180deg,rgba(245,184,46,.14),rgba(245,184,46,0));border-bottom:1px solid rgba(255,255,255,.08)}
   #moneyConsent .tc-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(245,184,46,.18);color:#f5b82e;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
-  #moneyConsent h2{margin:0;font-size:18px;font-weight:800;letter-spacing:.02em;color:#fff;outline:none}
+  #moneyConsent h2{margin:0;font-size:19px;font-weight:800;letter-spacing:.03em;color:#fff;outline:none}
   #moneyConsent .tc-sub{margin:6px 0 0;font-size:13px;color:#a7b0c0}
-  #moneyConsent .tc-body{padding:16px 22px 20px}
-  #moneyConsent .tc-list{display:grid;gap:10px;margin:0 0 16px}
-  #moneyConsent .tc-item{padding:11px 13px;border-radius:12px;background:#1c2029;border:1px solid rgba(255,255,255,.07);font-size:13px;color:#d6dce6}
-  #moneyConsent .tc-item b{display:block;color:#f5b82e;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-  #moneyConsent .tc-checks{display:grid;gap:10px;margin:0 0 18px}
-  #moneyConsent .tc-check{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:12px;background:#181c24;border:1px solid rgba(245,184,46,.22);cursor:pointer;font-size:13px;color:#f3f5f8}
+  #moneyConsent .tc-body{padding:18px 22px 20px}
+  #moneyConsent .tc-checks{display:grid;gap:12px;margin:0 0 20px}
+  #moneyConsent .tc-check{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:12px;background:#1a1e27;border:1px solid rgba(245,184,46,.24);cursor:pointer;font-size:14px;color:#f3f5f8}
   #moneyConsent .tc-check input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:#f5b82e;cursor:pointer}
-  #moneyConsent .tc-check a{color:#f5b82e;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+  #moneyConsent .tc-check a{color:#f5b82e;font-weight:800;text-decoration:underline;text-underline-offset:3px}
   #moneyConsent .tc-actions{display:flex;gap:10px}
   #moneyConsent .tc-back{flex:0 0 auto;padding:12px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#d6dce6;font-weight:700;cursor:pointer}
   #moneyConsent .tc-accept{flex:1 1 auto;padding:12px 18px;border-radius:12px;font-weight:800}
@@ -186,19 +183,18 @@
   <form method="dialog">
     <div class="tc-head">
       <span class="tc-badge">WIN B Casino</span>
-      <h2 id="moneyConsentHeading" tabindex="-1">READ ALL OUR TERMS AND CONDITIONS</h2>
-      <p class="tc-sub">Please review our deposit, betting and withdrawal rules carefully before creating your account.</p>
+      <h2 id="moneyConsentHeading" tabindex="-1">TERMS AND CONDITIONS</h2>
+      <p class="tc-sub">Please read and accept our Terms &amp; Conditions before creating your account.</p>
     </div>
     <div class="tc-body">
-      <div class="tc-list" id="consentRules"></div>
       <div class="tc-checks">
         <label class="tc-check">
           <input type="checkbox" id="consentRead">
-          <span>I have read all our <a href="terms.html#money-rules" target="_blank" rel="noopener">Terms and Conditions</a> carefully, including the minimum deposit and withdrawal rules.</span>
+          <span>I have read all <a href="terms.html#money-rules" target="_blank" rel="noopener">TERMS &amp; CONDITIONS</a>.</span>
         </label>
         <label class="tc-check">
           <input type="checkbox" id="consentAgree">
-          <span>I understand and accept all Terms and Conditions and agree to proceed with creating my account.</span>
+          <span>I accept the <a href="terms.html#money-rules" target="_blank" rel="noopener">TERMS &amp; CONDITIONS</a> and agree to proceed.</span>
         </label>
       </div>
       <div class="tc-actions">
@@ -210,6 +206,6 @@
 </dialog>
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=62"></script>
-<script src="assets/js/register.js?v=43"></script>
+<script src="assets/js/register.js?v=44"></script>
 </body>
 </html>
