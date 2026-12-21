@@ -163,7 +163,7 @@
     card.classList.toggle("is-win", won);
     kit.collect(win);
     if (won) {
-      $("hlMsg").textContent = "You Won 🏆 GHS " + money(win);
+      $("hlMsg").textContent = "You Won GHS " + money(win);
       announce(nameOf(next) + " — " + outcome.toLowerCase() + ". You win GHS " + money(win) + ".");
       kit.celebrate();
     } else {

@@ -33,7 +33,7 @@
     $("bnSound").setAttribute("aria-label", soundOn ? "Sound on" : "Sound off");
     $("bnSound").classList.toggle("is-off", !soundOn);
     $("bnVoice").setAttribute("aria-pressed", String(voiceOn));
-    $("bnVoice").textContent = "🎙 Commentary voice: " + (voiceOn ? "on" : "off");
+    $("bnVoice").textContent = "Commentary voice: " + (voiceOn ? "on" : "off");
     $("bnVoice").classList.toggle("is-off", !voiceOn || !soundOn);
   }
   function ctx() {

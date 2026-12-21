@@ -62,7 +62,7 @@
     !phone ? "Enter your mobile number." : !U.isGhanaMobile(phone) && !/^\+[1-9]\d{7,14}$/.test(phone) ? "That is not a valid mobile number." : "";
 
   /* ---------------- country ---------------- */
-  const COUNTRIES = (window.VB && window.VB.countries) || [{ code: "GH", name: "Ghana", dial: "233", flag: "🇬🇭" }];
+  const COUNTRIES = (window.VB && window.VB.countries) || [{ code: "GH", name: "Ghana", dial: "233", flag: "GH" }];
   const countryEl = $("country");
   countryEl.innerHTML = COUNTRIES.map((c) => '<option value="' + c.code + '">' + c.flag + " " + c.name + " (+" + c.dial + ")</option>").join("");
   const country = () => COUNTRIES.find((c) => c.code === countryEl.value) || COUNTRIES[0];

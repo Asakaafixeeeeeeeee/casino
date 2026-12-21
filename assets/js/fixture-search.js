@@ -49,8 +49,8 @@ function fixtureSearch({esc,live,clock,odds,sim,details}){
       }
       const trending=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,5);
       results.innerHTML=`<div class="searchHeading"><h3>Recent searches</h3>${recent.length?'<button data-clear>Clear all</button>':""}</div>
-        ${recent.map((s,i)=>`<div class="recentQuery"><button data-term="${esc(s)}">${esc(s)}</button><button data-forget="${i}" aria-label="Remove ${esc(s)}">×</button></div>`).join("")||"<p>Search for a team, league or match ID.</p>"}
-        <h3>Trending searches</h3><p>Leagues with the most matches</p><div class="trending">${trending.map(([name])=>`<button data-term="${esc(name)}">↗ ${esc(name)}</button>`).join("")}</div>`;
+        ${recent.map((s,i)=>`<div class="recentQuery"><button data-term="${esc(s)}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg>${esc(s)}</button><button data-forget="${i}" aria-label="Remove ${esc(s)}">×</button></div>`).join("")||"<p>Search for a team, league or match ID.</p>"}
+        <h3>Trending searches</h3><div class="trending">${trending.map(([name])=>`<button data-term="${esc(name)}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M2 17l7-7 4 4 8-9m-6 0h6v6"/></svg> ${esc(name)}</button>`).join("")}</div>`;
       return;
     }
     const matches=rows.filter(f=>tab==="All"||(tab==="Live"?live(f):!live(f))).map(f=>({f,n:rank(f,q)}))
@@ -60,7 +60,7 @@ function fixtureSearch({esc,live,clock,odds,sim,details}){
       if(tab!=="All"&&(tab==="Live")!==live(f))continue;
       for(const m of f.markets||[])if(/player|goalscorer|goal scorer/i.test(m.key)&&clean(m.name).includes(q))players.push({m,f});
     }
-    results.innerHTML=`<div class="strip" style="margin-inline:0;padding-inline:0">${["All","Live","Upcoming"].map(t=>`<button class="${tab===t?"on":""}" data-scope="${t}">${t==="All"?"⚽ Football":t}</button>`).join("")}</div>
+    results.innerHTML=`<div class="strip" style="margin-inline:0;padding-inline:0">${["All","Live","Upcoming"].map(t=>`<button class="${tab===t?"on":""}" data-scope="${t}">${t==="All"?"Football":t}</button>`).join("")}</div>
       <h3>Matches (${matches.length})</h3>
       ${matches.length?'<div class="searchLegend"><span>1</span><span>X</span><span>2</span></div>':ready?"<p>No matching fixtures. Try a shorter name.</p>":"<p>Loading matches…</p>"}
       ${matches.slice(0,limit).map(x=>card(x.f)).join("")}

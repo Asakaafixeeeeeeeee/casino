@@ -399,7 +399,7 @@ body:has(#simSheet[open]){overflow:hidden}
 #simLegs article{display:grid;grid-template-columns:30px 1fr auto;gap:4px;line-height:1.75;padding:6px 16px 6px 0;border-bottom:1px solid #ddd}
 #simLegs article button{font-size:23px}
 #simLegs small{display:block;font-size:inherit}
-#simLegs article div b:before{content:'\26bd\fe0e  ';font-family:Arial,sans-serif}
+
 #simSheet summary,#simExtras button{cursor:pointer;padding:9px;display:block;text-align:left;width:100%}
 #simSheet summary:before{content:'\2605';color:white;background:#07953c;padding:2px;margin-right:8px}
 #simSheet summary:after{content:'\25be';float:right;color:green}
@@ -430,7 +430,12 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 #fixtureSearch{margin:auto;border:none;padding:0;width:min(100%,800px);height:100dvh;max-height:none;max-width:none;overflow-y:auto;overscroll-behavior:contain;color:var(--text);background:var(--bg-raised)}
 #fixtureSearch::backdrop{background:#08090be0}
 #fixtureSearch header{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:2px solid var(--orange);padding:calc(10px + env(safe-area-inset-top)) 12px 10px 4px;display:flex;align-items:center;gap:5px}
-#fixtureSearch header button{color:var(--yellow);font-size:23px}
+#fixtureSearch header button{color:white;display:grid;place-items:center;width:36px;height:40px}
+.queryField{display:flex;flex:1;align-items:center;min-width:0;position:relative}
+.queryField svg{position:absolute;left:10px;color:#a3a7b1}
+#fixtureSearch .queryField input{padding-left:36px}
+#fixtureSearch .trending svg{color:#48bf81;margin-right:4px}
+.recentQuery svg{margin-right:10px;color:#a3a7b1}
 #fixtureQuery{flex:1;min-width:0;font-size:16px;border:1px solid var(--line);background:var(--surface-3);border-radius:7px;padding:11px;color:white}
 #fixtureResults{padding:10px 14px calc(130px + env(safe-area-inset-bottom))}
 #fixtureResults h3{font-size:16px;margin:16px 0 10px}
@@ -441,7 +446,7 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .recentQuery{border-bottom:1px solid var(--line-soft)}
 #fixtureSearch .recentQuery button:last-child{font-size:20px}
 .trending{display:flex;gap:8px;flex-wrap:wrap}
-#fixtureSearch .trending button{background:var(--surface-2);border-radius:6px;color:var(--yellow);font-size:13px}
+#fixtureSearch .trending button{background:var(--surface-2);border-radius:6px;color:var(--text);font-size:13px}
 #fixtureSearch .strip .on,.foundGame small b,.foundTeams b{color:var(--yellow)}
 .foundGame,.searchLegend{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:center;background:var(--surface);padding:9px;border-bottom:1px solid var(--line)}
 .searchLegend{display:flex;justify-content:flex-end;background:var(--surface-2);font-size:12px;color:var(--muted)}

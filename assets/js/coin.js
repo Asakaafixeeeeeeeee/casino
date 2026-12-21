@@ -356,7 +356,7 @@
         mine.win = mine.round ? mine.round.payout : round2(mine.stake * 2);
         kit.collect(mine.win);
         box.classList.add("is-win");
-        msg.innerHTML = "You Won 🏆 " + ghs(mine.win);
+        msg.innerHTML = "You Won " + ghs(mine.win);
         kit.celebrate();
       } else {
         mine.win = 0;

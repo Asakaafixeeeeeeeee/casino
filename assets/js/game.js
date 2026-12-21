@@ -12,7 +12,7 @@
     document.title = "Game not found — WIN B WIN";
     document.querySelector("main").innerHTML =
       '<div class="empty" style="margin:40px 0">' +
-      "<div style='font-size:2rem;margin-bottom:8px'>🎰</div>" +
+      "<div style='font-size:2rem;margin-bottom:8px'>W</div>" +
       "<h1 style='font-size:1.4rem;color:var(--text)'>Game not found</h1>" +
       "<p>That title isn't in the lobby. The link may be out of date.</p>" +
       '<a class="btn btn-primary btn-sm" href="games.html">Browse all games</a></div>';
@@ -267,7 +267,7 @@
       spinning = false;
       spinBtn.removeAttribute("aria-disabled");
 
-      stageIcon.textContent = payout ? "🎉" : game.icon;
+      stageIcon.textContent = payout ? "Win" : game.icon;
       stageTitle.textContent = payout ? "You won " + fmt(payout, real) + "!" : "No win this round";
       stageMsg.textContent = fundsLine() + " · bet " + fmt(bet, real) + (payout ? " · x" + multiplier : "");
       if (payout) U.toast("Round win: " + fmt(payout, real), "ok");

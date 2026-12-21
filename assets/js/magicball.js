@@ -146,7 +146,7 @@
     badge.textContent = "SPOT " + ballSpot;
     badge.className = "mb-badge " + (win ? "is-win" : "is-loss");
     msg.className = "mb-msg " + (win ? "win" : "loss");
-    msg.textContent = win ? "You Won 🏆 GHS " + money(win) : "Sorry, you chose " + names(chosen()) + "!";
+    msg.textContent = win ? "You Won GHS " + money(win) : "Sorry, you chose " + names(chosen()) + "!";
     marks.forEach((m) => m.classList.toggle("is-ball", Number(m.dataset.spot) === ballSpot));
     spotButtons.forEach((b) => b.classList.toggle("is-ball", Number(b.dataset.spot) === ballSpot));
     stage.dataset.result = $("mbSpots").dataset.result = win ? "win" : "loss";

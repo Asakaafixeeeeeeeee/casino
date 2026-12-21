@@ -48,7 +48,7 @@
     return d.toISOString().slice(0, 10);
   };
   const pwInput = (id, ac, ph) => '<div class="input-wrap"><input id="' + id + '" type="password" autocomplete="' + ac + '" placeholder="' + ph + '" maxlength="128">' +
-    '<button type="button" class="eye" data-eye="' + id + '" aria-label="Show password">👁</button></div>';
+    '<button type="button" class="eye" data-eye="' + id + '" aria-label="Show password"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M2 12Q12 -2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button></div>';
   const promoField = () => field("psPromo", 'Your promo code <span class="opt">(optional)</span>',
     '<input id="psPromo" type="text" maxlength="16" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="e.g. AMA2026">',
     "4–16 letters and numbers. Players type it when they sign up. You can also choose it later in Settings.");

@@ -5,7 +5,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { /* plain text */ }
-  const title = data.title || "WIN B Casino 🔔";
+  const title = data.title || "WIN B Casino ";
   const options = {
     body: data.body || "You have received a new message from WIN B Support. Tap to view your conversation.",
     icon: "/assets/img/app/w-icon-192.png?v=holiday",

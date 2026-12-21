@@ -63,7 +63,7 @@ export async function notifyPlayer(db: Pool, userId: string, payload: { title: s
 }
 
 export const SUPPORT_PUSH = {
-  title: "WIN B Casino 🔔",
+  title: "WIN B Casino",
   body: "You have received a new message from WIN B Support. Tap to view your conversation.",
   url: "/support.html?chat=1",
   tag: "support-reply",

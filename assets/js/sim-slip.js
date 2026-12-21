@@ -50,7 +50,7 @@ function simulationSlip({esc,go}){
     $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Test credits only";
     for(const p of list){
       const el=$("simPrice-"+p.fixture),price=quote(p);
-      if(el)el.textContent=price==null?"🔒":price!==p.odds?fixed(p.odds)+" → "+fixed(price):fixed(price);
+      if(el)el.textContent=price==null?"Locked":price!==p.odds?fixed(p.odds)+" → "+fixed(price):fixed(price);
     }
   }
   function draw(){

@@ -157,7 +157,7 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-label", "Lotto results published: " + r.name);
     const COLORS = ["#ffd34d", "#ff4b6e", "#4fd1ff", "#6ff0a4", "#c58bff", "#ff9a3c", "#ffffff"];
-    const FLOWERS = ["🌸", "🌼", "✿", "❀", "🎉", "✨"];
+    const FLOWERS = ["+", "*", "*"];
     let bits = "";
     for (let i = 0; i < 46; i++) {
       const left = (Math.random() * 100).toFixed(1), delay = (Math.random() * 2.4).toFixed(2), dur = (3.6 + Math.random() * 2.8).toFixed(2);
@@ -172,7 +172,7 @@
       '<button type="button" class="wbc-close" data-wbc-close aria-label="Close">&times;</button>' +
       '<div class="wbc-stage">' +
         '<p class="wbc-kicker">Lotto results are out</p>' +
-        '<h2 class="wbc-title">CONGRATULATIONS <span aria-hidden="true">🎉</span></h2>' +
+        '<h2 class="wbc-title">CONGRATULATIONS <span aria-hidden="true">Win</span></h2>' +
         '<p class="wbc-draw">' + esc(r.name) + " · Draw #" + r.id + "</p>" +
         '<div class="wbc-balls" aria-label="Winning numbers: ' + r.numbers.join(", ") + '">' +
           r.numbers.map((n, i) => '<span class="wbc-ball ' + ballCls(n) + '" style="animation-delay:' + (0.35 + i * 0.22).toFixed(2) + 's"><i>' + n + "</i></span>").join("") +

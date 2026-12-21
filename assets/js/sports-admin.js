@@ -24,8 +24,8 @@
     catalog["Asian Handicap "+i]=["1","2"];
     if(Number.isInteger(i))catalog["European Handicap "+i]=["1","X","2"];
   }
-  const EVENTS=[["GOAL","⚽ Goal"],["PENALTY","⚽ Penalty scored"],["PENALTY_MISSED","❌ Penalty missed"],["OWN_GOAL","⚽ Own goal"],
-    ["YELLOW_CARD","🟨 Yellow card"],["RED_CARD","🟥 Red card"],["FOUL","Foul"],["CORNER","⛳ Corner"],["VAR","📺 VAR check"]];
+  const EVENTS=[["GOAL","Goal"],["PENALTY","Penalty scored"],["PENALTY_MISSED","Penalty missed"],["OWN_GOAL","Own goal"],
+    ["YELLOW_CARD","Yellow card"],["RED_CARD","Red card"],["FOUL","Foul"],["CORNER","Corner"],["VAR","VAR check"]];
   const ghs=n=>n==null?"—":"GHS "+Number(n).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
   const btn=(text,extra="")=>`<button class="btn btn-primary btn-sm" ${extra}>${text}</button>`;
   const field=(name,title,value="",type="text",attrs="required")=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
@@ -46,7 +46,7 @@
     if(m.status==="HALF_TIME")return "HT"+(m.ht_until?" · 2H in "+Math.max(0,Math.ceil((Date.parse(m.ht_until)-Date.now())/60000))+" min":"");
     if(m.status!=="LIVE")return m.status;
     const s=Number(m.seconds||0),min=Math.floor(s/60),cap=m.half===1?45:90;
-    return (m.half===1?"1H ":"2H ")+(min>=cap?cap+"+"+(min-cap+1)+"'":String(min).padStart(2,"0")+":"+String(s%60).padStart(2,"0"))+(m.running?"":" ⏸ paused");
+    return (m.half===1?"1H ":"2H ")+(min>=cap?cap+"+"+(min-cap+1)+"'":String(min).padStart(2,"0")+":"+String(s%60).padStart(2,"0"))+(m.running?"":" paused");
   }
   async function load(){
     const response=await api(path);
@@ -87,15 +87,15 @@
     tools.innerHTML=`<p><b>${esc(m.home)} ${esc(m.home_score)} – ${esc(m.away_score)} ${esc(m.away)}</b> · <b id="sportsTimer">${esc(clock(m))}</b></p>
       <p>Open stakes on this match: <b>${ghs(staked)}</b> · Largest potential payout on one selection: <b>${ghs(worst)}</b></p>
       ${custom&&open?`<div class="fb-admin-row" style="display:flex;flex-wrap:wrap;gap:6px">
-        ${m.status==="SCHEDULED"?quick("kickoff","▶ Kick off now","Start this match now?"):""}
-        ${m.status==="LIVE"&&m.running?quick("pause","⏸ Pause clock"):""}
-        ${m.status==="LIVE"&&!m.running?quick("resume","▶ Resume clock"):""}
+        ${m.status==="SCHEDULED"?quick("kickoff","Kick off now","Start this match now?"):""}
+        ${m.status==="LIVE"&&m.running?quick("pause","Pause clock"):""}
+        ${m.status==="LIVE"&&!m.running?quick("resume","Resume clock"):""}
         ${m.status==="LIVE"&&m.half===1?quick("halftime","Half time now"):""}
-        ${m.status==="HALF_TIME"?quick("second_half","▶ Start 2nd half now"):""}
-        ${running?quick("end","🏁 Full time","End the match now and settle bets?"):""}
+        ${m.status==="HALF_TIME"?quick("second_half","Start 2nd half now"):""}
+        ${running?quick("end","Full time","End the match now and settle bets?"):""}
         ${quick("postpone","Postpone & refund","Postpone this match? Every open bet on it is refunded.")}
         ${quick("cancel","Abandon & refund","Abandon this match? Every open bet on it is refunded.")}
-        ${quick("delete","🗑 Delete","Delete this match? Matches with bets are abandoned and refunded instead.")}
+        ${quick("delete","Delete","Delete this match? Matches with bets are abandoned and refunded instead.")}
         ${quick("generate","Generate missing markets")}
       </div>`:""}
       ${custom&&running?`<h3>Match events</h3>${form("event",`<select name="kind">${options(EVENTS)}</select><select name="team"><option value="home">${esc(m.home)}</option><option value="away">${esc(m.away)}</option></select>`+

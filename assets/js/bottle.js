@@ -163,7 +163,7 @@
     badge.className = "mg-badge is-" + result.toLowerCase();
     const msg = $("sbMsg");
     msg.className = "mg-msg" + (won ? " win" : "");
-    msg.textContent = won ? "You Won 🏆 GHS " + money(win)
+    msg.textContent = won ? "You Won GHS " + money(win)
       : result === "MIDDLE" ? "It stopped on the MIDDLE line — sorry, that's a loss."
       : "Sorry, you chose " + side + "!";
     $("sbRebetInfo").textContent = side + " · " + money(stake);

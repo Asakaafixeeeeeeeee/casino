@@ -2,7 +2,7 @@
 function ticketList({esc,ghs,live,clock,samples,practice,go}){
   const root=document.getElementById("ticketList");
   let preview=false,filter="All",result="",date="",selected=null,previous="",state;
-  const title={WIN:"🏆 Won",LOST:"Lost",VOID:"Void"};
+  const title={WIN:"Won",LOST:"Lost",VOID:"Void"};
   const codes=["WB24GH","WB38FC","WB72PL"].map((code,i)=>{
     const legs=samples.slice(4*i,4*i+4).map((f,j)=>{
       const pick=[0,2,0,1][j];
@@ -95,7 +95,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       </article>`).join("")}</details>`;
   }
   function openList(rows){
-    if(!rows.length)return `<div class="noTickets"><span aria-hidden="true">⚽</span><strong>No open bets</strong>
+    if(!rows.length)return `<div class="noTickets"><span aria-hidden="true"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 5h6"/></svg></span><strong>No open bets</strong>
       ${state.signed?"Your active tickets will appear here.":'<a href="register.html#login">Log in to see your tickets</a>'}</div>${state.demo?recommendations():""}`;
     const shown=rows.filter(s=>filter==="All"||(filter==="Cashout Available"&&(preview||s.cashout>0))||(filter==="Live Games"&&s.legs.some(live)));
     return `<div class="ticketFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}</div>

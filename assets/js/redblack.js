@@ -314,7 +314,7 @@
     phase = "RESULT";
     card.setAttribute("aria-label", nameOf(c));
     card.classList.toggle("is-win", won);
-    const msg = won ? "You Won 🏆 GHS " + money(win)
+    const msg = won ? "You Won GHS " + money(win)
       : c.joker ? "It's a Joker — sorry, every call loses."
       : "Sorry, you chose " + side + "!";
     showStatus(msg, { colour, suit: c.suit, won });

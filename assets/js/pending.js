@@ -7,7 +7,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   const stars=new Set();
   let lastPrices=new Map();
   const categories=["All","Main","Goals","Half","Bookings","Corners","Handicap","Score"];
-  const cell=(label,v,choice=label,line="")=>v==null?`<div class="priceCell">${esc(label)}<b>🔒</b></div>`:
+  const cell=(label,v,choice=label,line="")=>v==null?`<div class="priceCell">${esc(label)}<b>Locked</b></div>`:
     `<button class="priceCell" data-sel="${esc(choice)}" data-line="${esc(line)}">${esc(label)}<b>${Number(v).toFixed(2)}</b></button>`;
   const grid=(n,body)=>`<div class="priceGrid" style="--cols:${n}">${body}</div>`;
   const heads=names=>names.map(x=>`<small>${esc(x)}</small>`).join("");

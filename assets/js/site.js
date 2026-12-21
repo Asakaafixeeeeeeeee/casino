@@ -1011,7 +1011,7 @@
     /* typed questions: matched by keywords; anything unknown gets an honest "not sure" with topics to try */
     const REPLIES = [
       [/\b(hi|hello|hey|good (morning|afternoon|evening))\b/i,
-        "Hello 👋 I can help with deposits, withdrawals, bonuses and your account. What do you need?"],
+        "Hello I can help with deposits, withdrawals, bonuses and your account. What do you need?"],
       [/thank/i, "You're welcome! Anything else I can help with?"],
       [/withdraw|cash ?out|payout|pay out/i,
         'Withdrawals go to the mobile money number you registered with. The minimum is ₵ 20 — start from the <a href="withdraw.html">Withdraw</a> page. Requests show as pending in <a href="transactions.html">Transaction records</a> until they are paid out.'],
@@ -1190,8 +1190,8 @@
       input.maxLength = signedIn ? 1000 : 200;
       if (open && !log.childElementCount) {
         say("bot", signedIn
-          ? "Hi 👋 Write to us here and a member of our team will reply in this chat. For instant answers, pick a topic below. " + contactLine()
-          : 'Hi 👋 I\'m WIN B casino\'s automated assistant. Type a question or pick a topic below. To message our team, <a href="register.html#login">log in</a>. ' + contactLine());
+          ? "Hi Write to us here and a member of our team will reply in this chat. For instant answers, pick a topic below. " + contactLine()
+          : 'Hi I\'m WIN B casino\'s automated assistant. Type a question or pick a topic below. To message our team, <a href="register.html#login">log in</a>. ' + contactLine());
       }
       clearInterval(live.timer);
       if (open && signedIn) {

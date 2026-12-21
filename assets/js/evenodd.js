@@ -197,7 +197,7 @@
     const msg = $("eoMsg");
     if (won) {
       msg.className = "mg-msg win";
-      msg.innerHTML = "You Won 🏆 " + ghs(win);
+      msg.innerHTML = "You Won " + ghs(win);
       kit.collect(win);
       net(win - stake);
       kit.celebrate();

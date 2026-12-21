@@ -11,7 +11,7 @@
 <title>Football — WIN B WIN</title>
 <meta name="description" content="WIN B Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=44">
-<link rel="stylesheet" href="assets/css/football.css?v=21">
+<link rel="stylesheet" href="assets/css/football.css?v=22">
 <link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest?v=holiday">
 <link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png?v=holiday">
@@ -83,7 +83,7 @@
 <div class="simTop"><span><b id="simCount"></b> <span class="simSwitch">REAL <b>SIM</b></span></span>
 <button id="simClose" aria-label="Collapse betslip"><svg width="22" height="14" viewBox="0 0 22 14"><path d="M2 2l9 9 9-9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
 <span>GHS <span id="simTotal"></span></span></div>
-<div class="simTools"><button id="simPins">&#9872; My Pins</button><span><button id="simClear" aria-label="Clear selections"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 4h20M6 4V1h8v3M3 6v14h14V6M7 10l6 6m0-6-6 6"/></svg></button><button id="simSettings" aria-label="Stake settings">&#9881;&#xfe0e;</button></span></div>
+<div class="simTools"><button id="simPins"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M9 3h10l-3 3 1 6 3 3H5l3-4 1-8M12 15v7"/></svg> My Pins</button><span><button id="simClear" aria-label="Clear selections"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 4h20M6 4V1h8v3M3 6v14h14V6M7 10l6 6m0-6-6 6"/></svg></button><button id="simSettings" aria-label="Stake settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M2 6h5m4 0h11M2 18h11m4 0h5M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button></span></div>
 <div id="simModes"><button data-mode="Singles">Single</button><button data-mode="Multiple">Multiple</button><button data-mode="System">System</button></div>
 </header>
 <section class="simBody">
@@ -99,12 +99,12 @@
 </footer></section>
 <div class="simActions"><button id="simBook">Book Bet</button><button id="simSubmit"><span id="simLabel"></span><small id="simPay"></small></button></div>
 </dialog>
-<dialog id="cup" aria-labelledby="winTitle"><div class="trophy">&#127942;</div><h2 id="winTitle">You won!</h2><div id="win"></div><button id="ack">View in Bet History</button></dialog>
+<dialog id="cup" aria-labelledby="winTitle"><div class="trophy"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6m-5 0h10"/></svg></div><h2 id="winTitle">You won!</h2><div id="win"></div><button id="ack">View in Bet History</button></dialog>
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=61"></script>
 <script src="assets/js/sports-alerts.js?v=1"></script>
 <dialog id="fixtureSearch" aria-label="Search football">
-<header><button data-back-search aria-label="Back to sports">&#8592;</button><input id="fixtureQuery" type="search" maxlength="80" placeholder="Search for team, league or sport" aria-label="Search for team, league or sport" autocomplete="off" enterkeyhint="search" autofocus></header>
+<header><button data-back-search aria-label="Back to sports"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><label class="queryField"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><input id="fixtureQuery" type="search" maxlength="80" placeholder="Search for team, league or sport" aria-label="Search for team, league or sport" autocomplete="off" enterkeyhint="search" autofocus></label></header>
 <div id="fixtureResults"></div>
 <button class="simLauncher" aria-label="Open simulation betslip" hidden></button>
 </dialog>
@@ -113,7 +113,7 @@
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=5"></script>
 <script src="assets/js/sim-slip.js?v=3"></script>
-<script src="assets/js/fixture-search.js?v=1"></script>
-<script src="assets/js/football.js?v=17"></script>
+<script src="assets/js/fixture-search.js?v=2"></script>
+<script src="assets/js/football.js?v=18"></script>
 </body>
 </html>

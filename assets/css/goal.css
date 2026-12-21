@@ -110,7 +110,7 @@ body.goal-page { padding-bottom: calc(14px + var(--safe-bottom)); }
 .gl-tile.is-live:hover .gl-up { filter: brightness(1.4); }
 .gl-tile.is-ahead .gl-up { opacity: .4; filter: saturate(.5); }
 .gl-tile.is-pick .gl-up { box-shadow: inset 0 0 0 3px #fde047, 0 0 12px rgba(253, 224, 71, .7); }
-.gl-tile.is-pick .gl-up::after { content: "⚽"; font-size: 1.1rem; opacity: .85; }
+.gl-tile.is-pick .gl-up::after { content: "+"; font-size: 1.1rem; opacity: .85; }
 .gl-float {
   position: absolute; left: 50%; top: 0; z-index: 7; padding: 2px 8px; border-radius: 999px; pointer-events: none; white-space: nowrap;
   background: var(--gl-orange); color: #3a1d00; font: 900 .78rem var(--ff); animation: gl-float 1.3s ease-out both;

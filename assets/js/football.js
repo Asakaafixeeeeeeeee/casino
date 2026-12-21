@@ -19,16 +19,16 @@
     const s = Number(f.seconds || 0), m = Math.floor(s/60), pad = n => String(n).padStart(2,"0");
     const cap = f.half===1 ? 45 : 90;
     const shown = f.half && m>=cap ? cap+"+"+(m-cap+1)+"'" : pad(m)+":"+pad(s%60);
-    return "LIVE "+(f.half===1?"1H ":f.half===2?"2H ":"")+shown+(f.running===false?" ⏸":"");
+    return "LIVE "+(f.half===1?"1H ":f.half===2?"2H ":"")+shown+(f.running===false?" Paused":"");
   }
-  const ICON={GOAL:"⚽",OWN_GOAL:"⚽ OG",PENALTY:"⚽ P",PENALTY_MISSED:"❌ P",YELLOW_CARD:"🟨",RED_CARD:"🟥",FOUL:"Foul",CORNER:"⛳",VAR:"📺 VAR"};
+  const ICON={GOAL:"Goal",OWN_GOAL:"Own goal",PENALTY:"Penalty",PENALTY_MISSED:"Penalty missed",YELLOW_CARD:"Yellow card",RED_CARD:"Red card",FOUL:"Foul",CORNER:"Corner",VAR:"VAR"};
   const timeline = f => (f.events||[]).filter(e=>e.kind!=="CORNER"&&e.kind!=="FOUL").slice(-4).map(e=>
     `<span class="${e.team}">${ICON[e.kind]||esc(e.kind)} ${e.minute}'${e.player?" "+esc(e.player):""}</span>`).join("");
   const photo = src => /^(https:\/\/|data:image\/(png|jpeg|webp);base64,|\/api\/football\/)/.test(src)
     ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
   function odds(f,key) {
     return `<div class="prices">${(f.markets||[]).filter(m=>m.key===key).map(m=>
-      `<button ${f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"🔒":Number(m.odds).toFixed(2)}</button>`
+      `<button ${f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"Locked":Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
@@ -81,7 +81,7 @@
     const cells=k=>f.lines[k].map((v,i)=>`<button ${sim.attr(f,k,labels[k][i],v)} title="${labels[k][i]}">${v.toFixed(2)}</button>`).join("");
 
     return `<article class="sample" data-details="${esc(f.id)}">
-      <div class="meta"><strong>HOT 🔥</strong><time>${localTime(f,{hour:"numeric",minute:"2-digit"})}</time>
+      <div class="meta"><strong>HOT </strong><time>${localTime(f,{hour:"numeric",minute:"2-digit"})}</time>
       <span>ID ${f.id.slice(5)}</span><span>${esc(f.country)} - ${esc(f.league)}</span></div>
       <div class="lineup"><div>${esc(f.home_team)}<br>${esc(f.away_team)}</div><div class="quote">${cells(line)}</div></div>
       <button>+${details.count(f)} markets &rsaquo;</button>

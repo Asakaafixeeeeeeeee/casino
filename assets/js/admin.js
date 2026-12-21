@@ -2599,7 +2599,7 @@
         const isMine = mineSet.has(position);
         const isPicked = pickedSet.has(position);
         const className = isMine ? (isPicked ? "mine picked" : "mine") : isPicked ? "selected" : "hidden";
-        const label = isMine ? "💣" : isPicked ? "✓" : "";
+        const label = isMine ? "M" : isPicked ? "✓" : "";
         const description = isMine ? (isPicked ? "hidden mine, picked by the player" : "hidden mine") : isPicked ? "selected but not revealed" : "unrevealed";
         return `<div class="adm-mines-tile ${className}" aria-label="Tile ${position + 1}, ${description}">${label}</div>`;
       }).join("");

@@ -28,8 +28,8 @@ function logo(raw:unknown){
 }
 const EVENTS=["GOAL","OWN_GOAL","PENALTY","PENALTY_MISSED","YELLOW_CARD","RED_CARD","FOUL","CORNER","VAR"];
 const FREEZE=["GOAL","OWN_GOAL","PENALTY","PENALTY_MISSED","RED_CARD","VAR"];
-const PUSH:Record<string,string>={GOAL:"⚽ GOAL!",OWN_GOAL:"⚽ Own goal!",PENALTY:"⚽ Penalty scored!",PENALTY_MISSED:"❌ Penalty missed",
-  RED_CARD:"🟥 Red card",FOUL:"Foul",VAR:"📺 VAR check"};
+const PUSH:Record<string,string>={GOAL:"GOAL!",OWN_GOAL:"Own goal!",PENALTY:"Penalty scored!",PENALTY_MISSED:"Penalty missed",
+  RED_CARD:"Red card",FOUL:"Foul",VAR:"VAR check"};
 type Push={fixture:string;title:string;body:string};
 const minuteOf=(s:number,half:number)=>{const m=Math.floor(s/60)+1;return half===1&&m>45?"45+"+(m-45):m>90?"90+"+(m-90):String(m);};
 
@@ -150,7 +150,7 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
       case "pause":{
         const m=await custom();check(m.status==="LIVE"&&m.clock_at,"The clock is not running");
         await c.query("UPDATE football_fixtures SET clock_base=sports_seconds(football_fixtures),clock_at=null,updated_at=now() WHERE id=$1",[id]);
-        pushes.push({fixture:id,title:"⏸ Match paused",body:line(m)});
+        pushes.push({fixture:id,title:"Match paused",body:line(m)});
         break;
       }
       case "resume":{

@@ -135,5 +135,5 @@ export async function settleSports(db:Pool){
     if(payout>0)await movement(c,s.id,s.user_id,payout,"win");
     if(status==="WIN")won.push({user:s.user_id,payout});
   });
-  for(const w of won)await notifyPlayer(db,w.user,{title:"🏆 You won "+ghs(w.payout)+"!",body:"Your football bet won. Tap to collect your trophy.",url:"/sports.html#open",tag:"football-win"});
+  for(const w of won)await notifyPlayer(db,w.user,{title:"You won "+ghs(w.payout)+"!",body:"Your football bet won. Tap to collect your trophy.",url:"/sports.html#open",tag:"football-win"});
 }
