@@ -171,14 +171,14 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 /* Pending match sheet */
 .viewingMatch{overflow:hidden}
 [data-details],#pendingDetails summary{cursor:pointer}
-#pendingDetails{margin:auto;padding:0 0 calc(30px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);width:min(100%,760px);height:100dvh;max-height:none;max-width:none;border:none;overscroll-behavior:contain;overflow:auto;--bar:calc(50px + env(safe-area-inset-top))}
+#pendingDetails{margin:auto;padding:0 0 calc(30px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);width:min(100%,760px);height:100dvh;max-height:none;max-width:none;border:none;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden;--bar:calc(50px + env(safe-area-inset-top))}
 #pendingDetails::backdrop{background:#08090bef}
 #pendingDetails [hidden]{display:none}
 #pendingDetails header{position:sticky;top:0;background:#17181c;z-index:5;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;height:var(--bar);padding-top:env(safe-area-inset-top);border-bottom:2px solid var(--orange)}
 #pendingDetails header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pendingDetails header :is(button,a){font-size:28px;line-height:1;color:var(--yellow)}
 .matchHero{background:radial-gradient(ellipse at top,#3d311e,#17191e 75%);text-align:center;padding:6px 10px 12px;color:var(--muted);font-size:12px}
-.fixtureTools,.versus,.marketTools .tabs,.priceCell{display:flex;align-items:center;justify-content:space-between}
+.fixtureTools,.versus,.marketTools .matchTabs,.priceCell{display:flex;align-items:center;justify-content:space-between}
 .fixtureTools b{font-size:11px;color:var(--yellow)}
 #pendingDetails select{max-width:46%;background:var(--surface);border-radius:5px;padding:6px}
 .versus{margin:12px 0;gap:5px}
@@ -189,8 +189,8 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 .crest{background:linear-gradient(115deg,#ffd465 35%,#f89c2d 35% 60%,#ffcf56 60%);color:#211600;clip-path:polygon(0 4%,50% 0,100% 4%,92% 73%,50% 100%,8% 73%);font-size:16px;font-weight:900}
 .versus>div:last-child .crest{background:linear-gradient(65deg,#5fa3f9 35%,#a9d3ff 35% 60%,#6baaff 60%);color:#001c37}
 .marketTools{position:sticky;top:var(--bar);z-index:3;background:var(--surface);box-shadow:0 3px 8px #0003}
-.marketTools .tabs button{flex:1;background:var(--surface-2)}
-.marketTools .tabs .on{background:var(--yellow);font-weight:700;color:#171717}
+.marketTools .matchTabs button{flex:1;background:var(--surface-2)}
+.marketTools .matchTabs .on{background:var(--yellow);font-weight:700;color:#171717}
 #pendingDetails .strip button{flex:none;padding:12px}
 #pendingDetails input{width:100%;padding:10px;background:var(--surface-3)}
 .marketBody{padding:0 9px 30px}

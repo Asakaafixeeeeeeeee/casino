@@ -60,8 +60,8 @@ function pendingDetails({esc,photo,odds,localTime}){
       <div>${esc([f.country,f.league].filter(Boolean).join(" · "))}</div>
       <div class="versus">${badge(f,"home")}<div>${esc(localTime(f,{weekday:"short",month:"short",day:"numeric"}))}<strong>${esc(localTime(f,{hour:"numeric",minute:"2-digit"}))}</strong></div>${badge(f,"away")}</div>
       <small>ID ${esc(f.id)} · Ghana time</small></div>
-      <div class="marketTools"><div class="tabs">${["Markets","Stats","Codes"].map(t=>`<button data-panel="${t}">${t}</button>`).join("")}</div>
-      <div class="strip"><button data-action="search" aria-label="Search markets">⚲</button><button data-cat="Saved" aria-label="Saved markets">★</button>${categories.map(c=>`<button data-cat="${c}">${c}</button>`).join("")}</div>
+      <div class="marketTools"><div class="matchTabs">${["Markets","Stats","Codes"].map(t=>`<button data-panel="${t}">${t}</button>`).join("")}</div>
+      <div class="strip"><button data-action="search" aria-label="Search markets"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><button data-cat="Saved" aria-label="Saved markets">★</button>${categories.map(c=>`<button data-cat="${c}">${c}</button>`).join("")}</div>
       <input type="search" placeholder="Search markets" aria-label="Market name" hidden></div><div class="marketBody"></div>`;
     get("select").onchange=e=>display(fixtures[Number(e.target.value)]);
     get("input").oninput=draw;
@@ -114,7 +114,7 @@ function pendingDetails({esc,photo,odds,localTime}){
       if(!f.demo)box.querySelectorAll("[data-pick]").forEach(b=>{
         const temp=document.createElement("div");temp.innerHTML=odds(f,b.closest("details").dataset.name);
         const fresh=[...temp.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===b.dataset.pick);
-        if(fresh)b.className=fresh.className;
+        if(fresh){b.className=fresh.className;b.disabled=fresh.disabled;}
       });
     }
   };
