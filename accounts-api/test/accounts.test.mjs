@@ -31,6 +31,20 @@ async function server(env = {}) {
 const PW = "Sup3r-secret!";
 const player = (n) => ({ phone: "024" + String(1000000 + n).slice(-7), password: PW, dob: "1990-05-17", country: "GH", currency: "GHS", full_name: "Ama Mensah", accept_deposit_terms: true });
 
+test("Account name changes require password and leave payout identity and login unchanged", async t=>{
+  const s=await server();t.after(s.stop);
+  const reg=await s.call("POST","/api/register",player(91));
+  const auth={authorization:"Bearer "+reg.body.token};
+  const change=(display_name,current=PW)=>s.call("POST","/api/me/name",{display_name,current,full_name:"Other Person"},auth);
+  assert.equal((await change("New Name","wrong")).status,401);
+  assert.equal((await change("Admin")).status,400);
+  assert.equal((await change("  Nana   K  ")).status,200);
+  const me=(await s.call("GET","/api/me",null,auth)).body.user;
+  assert.equal(me.display_name,"Nana K");
+  assert.equal(me.username,reg.body.user.username);
+  assert.equal(me.full_name,player(91).full_name);
+});
+
 test("Sign up, log in, log out: a logged-out token is dead", async (t) => {
   const s = await server(); t.after(s.stop);
   const reg = await s.call("POST", "/api/register", player(1));

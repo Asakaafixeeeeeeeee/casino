@@ -411,7 +411,26 @@ async function main() {
 
     "GET /api/me": async (req) => {
       const user = await signedIn(req);
-      return { body: { user: publicUser(user) } };
+      return { body: { user: { ...publicUser(user), display_name: user.display_name || user.username } } };
+    },
+
+    "POST /api/me/name": async (req, body) => {
+      const user = await signedIn(req);
+      const display = tidyName(body.display_name);
+      if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'-]{1,29}$/u.test(display) ||
+          RESERVED.includes(display.toLowerCase().replace(/[ .'-]/g, ""))) {
+        throw new HttpError(400, "Choose a personal name of 2 to 30 characters.");
+      }
+      const wait = lockedFor(user);
+      if (wait) throw new HttpError(429, "Try again in " + wait + " seconds.");
+      if (!(await checkPassword(String(body.current || ""), user.password_hash))) {
+        const { lockS } = await failedAttempt(user);
+        throw new HttpError(lockS ? 429 : 401, lockS ? "Try again in " + lockS + " seconds." : "Your current password is incorrect.");
+      }
+      const saved = await db.query("UPDATE users SET display_name=$2, failed_logins=0, locked_until=NULL WHERE id=$1 AND password_hash=$3 RETURNING id",
+        [user.id, display, user.password_hash]);
+      if (!saved.rows.length) throw new HttpError(409, "Sign in again before updating your name.");
+      return { body: { display_name: display } };
     },
 
     /* the player's default currency, changed from the balance menu on the site */
@@ -539,7 +558,7 @@ async function main() {
       return { body: { ok: true } };
     }
   };
-  const RATE_LIMITED = new Set(["POST /api/register", "POST /api/login", "POST /api/reset", "POST /api/me/password"]);
+  const RATE_LIMITED = new Set(["POST /api/register", "POST /api/login", "POST /api/reset", "POST /api/me/password", "POST /api/me/name"]);
 
   const server = http.createServer(async (req, res) => {
     cors(req, res);

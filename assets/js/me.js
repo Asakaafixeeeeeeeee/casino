@@ -66,10 +66,17 @@
   const TIERS = [[0, 1], [1000, 2], [5000, 3], [20000, 4]];
   let transactions = [];
 
-  if (session) {
-    const name = session.name || "Player";
+  let nameChanged=false;
+  function showName(name) {
     $("meName").textContent = name;
     $("meAvatar").textContent = name.trim().charAt(0).toUpperCase() || "V";
+  }
+  if (session) {
+    showName(session.name || "Player");
+    U.api("/api/me").then(r=>{
+      if (!nameChanged && r.ok && r.data.user?.display_name && U.session.get()?.token===session.token)
+        showName(r.data.user.display_name);
+    });
     $("meAcct").textContent = maskId(session.phone);
 
     const next = new Date();
@@ -266,6 +273,37 @@
     '<button class="btn btn-primary btn-lg btn-block" type="button" data-close>Close</button></div>';
 
   const SHEETS = {
+    accountSettings() {
+      if(!session)return;
+      sheet("Account settings",`<form>
+        <p class="me-sheet-note">Your account name appears on Me. Your sign-in details and registered MoMo name stay the same.</p>
+        <div class="field"><label for="accountName">Account name</label>
+        <input id="accountName" autocomplete="nickname" required minlength="2" maxlength="30" style="font-size:16px"></div>
+        <div class="field"><label for="accountCurrent">Current password</label>
+        <input id="accountCurrent" type="password" autocomplete="current-password" required style="font-size:16px"></div>
+        <p class="me-sheet-status" role="status"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Save name</button></form>`,body=>{
+        const input=body.querySelector("#accountName"), password=body.querySelector("#accountCurrent");
+        const save=body.querySelector("button"), status=body.querySelector("[role=status]");
+        input.value=$("meName").textContent;
+        body.querySelector("form").onsubmit=async e=>{
+          e.preventDefault();
+          if(save.disabled||U.session.get()?.token!==session.token)return;
+          save.disabled=true;
+          status.classList.remove("ok");
+          status.textContent="Saving...";
+          const r=await U.api("/api/me/name",{body:{display_name:input.value,current:password.value}});
+          password.value="";
+          save.disabled=false;
+          if(!r.ok||!r.data.display_name){status.textContent=r.data.error||"Unable to save name.";return;}
+          nameChanged=true;
+          showName(r.data.display_name);
+          input.value=r.data.display_name;
+          status.classList.add("ok");
+          status.textContent="Account name saved.";
+        };
+      });
+    },
     withdrawSettings() {
       sheet("Withdrawal settings", '<div class="txr-loading">' + "<i></i>".repeat(3) + "</div>", async (body) => {
         const r = await U.paymentApi("/api/user/withdraw/settings");
