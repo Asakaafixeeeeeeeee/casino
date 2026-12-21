@@ -24,11 +24,16 @@ test("sign-up asks for the player's full name and keeps it", async ({ page, requ
   await page.locator("#depositTerms").check();
   await page.locator("#regBtn").click();
   const consent = page.locator('#moneyConsent');
-  await expect(consent).toContainText('GHS 255.00');
+  await expect(consent).toContainText('READ ALL OUR TERMS AND CONDITIONS');
+  await expect(consent).toContainText('GHS 5.00');
   await expect(consent).toContainText('3 separate successful deposits');
+  await expect(consent.locator('#consentAccept')).toBeDisabled();
   await consent.getByRole('button',{name:'Go back'}).click();
   expect(await sessionToken(page)).toBeNull();
   await page.locator("#regBtn").click();
+  await consent.locator('#consentRead').check();
+  await expect(consent.locator('#consentAccept')).toBeDisabled();
+  await consent.locator('#consentAgree').check();
   await consent.getByRole('button',{name:'I accept these terms'}).click();
   await page.waitForURL(/index\.html$/);
   const token = await sessionToken(page);
@@ -54,8 +59,14 @@ test('signup can retry consent without creating another account', async ({page,r
   await page.check('#terms');
   await page.check('#depositTerms');
   await page.click('#regBtn');
+  await expect(page.locator('#moneyConsent')).toBeVisible();
+  await page.check('#consentRead');
+  await page.check('#consentAgree');
   await page.click('#moneyConsent [value=accept]');
   await page.click('#retryConsent');
+  await expect(page.locator('#moneyConsent')).toBeVisible();
+  await page.check('#consentRead');
+  await page.check('#consentAgree');
   await page.click('#moneyConsent [value=accept]');
   await page.waitForURL(/index\.html$/);
   expect(registrations).toBe(1);
@@ -64,7 +75,6 @@ test('signup can retry consent without creating another account', async ({page,r
   expect((await rules.json()).accepted).toBe(true);
   await page.goto('/terms.html#money-rules');
   await expect(page.locator('#money-rules [data-rule="min-deposit"]').first()).toHaveText('5');
-  await expect(page.locator('#money-rules [data-rule="first-min-deposit"]')).toHaveText('255');
   await expect(page.locator('#money-rules [data-rule="withdraw-deposits-on"]')).toContainText('3 qualifying deposits');
 });
 

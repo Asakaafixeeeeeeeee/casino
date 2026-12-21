@@ -106,6 +106,15 @@
       $("meReviews").hidden = false;
     });
     U.paymentApi("/api/user/limits").then((r) => { if (r.ok) paintLimitsRow(r.data); });
+    U.paymentApi("/api/user/withdraw/settings").then((r) => {
+      if (!r.ok || !r.data) return;
+      if (r.data.kings_mode && $("meKings")) $("meKings").hidden = false;
+      if (r.data.can_choose) {
+        if ($("meWithdrawSettings")) $("meWithdrawSettings").hidden = false;
+        if ($("mWithdrawMode")) $("mWithdrawMode").textContent = r.data.withdraw_mode === "instant" ? "Instant" : "Manual";
+        if (location.hash === "#withdraw-settings") SHEETS.withdrawSettings();
+      }
+    });
 
     U.paymentApi("/api/user/transactions").then((r) => {
       if (!r.ok || !Array.isArray(r.data.transactions)) return;
@@ -259,6 +268,55 @@
     '<button class="btn btn-primary btn-lg btn-block" type="button" data-close>Close</button></div>';
 
   const SHEETS = {
+    withdrawSettings() {
+      sheet("Withdrawal settings", '<div class="txr-loading">' + "<i></i>".repeat(3) + "</div>", async (body) => {
+        const r = await U.paymentApi("/api/user/withdraw/settings");
+        if (!r.ok || !r.data) {
+          body.innerHTML = '<p class="me-sheet-status">' + U.esc((r.data && r.data.message) || "Couldn't load withdrawal settings.") + "</p>";
+          return;
+        }
+        const v = r.data;
+        if (!v.can_choose) {
+          body.innerHTML = '<p class="me-sheet-note">Complete ' + U.esc(String(v.deposits_required)) +
+            " qualifying deposits to choose between instant and manual withdrawals.</p>";
+          return;
+        }
+        const instantText = (v.kings_mode
+          ? "Withdraw any amount up to " + U.money(v.instant_limit) + " straight to your registered Mobile Money wallet."
+          : "Withdraw GHS " + Number(v.instant_min).toFixed(2) + " – " + U.money(v.instant_limit) + " straight to your registered Mobile Money wallet.") +
+          (v.instant_available ? "" : " Instant payouts are currently offline.");
+        body.innerHTML =
+          (v.kings_mode ? '<div class="alert alert-info">Kings Mode is active on your account.</div>' : "") +
+          '<p class="me-sheet-note">Choose how you want your withdrawals processed.</p>' +
+          '<div class="rg-field"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-bottom:10px">' +
+            '<input type="radio" name="wdModeChoice" value="instant"' + (v.withdraw_mode === "instant" ? " checked" : "") + ' style="margin-top:3px">' +
+            '<span><strong>Instant withdrawal</strong><br><small>' + U.esc(instantText) + "</small></span></label>" +
+          '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px">' +
+            '<input type="radio" name="wdModeChoice" value="manual"' + (v.withdraw_mode !== "instant" ? " checked" : "") + ' style="margin-top:3px">' +
+            '<span><strong>Manual withdrawal</strong><br><small>Request any amount from GHS 0.01 for Payments Team approval.</small></span></label></div>' +
+          '<p class="me-sheet-status" aria-live="polite"></p>' +
+          '<button class="btn btn-primary btn-lg btn-block" type="button" id="wdModeSave">Save setting</button>';
+        const status = body.querySelector(".me-sheet-status");
+        body.querySelector("#wdModeSave").addEventListener("click", async (e) => {
+          const picked = body.querySelector('input[name="wdModeChoice"]:checked');
+          const mode = picked ? picked.value : "manual";
+          e.currentTarget.disabled = true;
+          const res = await U.paymentApi("/api/user/withdraw/settings", {
+            body: { withdraw_mode: mode, idempotency_key: "wmode:" + crypto.randomUUID() }
+          });
+          e.currentTarget.disabled = false;
+          if (!res.ok) {
+            status.classList.remove("ok");
+            status.textContent = (res.data && res.data.message) || "Couldn't save your setting.";
+            return;
+          }
+          if ($("mWithdrawMode")) $("mWithdrawMode").textContent = res.data.withdraw_mode === "instant" ? "Instant" : "Manual";
+          status.classList.add("ok");
+          status.textContent = "Saved: " + (res.data.withdraw_mode === "instant" ? "Instant" : "Manual") + " withdrawal.";
+        });
+      });
+    },
+
     limits() {
       sheet("Responsible gaming", '<div class="txr-loading">' + "<i></i>".repeat(3) + "</div>", async (body) => {
         const r = await U.paymentApi("/api/user/limits");

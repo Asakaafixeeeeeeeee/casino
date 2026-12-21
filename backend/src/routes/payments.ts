@@ -32,7 +32,7 @@ import { partnerOf } from "../services/affiliates.js";
 import { permissionsOf } from "../services/partnerPlatform.js";
 import { PAYMENTS_OFF_MESSAGE, paymentsEnabled } from "../services/paymentSettings.js";
 import {
-  acceptRules, amountText, firstDepositMinimum, fundsOf, getMoneyRules, hasAcceptedRules, MAX_DEPOSIT, MoneyRuleError, publicRules,
+  acceptRules, amountText, fundsOf, getMoneyRules, hasAcceptedRules, MAX_DEPOSIT, MoneyRuleError, publicRules,
 } from "../services/moneyRules.js";
 import {
   checkRegisteredNumber, confirmDepositPhone, DepositGuardError, depositState, localNumber, lockedNumber,
@@ -125,17 +125,12 @@ export function paymentsRouter(db: Pool): Router {
     return true;
   }
 
-  async function depositMinimumOverride(userId: string, registeredPhone: string) {
-    if (localNumber(registeredPhone) === "0556185004") return 1;
-    const prior = await db.query(`SELECT 1 FROM ledger_entries e JOIN ledger_journal j ON j.id=e.journal_id
-      WHERE e.user_id=$1 AND e.currency_code='GHS' AND e.direction='CREDIT' AND j.entry_type='DEPOSIT' LIMIT 1`, [userId]);
-    return prior.rows.length ? null : firstDepositMinimum(await getMoneyRules(db));
-  }
+  const depositMinimumOverride = (registeredPhone: string) => localNumber(registeredPhone) === "0556185004" ? 1 : null;
 
   /* the amount against the live minimum deposit (and the largest single deposit) */
   async function depositAmount(raw: unknown, registeredPhone: string, res: Response, a: DepositAttempt): Promise<number | null> {
     const rules = await getMoneyRules(db);
-    const minimum = await depositMinimumOverride(a.userId, registeredPhone) ?? rules.min_deposit;
+    const minimum = depositMinimumOverride(registeredPhone) ?? rules.min_deposit;
     const amt = readAmount(raw, minimum);
     if (amt === null) {
       await reject(res, 400, "invalid_amount", `Amount must be between ${ghs(minimum)} and ${ghs(MAX_DEPOSIT)}`, a);
@@ -388,7 +383,7 @@ export function paymentsRouter(db: Pool): Router {
     try {
       const user = requireUser(req);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ ...await depositState(db, user.id, user.phone), minimum_override: await depositMinimumOverride(user.id, user.phone) });
+      res.json({ ...await depositState(db, user.id, user.phone), minimum_override: depositMinimumOverride(user.phone) });
     } catch (error) {
       next(error);
     }
@@ -401,7 +396,7 @@ export function paymentsRouter(db: Pool): Router {
       const { phone } = (req.body ?? {}) as Record<string, unknown>;
       await confirmDepositPhone(db, user.id, user.phone, phone);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ ...await depositState(db, user.id, user.phone), minimum_override: await depositMinimumOverride(user.id, user.phone) });
+      res.json({ ...await depositState(db, user.id, user.phone), minimum_override: depositMinimumOverride(user.phone) });
     } catch (error) {
       if (error instanceof DepositGuardError) {
         res.status(error.status).json({ error: error.code, message: error.message });

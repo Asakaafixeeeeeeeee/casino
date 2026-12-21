@@ -126,12 +126,12 @@ test("A successful deposit allows another checkout after the short request-rate 
     }), { status: 201 });
   };
   try {
-    for (const send of [() => momo(router, userId), () => call(router, "post", "/teller/checkout", userId, { currency: "GHS", amount: 150, idempotency_key: key() })]) {
+    for (const send of [() => momo(router, userId), () => call(router, "post", "/teller/checkout", userId, { currency: "GHS", amount: 255, idempotency_key: key() })]) {
       const r = await send();
       assert.equal(r.failed, undefined);
       assert.equal(r.status, 201);
       const txId = String(r.body!.transaction_id);
-      await settleIntent(db, txId, "approved", 15000);
+      await settleIntent(db, txId, "approved", 25500);
       await db.query(`UPDATE payment_intents SET dispatch_started_at = now() - interval '2 minutes' WHERE transaction_id = $1`, [txId]);
     }
   } finally {

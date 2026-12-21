@@ -81,6 +81,8 @@ test("revenue share: link + promo code sign-up, commission from real bets, partn
   await player.goto("/games.html");
   await settle(player);
   await registerWith(player, promoA.toLowerCase(), `akosua${stamp}@example.com`);
+  await player.locator("#consentRead").check();
+  await player.locator("#consentAgree").check();
   await player.locator('#moneyConsent button[value="accept"]').click();
   await player.waitForURL(/index\.html$/);
   const playerToken = await player.evaluate(() => JSON.parse(localStorage.getItem("voltabet.session") || sessionStorage.getItem("voltabet.session") || "{}").token);

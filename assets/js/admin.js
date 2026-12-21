@@ -306,6 +306,7 @@
       "<small>" + (u.full_name && u.username ? esc(u.username) + " · " : "") + esc(u.phone || "number not seen yet") + "</small>" +
       "<small>Joined " + when(u.created_at) + " · seen " + ago(u.last_seen) + "</small></span>" +
       '<span class="txr-end"><b>' + money(u.balance) + "</b><span class='adm-pills'>" +
+        (u.kings_mode ? pill("Kings Mode", "brand") : "") +
         (u.status !== "ACTIVE" ? statusPill(u.status) : "") + (u.kyc === "VERIFIED" ? pill("KYC ✓", "ok") : u.kyc === "PENDING" ? pill("KYC pending", "warn") : u.kyc === "REJECTED" ? pill("KYC ✗", "bad") : "") +
         (u.partner ? pill("Partner", u.partner === "ACTIVE" ? "brand" : "") : "") +
       "</span></span></div>";
@@ -347,6 +348,9 @@
           '<small class="adm-id">' + esc(p.id) + "</small></div>" +
           '<div class="adm-who-bal"><span>Balance</span><b>' + money(p.balance) + "</b></div></div>" +
         '<div class="adm-pills adm-pills-row">' + statusPill(p.status) + pill("KYC " + p.kyc.toLowerCase(), STATUS_TONE[p.kyc]) +
+          (p.kings_mode ? pill("Kings Mode", "brand") : "") +
+          (p.instant_withdraw_limit !== null && p.instant_withdraw_limit !== undefined ? pill("Instant max " + money(p.instant_withdraw_limit), "in") : "") +
+          pill("Withdraw: " + (p.withdraw_mode === "instant" ? "Instant" : "Manual"), "") +
           (p.partner ? pill("Partner " + p.partner.code + " · " + p.partner.status.toLowerCase(), "brand") : "") +
           (p.referredBy ? pill("Referred by " + (p.referredBy.username || p.referredBy.code), "") : "") +
           (p.excludedUntil ? pill("On a break until " + when(p.excludedUntil), "warn") : "") +
@@ -372,6 +376,12 @@
             ? '<button class="btn btn-ghost btn-sm" type="button" data-act="partner">Open partner account</button>'
             : '<button class="btn btn-ghost btn-sm" type="button" data-act="make-partner">Make partner</button>') +
         "</div>" +
+        '<h3 class="me-sheet-sub">Kings Mode &amp; instant withdrawal</h3>' +
+        '<form class="adm-adjust agm-reward" data-act="privileges">' +
+          '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="privKings" type="checkbox"' + (p.kings_mode ? " checked" : "") + '><span><strong>Kings Mode</strong> — stake from deposits or winnings; withdraw any amount (manual or instant) with no restrictions</span></label></div>' +
+          '<div class="field"><label for="privInstantLimit">Instant withdrawal limit (GHS)</label><input id="privInstantLimit" type="number" step="0.01" min="0.01" max="50000" inputmode="decimal" placeholder="Default: 10.00 (50,000 in Kings Mode)" value="' + (p.instant_withdraw_limit !== null && p.instant_withdraw_limit !== undefined ? esc(p.instant_withdraw_limit) : "") + '"></div>' +
+          '<button class="btn btn-primary btn-sm" type="submit">Save privileges</button></form>' +
+        '<p class="hint">Raise the instant withdrawal limit for this player, or turn on Kings Mode so they can use winnings to stake and withdraw any amount without deposit or play-through restrictions. Leave limit empty for default.</p>' +
         '<h3 class="me-sheet-sub">Deposit and bet limits</h3>' +
         '<form class="adm-adjust agm-reward" data-act="limits">' +
           '<div class="field"><label for="rkMinDep">Smallest deposit (GHS)</label><input id="rkMinDep" type="number" step="0.01" min="1" inputmode="decimal" placeholder="no minimum"></div>' +
@@ -445,6 +455,20 @@
       }
       draw();
       if (state.tab === "players") loadPlayers();
+    });
+    s.body.addEventListener("submit", async (e) => {
+      if (!e.target.matches("form[data-act=privileges]")) return;
+      e.preventDefault();
+      const raw = s.body.querySelector("#privInstantLimit").value.trim();
+      const r = await api("/users/" + id + "/privileges", {
+        kings_mode: s.body.querySelector("#privKings").checked,
+        instant_withdraw_limit: raw === "" ? null : Number(raw),
+      });
+      flash(r.ok ? "ok" : "error", r.ok ? "Player privileges saved." : errText(r, "Couldn't save privileges."));
+      if (r.ok) {
+        draw();
+        if (state.tab === "players") loadPlayers();
+      }
     });
     s.body.addEventListener("submit", async (e) => {
       if (!e.target.matches("form[data-act=limits]")) return;

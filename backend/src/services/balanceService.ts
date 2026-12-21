@@ -200,6 +200,12 @@ export async function postMovement(client: PoolClient, m: MovementInput): Promis
           ["bet:" + m.idempotencyKey.slice(5), leg.userId]);
         depositIn = Math.min(Number(qty), Number(stake.rows[0]?.deposit_part ?? 0));
       }
+      const kings = leg.direction === "DEBIT" && (withdrawal || (m.entryType === "BET_PLACED" && leg.currencyCode === "GHS"))
+        ? (await client.query<{ k: boolean }>(
+            `SELECT coalesce((to_jsonb(u)->>'kings_mode')::boolean, false) AS k FROM users u WHERE u.id = $1`,
+            [leg.userId]
+          )).rows[0]?.k === true
+        : false;
       const r = await client.query<{ available: string; deposit_used: string | null }>(
         leg.direction === "CREDIT"
           ? // Money in: upsert the row (created lazily on first credit) and add.
@@ -212,16 +218,24 @@ export async function postMovement(client: PoolClient, m: MovementInput): Promis
                            withdrawable = user_balances.withdrawable + EXCLUDED.withdrawable,
                            deposit_funds = user_balances.deposit_funds + EXCLUDED.deposit_funds
              RETURNING available, NULL::numeric AS deposit_used`
-          : // Money out: atomic overdraft guard. Returns nothing if insufficient (a withdrawal also needs winnings).
+          : // Money out: atomic overdraft guard. Returns nothing if insufficient (a normal withdrawal also needs winnings;
+            // Kings Mode players may withdraw any amount from their full available balance and stake from winnings).
             // The CTE reads the row as it was, so the deposited money used is before minus after ($5 is always 0 on a
             // debit; it's named only so both queries take the same parameters).
             `WITH before AS (SELECT deposit_funds FROM user_balances WHERE user_id = $2 AND currency_code = $3 AND $5::numeric = 0)
              UPDATE user_balances
                 SET available = available - $1,
-                    withdrawable = CASE WHEN $4::boolean THEN withdrawable - $1 ELSE LEAST(withdrawable, available - $1) END,
-                    deposit_funds = CASE WHEN $4::boolean THEN deposit_funds ELSE deposit_funds - LEAST($1, deposit_funds) END
-               WHERE user_id = $2 AND currency_code = $3 AND available >= $1 AND (NOT $4::boolean OR withdrawable >= $1)
-                 ${m.entryType === "BET_PLACED" && leg.currencyCode === "GHS" ? `AND ((deposit_funds >= $1 AND available - withdrawable >= $1)
+                    withdrawable = CASE
+                      WHEN $4::boolean THEN ${kings ? "GREATEST(0, withdrawable - $1)" : "withdrawable - $1"}
+                      ELSE LEAST(withdrawable, available - $1)
+                    END,
+                    deposit_funds = CASE
+                      WHEN $4::boolean THEN ${kings ? "LEAST(deposit_funds, available - $1 - GREATEST(0, withdrawable - $1))" : "deposit_funds"}
+                      ELSE deposit_funds - LEAST($1, deposit_funds)
+                    END
+               WHERE user_id = $2 AND currency_code = $3 AND available >= $1
+                 ${kings ? "" : "AND (NOT $4::boolean OR withdrawable >= $1)"}
+                 ${m.entryType === "BET_PLACED" && leg.currencyCode === "GHS" && !kings ? `AND ((deposit_funds >= $1 AND available - withdrawable >= $1)
                     OR EXISTS (SELECT 1 FROM money_rules WHERE id=1 AND NOT bet_rule_enabled))` : ""}
                RETURNING available, (SELECT deposit_funds FROM before) - deposit_funds AS deposit_used`,
         [qty, leg.userId, leg.currencyCode, winningsCredit || withdrawal, depositIn]

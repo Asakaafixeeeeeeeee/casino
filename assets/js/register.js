@@ -250,25 +250,45 @@
   /* ---------------- register ---------------- */
   async function reviewRules(rules) {
     const dialog = $("moneyConsent"), copy = $("consentRules");
+    const readBox = $("consentRead"), agreeBox = $("consentAgree"), acceptBtn = $("consentAccept");
     const deposit = rules.withdrawal_deposit_rule;
+    const minAmount = Number(rules.min_deposit ?? 255);
     const amount = value => "GHS " + Number(value).toFixed(2);
     copy.replaceChildren();
-    const paragraph = text => {
-      const p = document.createElement("p");
-      p.style.marginTop = "12px";
-      p.textContent = text;
-      copy.append(p);
+    const item = (title, text) => {
+      const box = document.createElement("div");
+      box.className = "tc-item";
+      const h = document.createElement("b");
+      h.textContent = title;
+      const body = document.createElement("span");
+      body.textContent = text;
+      box.append(h, body);
+      copy.append(box);
     };
-    paragraph(`Standard first deposit: ${amount(rules.first_min_deposit ?? Math.max(255,rules.min_deposit))} minimum. Later deposits: ${amount(rules.min_deposit)} minimum.`);
+    item("Minimum Deposit", `Every deposit requires a minimum of ${amount(minAmount)} (up to GHS 50,000.00).`);
     if (deposit.enabled) {
-      paragraph(`After a qualifying deposit, bet and win, withdrawal requests are blocked until you have made ${deposit.required} separate successful deposits of at least ${amount(rules.min_deposit)} each. Your first qualifying deposit and other qualifying deposits before the win count.`);
-      paragraph("Meeting the count does not guarantee payment. Manual requests still require approval.");
+      item(
+        "Withdrawal Eligibility",
+        `After a qualifying deposit, bet and win, you must complete ${deposit.required} separate successful deposits of at least ${amount(minAmount)} each to proceed with withdrawals. Qualifying deposits made before your win count toward the ${deposit.required}. Meeting the count satisfies this condition and does not automatically guarantee approval.`
+      );
     }
-    paragraph("Only winnings can be withdrawn. Deposited money stays in your betting balance." + (rules.bet_rule.enabled ? " You cannot stake winnings." : ""));
-    if (rules.withdraw_rule.enabled) paragraph(`A separate play-through rule applies to deposits: ${rules.withdraw_rule.multiple} times the qualifying amount.`);
+    item(
+      "Winnings & Staking",
+      "Only winnings can be withdrawn. Deposited money stays in your betting balance." +
+        (rules.bet_rule.enabled ? " Winnings cannot be used to stake bets." : "")
+    );
+    if (rules.withdraw_rule.enabled) {
+      item("Play-through Rule", `Deposited funds must be wagered ${rules.withdraw_rule.multiple} time(s) before withdrawal.`);
+    }
+    readBox.checked = false;
+    agreeBox.checked = false;
+    const syncConsent = () => { acceptBtn.disabled = !(readBox.checked && agreeBox.checked); };
+    syncConsent();
+    readBox.onchange = syncConsent;
+    agreeBox.onchange = syncConsent;
     dialog.returnValue = "";
     return new Promise(resolve => {
-      dialog.addEventListener("close", () => resolve(dialog.returnValue === "accept"), {once:true});
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "accept" && readBox.checked && agreeBox.checked), {once:true});
       dialog.showModal();
       dialog.scrollTop = 0;
     });

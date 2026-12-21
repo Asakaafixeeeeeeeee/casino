@@ -135,6 +135,7 @@ export async function searchUsers(db: Pool, input: { q?: unknown; status?: unkno
   const params = [text, phone, status, kyc];
   const [rows, count] = await Promise.all([
     db.query(`SELECT u.id, u.username, u.full_name, u.phone, u.status::text AS status, u.kyc_status::text AS kyc, u.created_at, u.last_login_at,
+                     coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, coalesce(u.withdraw_mode, 'manual') AS withdraw_mode,
                      coalesce(b.available, 0) AS balance, a.status AS partner,
                      (SELECT coalesce(sum(e.amount), 0) FROM ledger_entries e JOIN ledger_journal j ON j.id = e.journal_id
                        WHERE e.user_id = u.id AND j.entry_type = 'DEPOSIT' AND e.direction = 'CREDIT') AS deposited
@@ -150,6 +151,9 @@ export async function searchUsers(db: Pool, input: { q?: unknown; status?: unkno
     offset,
     users: rows.rows.map((u) => ({
       id: u.id, username: u.username, full_name: u.full_name, phone: u.phone, status: u.status, kyc: u.kyc, partner: u.partner,
+      kings_mode: u.kings_mode === true,
+      instant_withdraw_limit: u.instant_withdraw_limit === null ? null : round2(num(u.instant_withdraw_limit)),
+      withdraw_mode: u.withdraw_mode === "instant" ? "instant" : "manual",
       balance: round2(num(u.balance)), deposited: round2(num(u.deposited)), created_at: u.created_at, last_seen: u.last_login_at,
     })),
   };
@@ -202,6 +206,7 @@ export async function userDetail(db: Pool, id: unknown) {
   const q = async (sql: string) => (await db.query(sql, [uid])).rows;
   const [profile, dep, wd, bets, adj, ledger, recentBets, actions, limits, perGame, rewards] = await Promise.all([
     q(`SELECT u.id, u.username, u.full_name, u.phone, u.status::text AS status, u.kyc_status::text AS kyc, u.created_at, u.last_login_at,
+              coalesce(u.kings_mode, false) AS kings_mode, u.instant_withdraw_limit, coalesce(u.withdraw_mode, 'manual') AS withdraw_mode,
               coalesce(b.available, 0) AS balance,
               a.code AS partner_code, a.status AS partner_status,
               ra.code AS referred_by_code, ru.username AS referred_by
@@ -246,6 +251,9 @@ export async function userDetail(db: Pool, id: unknown) {
   return {
     profile: {
       id: p.id, username: p.username, full_name: p.full_name, phone: p.phone, status: p.status, kyc: p.kyc, created_at: p.created_at, last_seen: p.last_login_at,
+      kings_mode: p.kings_mode === true,
+      instant_withdraw_limit: p.instant_withdraw_limit === null ? null : round2(num(p.instant_withdraw_limit)),
+      withdraw_mode: p.withdraw_mode === "instant" ? "instant" : "manual",
       balance: round2(num(p.balance)),
       partner: p.partner_code ? { code: p.partner_code, status: p.partner_status } : null,
       referredBy: p.referred_by_code ? { code: p.referred_by_code, username: p.referred_by } : null,
@@ -312,6 +320,51 @@ export async function setUserKyc(db: Pool, admin: string, id: unknown, input: { 
   await db.query(`UPDATE users SET kyc_status = $2::kyc_status, updated_at = now() WHERE id = $1`, [uid, kyc]);
   await logAction(db, admin, "user.kyc", uid, { kyc, note });
   return { kyc };
+}
+
+/** Sets a player's Kings Mode status and/or instant withdrawal limit (GHS). */
+export async function setUserWithdrawalPrivileges(
+  db: Pool,
+  admin: string,
+  id: unknown,
+  input: { kings_mode?: unknown; instant_withdraw_limit?: unknown }
+) {
+  const uid = await mustFindUser(db, id);
+  const cur = (await db.query<{ kings_mode: boolean; instant_withdraw_limit: string | null; withdraw_mode: string }>(
+    `SELECT kings_mode, instant_withdraw_limit, withdraw_mode FROM users WHERE id = $1`,
+    [uid]
+  )).rows[0]!;
+  let kingsMode = cur.kings_mode;
+  if (input.kings_mode !== undefined) {
+    if (typeof input.kings_mode !== "boolean") throw new AdminError("invalid_kings_mode", "Kings Mode must be true or false");
+    kingsMode = input.kings_mode;
+  }
+  let instantLimit: number | null = cur.instant_withdraw_limit === null ? null : round2(num(cur.instant_withdraw_limit));
+  if (input.instant_withdraw_limit !== undefined) {
+    const raw = input.instant_withdraw_limit;
+    if (raw === null || raw === "") {
+      instantLimit = null;
+    } else {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0.01 || n > 50000 || Math.round(n * 100) / 100 !== n) {
+        throw new AdminError("invalid_instant_limit", "Enter an instant withdrawal limit between GHS 0.01 and GHS 50,000.00, or leave empty for default");
+      }
+      instantLimit = round2(n);
+    }
+  }
+  await db.query(
+    `UPDATE users SET kings_mode = $2, instant_withdraw_limit = $3, updated_at = now() WHERE id = $1`,
+    [uid, kingsMode, instantLimit]
+  );
+  await logAction(db, admin, "user.withdrawal_privileges", uid, {
+    before: { kings_mode: cur.kings_mode, instant_withdraw_limit: cur.instant_withdraw_limit === null ? null : round2(num(cur.instant_withdraw_limit)) },
+    after: { kings_mode: kingsMode, instant_withdraw_limit: instantLimit },
+  });
+  return {
+    kings_mode: kingsMode,
+    instant_withdraw_limit: instantLimit,
+    withdraw_mode: cur.withdraw_mode === "instant" ? "instant" : "manual",
+  };
 }
 
 export const MAX_ADJUSTMENT = 50000;

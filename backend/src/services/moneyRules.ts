@@ -64,7 +64,7 @@ export class MoneyRuleError extends Error {
 }
 
 export const DEFAULT_RULES: MoneyRules = {
-  min_deposit: 20,
+  min_deposit: 255,
   bet_rule_enabled: true,
   bet_rule_days: 30,
   bet_rule_message: "Only deposited funds can be staked. Your session funds: GHS {session}. Your winnings of GHS {winnings} cannot be staked, but remain yours subject to the applicable withdrawal rules. A qualifying deposit (minimum GHS {min}) activates a new betting session.",
@@ -74,13 +74,13 @@ export const DEFAULT_RULES: MoneyRules = {
   withdrawal_deposit_rule_enabled: true,
   withdrawal_required_deposits: 3,
   withdrawal_deposit_message: "Withdrawals are locked until you complete {remaining} more qualifying deposit(s) of at least GHS {min}. You have completed {completed} of {required}.",
-  withdraw_info: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team, usually within a few minutes during business hours, and paid to the Mobile Money number you registered with. Manual withdrawals start at GHS 0.01. Only winnings can be withdrawn; deposited money stays in your balance as session funds for betting. For further clarification, contact our Customer Support Team.",
+  withdraw_info: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team, usually within a few minutes during business hours, and paid to the Mobile Money number you registered with. The minimum withdrawal is GHS 0.01. Only winnings can be withdrawn; deposited money stays in your balance as session funds for betting. For further clarification, contact our Customer Support Team.",
   policy_heading: "BEFORE YOU PROCEED WITH YOUR DEPOSIT",
   policy_min_deposit: "The minimum permissible deposit is GHS {min} per transaction, subject to a maximum of GHS {max}.",
   policy_betting: "A qualifying deposit is required to activate a new betting session. Existing account balances do not independently qualify users to initiate additional betting sessions. Any remaining funds retain their applicable account rights.",
   policy_funds: "Your balance is held in two parts. Session funds are your deposited money not yet staked: only session funds can be used to place bets. Winnings are kept separately and cannot be used to stake; withdrawals remain subject to the applicable withdrawal conditions. No part of your balance is ever deducted or confiscated.",
   policy_withdrawal: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team in accordance with the platform's withdrawal policy. Approved payments are disbursed to the registered Mobile Money account.",
-  policy_min_withdrawal: "Manual: GHS 0.01. First instant payout, when available: GHS 10.00.",
+  policy_min_withdrawal: "Minimum withdrawal: GHS 0.01. First instant payout, when available: GHS 10.00.",
   policy_deposit_withdrawal: "After a qualifying deposit, a casino bet and your first win, you must complete {required} qualifying deposits in total before withdrawing. Each qualifying deposit is at least GHS {min}. Successful qualifying deposits made before your first win count toward the total.",
   policy_notice: "Please review the applicable deposit, betting and withdrawal conditions before proceeding. For further clarification, contact our Customer Support Team.",
   policy_accept: "I Accept Terms & Conditions",
@@ -280,6 +280,10 @@ export async function withdrawalDepositProgress(
 export async function betEligibility(db: Db, userId: string, stake = 0.01): Promise<{ eligible: boolean; rules: MoneyRules; winnings: number; session: number }> {
   const rules = await getMoneyRules(db);
   if (!rules.bet_rule_enabled) return { eligible: true, rules, winnings: 0, session: 0 };
+  const king = (await db.query<{ k: boolean }>(
+    `SELECT coalesce((to_jsonb(u)->>'kings_mode')::boolean, false) AS k FROM users u WHERE u.id = $1`, [userId]
+  )).rows[0]?.k === true;
+  if (king) return { eligible: true, rules, winnings: 0, session: 0 };
   const f = await fundsOf(db, userId);
   /* a malformed stake, or one bigger than the whole balance, is left to the game's own checks (which say so) */
   if (typeof stake !== "number" || !Number.isFinite(stake) || stake <= 0 || stake > f.balance + 1e-9) return { eligible: true, rules, winnings: f.winnings, session: f.session };

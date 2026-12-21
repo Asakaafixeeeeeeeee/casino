@@ -6,8 +6,8 @@
   const payments = (window.VB && window.VB.payments) || [];
   const MOMO = payments.filter((m) => m.type === "momo");
 
-  /* Match the page's GHS 20 fallback until the live server rule arrives; a cached value can be stale. */
-  let DEPOSIT_MIN = 20;
+  /* Match the page's GHS 255 fallback until the live server rule arrives; a cached value can be stale. */
+  let DEPOSIT_MIN = 255;
   let DEPOSIT_MAX = 50000;
   const WITHDRAW_MIN = 0.01;
 
@@ -599,18 +599,25 @@
 
     const wdAmount = $("wdAmount");
     const instant = $("wdInstant");
-    let available = 0, sending = false, requestKey, lastRequest;
+    const minHint = document.querySelector(".pay-min");
+    let available = 0, winnings = 0, sending = false, requestKey, lastRequest;
+    let kingsMode = false, canChoose = false, mode = "manual", instantAvailable = false, instantMin = 10, instantLimit = 10, firstEligible = false;
+    const isInstantSubmit = () => canChoose && mode === "instant";
+    const currentMin = () => isInstantSubmit() ? instantMin : WITHDRAW_MIN;
+    const currentMax = () => isInstantSubmit() ? Math.min(available, instantLimit, Number(wdAmount.max)) : Math.min(available, Number(wdAmount.max));
     const sync = () => {
       showError("wdAmountErr", "");
-      submit.disabled = sending || !wdAmount.validity.valid || !(Number(wdAmount.value) >= WITHDRAW_MIN && Number(wdAmount.value) <= available);
-      instant.disabled = sending || available < 10;
+      const v = Number(wdAmount.value);
+      const minAmt = currentMin();
+      const maxAmt = currentMax();
+      submit.disabled = sending || (isInstantSubmit() && !instantAvailable) || !wdAmount.validity.valid || !(v >= minAmt && v <= maxAmt);
+      if (instant) instant.disabled = sending || !firstEligible;
     };
     wdAmount.addEventListener("input", sync);
-    wireIncrements("wquick", wdAmount, sync, () => Math.min(available, Number(wdAmount.max)));
+    wireIncrements("wquick", wdAmount, sync, () => Math.max(0, currentMax()));
 
-    /* only winnings can be withdrawn: say how much of the balance that is, when part of it is deposited money; and,
-       while the play-through rule is on (Admin -> Betting & withdrawal settings), how much deposited money is held
-       and how much more must be bet. Winnings are never held; nothing is ever deducted. */
+    /* only winnings can be withdrawn (except in Kings Mode): say how much of the balance that is, when part of it is
+       deposited money; and, while the play-through rule is on, how much deposited money is held and how much more must be bet. */
     const showWithdrawable = async () => {
       const r = await U.paymentApi("/api/user/withdraw/available");
       if (!r.ok || !r.data) {
@@ -619,15 +626,48 @@
       }
       const d = r.data;
       available = Number(d.withdrawable);
-      $("wdFirst").hidden = !d.first_instant || available < 10;
+      winnings = Number(d.winnings ?? d.withdrawable ?? 0);
+      kingsMode = d.kings_mode === true;
+      canChoose = d.can_choose_withdraw_mode === true;
+      mode = d.withdraw_mode === "instant" ? "instant" : "manual";
+      instantAvailable = d.instant_available !== false && Boolean(d.instant_available ?? d.first_instant);
+      instantMin = Number(d.instant_min ?? (kingsMode ? 0.01 : 10));
+      instantLimit = Number(d.instant_limit ?? (kingsMode ? 50000 : 10));
+      firstEligible = d.first_instant_eligible !== undefined
+        ? Boolean(d.first_instant_eligible)
+        : Boolean(d.first_instant && available >= 10);
+      const activeMin = currentMin();
+      wdAmount.min = activeMin.toFixed(2);
+      if (minHint) minHint.textContent = "min. " + activeMin.toFixed(2);
+      const firstWrap = $("wdFirst");
+      if (firstWrap) firstWrap.hidden = !firstEligible;
+      const modeBar = $("wdModeBar");
+      if (modeBar) {
+        modeBar.hidden = !canChoose;
+        if (canChoose) {
+          const desc = mode === "instant"
+            ? (kingsMode
+              ? "Instant withdrawal active (any amount up to " + U.money(instantLimit) + ")."
+              : "Instant withdrawal active (GHS " + instantMin.toFixed(2) + " – " + U.money(instantLimit) + ").") +
+              (!instantAvailable ? " Instant payouts are temporarily unavailable." : "")
+            : "Standard withdrawal active.";
+          modeBar.innerHTML = "<strong>Withdrawal mode: " + (mode === "instant" ? "Instant" : "Manual") +
+            "</strong><p>" + U.esc(desc) + ' <a href="me.html#withdraw-settings">Change in Me</a></p>';
+        }
+      }
+      const winningsNote = $("wdWinningsNote");
+      if (winningsNote) winningsNote.hidden = kingsMode;
       sync();
       const info = $("wdInfo");
-      if (info && d.withdraw_info) { info.textContent = d.withdraw_info; info.hidden = false; }
+      if (info) {
+        if (!kingsMode && d.withdraw_info) { info.textContent = d.withdraw_info; info.hidden = false; }
+        else { info.hidden = true; }
+      }
       const pt = d.playthrough || {};
       const deposits = d.deposit_requirement || {};
       const depositBox = $("wdDepositRequirement");
       if (depositBox) {
-        depositBox.hidden = !deposits.enabled || !deposits.show_notice;
+        depositBox.hidden = kingsMode || !deposits.enabled || !deposits.show_notice;
         if (!depositBox.hidden) {
           const explanation = deposits.triggered
             ? (deposits.eligible
@@ -640,14 +680,14 @@
             (!deposits.triggered ? "<p>This restriction applies after your first qualifying deposit, casino bet and win.</p>" : "");
         }
       }
-      if (deposits.enabled && deposits.triggered && !deposits.eligible) {
+      if (!kingsMode && deposits.enabled && deposits.triggered && !deposits.eligible) {
         msg.innerHTML = "";
         return;
       }
       const box = $("wdRule");
       if (box) {
-        box.hidden = !pt.enabled;
-        if (pt.enabled) {
+        box.hidden = kingsMode || !pt.enabled;
+        if (!box.hidden) {
           box.innerHTML = "<strong>Play-through rule</strong>" +
             (d.held > 0
               ? "<p>" + U.esc(pt.message || "") + "</p><dl class='wd-rule-nums'><div><dt>Withdrawable now</dt><dd>" + U.money(d.withdrawable) +
@@ -656,21 +696,24 @@
                 " time(s) before that deposited money can be withdrawn; winnings are never held.</p>");
         }
       }
-      if (!(d.balance > d.withdrawable)) return;
+      if (kingsMode || !(d.balance > d.withdrawable)) return;
       msg.innerHTML = "<div class='alert alert-info'>You can withdraw " + U.money(d.withdrawable) +
         " (your winnings). Deposited money can't be withdrawn; it stays in your balance for betting.</div>";
     };
     showWithdrawable();
 
-    async function sendWithdrawal(fast) {
+    async function sendWithdrawal(fast, isFirstButton) {
       if (sending) return;
-      const amt = fast ? 10 : Math.round(Number(wdAmount.value) * 100) / 100;
-      if (fast && !confirm("Send GHS 10.00 to " + maskPhone(regPhone) + " now?")) return;
-      const bal = available;
+      const amt = isFirstButton ? 10 : Math.round(Number(wdAmount.value) * 100) / 100;
+      if (fast && !confirm("Send " + U.money(amt) + " to " + maskPhone(regPhone) + " now?")) return;
+      const bal = isFirstButton ? Math.max(available, winnings) : available;
+      const minAmt = isFirstButton ? 10 : currentMin();
+      const maxAmt = isFirstButton ? Math.max(10, instantLimit) : (fast ? instantLimit : 50000);
       const ok = showError("wdAmountErr",
         !amt ? "Enter an amount." :
-        amt < WITHDRAW_MIN ? "Minimum withdrawal is GHS " + WITHDRAW_MIN.toFixed(2) + "." :
-        amt > bal ? "Amount exceeds your balance of " + U.money(bal) + "." : "");
+        amt < minAmt ? "Minimum withdrawal is GHS " + minAmt.toFixed(2) + "." :
+        amt > maxAmt ? "Maximum instant withdrawal is " + U.money(maxAmt) + "." :
+        amt > bal ? "Amount exceeds your withdrawable balance of " + U.money(bal) + "." : "");
       if (!ok) return;
 
       msg.innerHTML = "<div class='alert alert-info'>Requesting withdrawal…</div>";
@@ -691,11 +734,14 @@
       }
       lastRequest = null;
       available = 0;
-      $("wdFirst").hidden = true;
+      firstEligible = false;
+      if ($("wdFirst")) $("wdFirst").hidden = true;
       await Promise.all([U.refreshBalance(),showWithdrawable()]);
       if (fast) {
-        msg.textContent = result.data.status === 'paid' ? 'GHS 10.00 paid.' : result.data.status === 'declined'
-          ? 'Payout declined. Your funds have been returned.' : 'GHS 10.00 payout pending confirmation. Check Transaction records before retrying.';
+        msg.innerHTML = "<div class='alert " + (result.data.status === "declined" ? "alert-error" : "alert-ok") + "'>" +
+          (result.data.status === "paid" ? U.money(amt) + " paid." : result.data.status === "declined"
+            ? "Payout declined. Your funds have been returned." : U.money(amt) + " payout pending confirmation. Check Transaction records before retrying.") + "</div>";
+        wdAmount.value = "";
         return;
       }
       msg.innerHTML = "<div class='alert alert-ok'>Withdrawal of " + U.money(amt) +
@@ -707,8 +753,8 @@
         msg.textContent = "Could not confirm the request. Check Transaction records before retrying.";
       } finally { sending = false; sync(); }
     }
-    submit.addEventListener('click', () => sendWithdrawal(false));
-    instant.addEventListener('click', () => sendWithdrawal(true));
+    submit.addEventListener("click", () => sendWithdrawal(isInstantSubmit(), false));
+    if (instant) instant.addEventListener("click", () => sendWithdrawal(true, true));
 
     sync();
   }

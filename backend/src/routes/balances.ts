@@ -21,7 +21,7 @@ import type { Pool } from "pg";
 import { getUserBalances } from "../services/balanceService.js";
 import { isAdmin, requireUser } from "../middleware/authenticate.js";
 import { FeedbackError, listTransactions, saveFeedback } from "../services/accountActivity.js";
-import { requestWithdrawal, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
+import { requestWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
 import { getLimits, LimitError, selfExclude, setLimits } from "../services/responsibleGaming.js";
 import { convert } from "../services/conversions.js";
 import { dismissReview, publishedReviews, reviewPrompt, ReviewError, submitReview } from "../services/reviews.js";
@@ -74,6 +74,29 @@ export function balancesRouter(db: Pool): Router {
       res.setHeader("Cache-Control", "no-store");
       res.json(await withdrawalView(db, user.id, isAdmin(user)));
     } catch (e) {
+      next(e);
+    }
+  });
+
+  r.get("/withdraw/settings", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = requireUser(req);
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await withdrawalSettingsView(db, user.id));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  r.post("/withdraw/settings", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = requireUser(req);
+      res.json(await saveWithdrawalMode(db, user.id, (req.body as { withdraw_mode?: unknown } | undefined)?.withdraw_mode));
+    } catch (e) {
+      if (e instanceof WithdrawalError) {
+        res.status(e.status).json({ error: e.code, message: e.message });
+        return;
+      }
       next(e);
     }
   });

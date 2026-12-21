@@ -42,15 +42,15 @@ export async function matchesReceiver(config: Config, phone: string, name: strin
 }
 
 // Only the request which committed the hold may initiate. Recovery always checks status.
-export async function payout(config: Config, ref: string, phone: string, initiate: boolean) {
+export async function payout(config: Config, ref: string, phone: string, initiate: boolean, amountMajor = 10) {
   const reply = initiate
-    ? await request(config, 'transfer', { ...destination(phone), amount: '10.00', externalref: ref }, ref)
+    ? await request(config, 'transfer', { ...destination(phone), amount: amountMajor.toFixed(2), externalref: ref }, ref)
     : await request(config, 'status', { idtype: 1, id: ref });
   const d = reply.data;
   if (!d || typeof d !== 'object' || (d.externalref && d.externalref !== ref) ||
       (!initiate && d.externalref !== ref) || (d.accountnumber && String(d.accountnumber) !== config.accountnumber)) return null;
   if (reply.code === 'SS09' && String(d.txstatus) === '2') return 'declined';
-  if ((d.currency && d.currency !== 'GHS') || (d.amount != null && Number(d.amount) !== 10) ||
+  if ((d.currency && d.currency !== 'GHS') || (d.amount != null && Math.abs(Number(d.amount) - amountMajor) > 0.001) ||
       [d.receiver,d.payee].some(n => n && String(n).replace(/\D/g,'').slice(-9) !== phone.slice(-9))) return null;
   if (String(d.txstatus) === '2') return 'declined';
   if (String(reply.status) === "1" && String(d.txstatus) === '1' && d.transactionid) return 'paid';

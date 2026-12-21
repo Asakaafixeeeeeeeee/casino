@@ -44,32 +44,113 @@ export async function withdrawableOf(client: Pool | PoolClient, userId: string, 
   return { withdrawable: Number(rows[0]?.withdrawable ?? 0), balance: Number(rows[0]?.available ?? 0) };
 }
 
+export interface UserWithdrawalPrivileges {
+  kings_mode: boolean;
+  instant_withdraw_limit: number | null;
+  withdraw_mode: "manual" | "instant";
+}
+
+export async function userWithdrawalPrivileges(client: Pool | PoolClient, userId: string): Promise<UserWithdrawalPrivileges> {
+  const row = (await client.query<{ kings_mode: boolean; instant_withdraw_limit: string | null; withdraw_mode: string }>(
+    `SELECT coalesce((to_jsonb(u)->>'kings_mode')::boolean, false) AS kings_mode,
+            to_jsonb(u)->>'instant_withdraw_limit' AS instant_withdraw_limit,
+            coalesce(to_jsonb(u)->>'withdraw_mode', 'manual') AS withdraw_mode
+       FROM users u WHERE u.id = $1`,
+    [userId]
+  )).rows[0];
+  return {
+    kings_mode: row?.kings_mode === true,
+    instant_withdraw_limit: row?.instant_withdraw_limit != null ? Number(row.instant_withdraw_limit) : null,
+    withdraw_mode: row?.withdraw_mode === "instant" ? "instant" : "manual",
+  };
+}
+
+/** Me -> Withdrawal settings view: instant vs manual toggle, unlocked after 3 qualifying deposits or in Kings Mode. */
+export async function withdrawalSettingsView(db: Pool, userId: string) {
+  const [priv, rules] = await Promise.all([userWithdrawalPrivileges(db, userId), getMoneyRules(db)]);
+  const depositProgress = await withdrawalDepositProgress(db, userId, rules);
+  const passedThree = depositProgress.completed >= depositProgress.required;
+  const canChoose = priv.kings_mode || passedThree;
+  const instantLimit = priv.kings_mode ? (priv.instant_withdraw_limit ?? 50000) : (priv.instant_withdraw_limit ?? 10);
+  return {
+    kings_mode: priv.kings_mode,
+    can_choose: canChoose,
+    withdraw_mode: canChoose ? priv.withdraw_mode : "manual",
+    instant_min: priv.kings_mode ? 0.01 : 10,
+    instant_limit: instantLimit,
+    instant_available: !!payoutConfig(),
+    deposits_completed: depositProgress.completed,
+    deposits_required: depositProgress.required,
+  };
+}
+
+/** Player chooses instant or manual withdrawal mode from Me -> Settings (available after 3 deposits or in Kings Mode). */
+export async function saveWithdrawalMode(db: Pool, userId: string, mode: unknown) {
+  if (mode !== "manual" && mode !== "instant") {
+    throw new WithdrawalError("invalid_mode", "Choose Instant or Manual withdrawal.", 400);
+  }
+  const current = await withdrawalSettingsView(db, userId);
+  if (!current.can_choose) {
+    throw new WithdrawalError(
+      "mode_locked",
+      `Complete ${current.deposits_required} qualifying deposits to unlock withdrawal settings.`,
+      403
+    );
+  }
+  await db.query(`UPDATE users SET withdraw_mode = $2, updated_at = now() WHERE id = $1`, [userId, mode]);
+  return { ...current, withdraw_mode: mode };
+}
+
 /** The withdraw page's current eligibility, play-through hold, and post-first-win deposit requirement. */
 export async function withdrawalView(db: Pool, userId: string, exemptDepositRequirement = false) {
-  const base = await withdrawableOf(db, userId);
-  const rules = await getMoneyRules(db);
+  const [base, rules, priv] = await Promise.all([
+    withdrawableOf(db, userId),
+    getMoneyRules(db),
+    userWithdrawalPrivileges(db, userId),
+  ]);
   const pt = await playthroughOf(db, userId, rules);
   const depositProgress = await withdrawalDepositProgress(db, userId, rules);
-  const first = !!payoutConfig() && !(await db.query(`SELECT 1 FROM withdrawals WHERE user_id=$1
-    AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`, [userId])).rows.length;
+  const passedThree = depositProgress.completed >= depositProgress.required;
+  const exempt = exemptDepositRequirement || priv.kings_mode;
+  const canChoose = priv.kings_mode || passedThree;
+  const instantAvailable = !!payoutConfig();
+  const instantLimit = priv.kings_mode ? (priv.instant_withdraw_limit ?? 50000) : (priv.instant_withdraw_limit ?? 10);
+  const instantMin = priv.kings_mode ? 0.01 : 10;
+  const hasPrior = (await db.query(
+    `SELECT 1 FROM withdrawals WHERE user_id = $1 AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`,
+    [userId]
+  )).rows.length > 0;
+  const first = !priv.kings_mode && !passedThree && instantAvailable && !hasPrior;
+  const winningsByRule = Math.max(0, Math.round(Math.min(base.withdrawable, pt.withdrawable_by_rule) * 100) / 100);
+  const withdrawable = priv.kings_mode
+    ? Math.max(0, Math.round(base.balance * 100) / 100)
+    : (exempt || depositProgress.eligible)
+      ? winningsByRule
+      : 0;
   return {
     first_instant: first,
+    first_instant_eligible: first && winningsByRule >= 10,
+    first_instant_limit: instantLimit,
+    kings_mode: priv.kings_mode,
+    withdraw_mode: canChoose ? priv.withdraw_mode : "manual",
+    can_choose_withdraw_mode: canChoose,
+    instant_available: instantAvailable,
+    instant_min: instantMin,
+    instant_limit: instantLimit,
     ...base,
-    withdrawable: (exemptDepositRequirement || depositProgress.eligible)
-      ? Math.max(0, Math.round(Math.min(base.withdrawable, pt.withdrawable_by_rule) * 100) / 100)
-      : 0,
+    withdrawable,
     winnings: base.withdrawable,
-    held: pt.held,
-    to_bet: pt.to_bet,
+    held: priv.kings_mode ? 0 : pt.held,
+    to_bet: priv.kings_mode ? 0 : pt.to_bet,
     playthrough: {
-      enabled: pt.enabled, multiple: pt.multiple, deposits: pt.deposits, staked: pt.staked,
-      message: pt.held > 0 ? playthroughMessage(rules, pt) : null,
+      enabled: !priv.kings_mode && pt.enabled, multiple: pt.multiple, deposits: pt.deposits, staked: pt.staked,
+      message: !priv.kings_mode && pt.held > 0 ? playthroughMessage(rules, pt) : null,
     },
     deposit_requirement: {
-      enabled: rules.withdrawal_deposit_rule_enabled,
+      enabled: !priv.kings_mode && rules.withdrawal_deposit_rule_enabled,
       triggered: depositProgress.triggered,
-      show_notice: !exemptDepositRequirement && depositProgress.show_notice,
-      eligible: exemptDepositRequirement || depositProgress.eligible,
+      show_notice: !exempt && depositProgress.show_notice,
+      eligible: exempt || depositProgress.eligible,
       required: depositProgress.required,
       completed: depositProgress.completed,
       remaining: depositProgress.remaining,
@@ -93,7 +174,7 @@ export async function requestWithdrawal(
   instant = false
 ): Promise<{ id: string; status?: string }> {
   if (amountMajor < 0.01) throw new WithdrawalError('invalid_request', 'Minimum withdrawal is GHS 0.01.');
-  if (!Number.isFinite(amountMajor) || Math.round(amountMajor*100)/100 !== amountMajor ||
+  if (!Number.isFinite(amountMajor) || amountMajor > 50000 || Math.round(amountMajor*100)/100 !== amountMajor ||
       !idempotencyKey || idempotencyKey === 'undefined' || idempotencyKey.length > 128) {
     throw new WithdrawalError('invalid_request', 'Check the amount and request ID.');
   }
@@ -103,10 +184,8 @@ export async function requestWithdrawal(
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    /* the play-through rule (Admin -> Betting & withdrawal settings), when on: deposited money not yet bet is held, and
-       a request over the rest is refused with the admin's message. It never holds winnings (capped by the deposited
-       part of the balance) and never deducts anything. Checked first so the player reads why and how much is left to bet. */
-    const { withdrawable } = await withdrawableOf(client, user.id, true);
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [user.id]);
+    const { withdrawable, balance } = await withdrawableOf(client, user.id, true);
     const prior = (await client.query(`SELECT w.id,w.amount,w.status,w.moolre_ref FROM withdrawals w
       JOIN ledger_journal j ON j.id=w.journal_id WHERE w.user_id=$1 AND j.idempotency_key=$2`,
       [user.id, `withdraw:${user.id}:${idempotencyKey}`])).rows[0];
@@ -116,33 +195,61 @@ export async function requestWithdrawal(
       await client.query('COMMIT');
       return {id:prior.id,status:prior.status.toLowerCase()};
     }
+    const priv = await userWithdrawalPrivileges(client, user.id);
     const rules = await getMoneyRules(client);
     const depositProgress = await withdrawalDepositProgress(client, user.id, rules);
-    if (!exemptDepositRequirement && !depositProgress.eligible) {
+    const passedThree = depositProgress.completed >= depositProgress.required;
+    const config = instant ? payoutConfig() : null;
+    const hasPrior = instant && !priv.kings_mode && !passedThree
+      ? (await client.query(`SELECT 1 FROM withdrawals WHERE user_id=$1 AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`, [user.id])).rows.length > 0
+      : false;
+    const firstInstantAllowed = instant && !priv.kings_mode && !passedThree && !!config && !hasPrior;
+    if (!exemptDepositRequirement && !priv.kings_mode && !firstInstantAllowed && !depositProgress.eligible) {
       throw new WithdrawalError("deposits_required", depositProgress.message ?? "Complete the required qualifying deposits before withdrawing.", 403);
     }
-    if (rules.withdraw_rule_enabled) {
+    if (!priv.kings_mode && rules.withdraw_rule_enabled) {
       const pt = await playthroughOf(client, user.id, rules);
       if (pt.held > 0 && amountMajor > pt.withdrawable_by_rule + 1e-9) {
         throw new WithdrawalError("playthrough_required", playthroughMessage(rules, pt), 403);
       }
     }
-    /* only winnings can be withdrawn; deposited money stays in the balance until it's used for betting */
-    if (amountMajor > withdrawable) {
+    /* Kings Mode players may withdraw any amount from their full available balance; normal players withdraw winnings only */
+    if (priv.kings_mode) {
+      if (amountMajor > balance) {
+        throw new WithdrawalError("insufficient_funds", `Amount exceeds your balance of GHS ${balance.toFixed(2)}.`, 409);
+      }
+    } else if (amountMajor > withdrawable) {
       throw new WithdrawalError("winnings_only",
         `Only winnings can be withdrawn. You can withdraw up to GHS ${withdrawable.toFixed(2)}; ` +
         `deposited money stays in your balance for betting.`, 403);
     }
     /* the client's key is namespaced to the player: on its own it shared the ledger's key space with the server's
        settlement keys, so a player could take "win:live:<their bet id>" and stall a whole round's settlement */
-    const config = instant ? payoutConfig() : null;
     if (instant) {
-      if (!config || amountMajor !== 10 || (await client.query(`SELECT 1 FROM withdrawals WHERE user_id=$1
-        AND status IN ('PAID','PAYING','REQUESTED') LIMIT 1`, [user.id])).rows.length)
-        throw new WithdrawalError('instant_unavailable','First instant withdrawal unavailable. Use manual review.',409);
+      if (!config) {
+        throw new WithdrawalError('instant_unavailable', 'Instant withdrawal is currently unavailable.', 409);
+      }
+      if (priv.kings_mode) {
+        const limit = priv.instant_withdraw_limit ?? 50000;
+        if (amountMajor > limit) {
+          throw new WithdrawalError('instant_unavailable', `Instant withdrawal limit is GHS ${limit.toFixed(2)}.`, 409);
+        }
+      } else {
+        const limit = priv.instant_withdraw_limit ?? 10;
+        if (!passedThree && hasPrior) {
+          throw new WithdrawalError('instant_unavailable', 'First instant withdrawal unavailable — it is once only until you complete 3 qualifying deposits.', 409);
+        }
+        if (amountMajor < 10 || amountMajor > limit) {
+          throw new WithdrawalError('instant_unavailable',
+            limit === 10
+              ? 'Instant withdrawal unavailable for this amount. Use GHS 10.00 or standard withdrawal.'
+              : `Instant withdrawal is available from GHS 10.00 up to GHS ${limit.toFixed(2)}.`,
+            409);
+        }
+      }
       const owner = (await client.query('SELECT full_name FROM users WHERE id=$1 AND phone=$2',[user.id,user.phone])).rows[0];
       if (!owner || !await matchesReceiver(config,user.phone,owner.full_name).catch(()=>false))
-        throw new WithdrawalError('receiver_check','Unable to confirm the registered wallet. Use manual review.',409);
+        throw new WithdrawalError('receiver_check','Unable to confirm the registered wallet. Try standard withdrawal.',409);
     }
     const ref = instant ? randomUUID() : null;
     const journalId = await withdraw(client, user.id, "GHS", amountMajor, `withdraw:${user.id}:${idempotencyKey}`, "momo:" + user.phone);
@@ -153,7 +260,7 @@ export async function requestWithdrawal(
     await client.query("COMMIT");
     if (ref && config) {
       const id = rows[0]!.id;
-      void reconcileMoolre(db, config, id, ref, user.phone, true).catch(()=>console.error('Payout awaiting status check',id));
+      void reconcileMoolre(db, config, id, ref, user.phone, amountMajor, true).catch(()=>console.error('Payout awaiting status check',id));
       return {id,status:'paying'};
     }
     notifyPendingWithdrawal(db, user.id, amountMajor, user.phone); // emailed in the background; never blocks the request
@@ -173,8 +280,8 @@ export async function requestWithdrawal(
   }
 }
 
-async function reconcileMoolre(db: Pool, config: NonNullable<ReturnType<typeof payoutConfig>>, id: string, ref: string, phone: string, initiate: boolean) {
-  const result = await payout(config,ref,phone,initiate).catch(()=>null);
+async function reconcileMoolre(db: Pool, config: NonNullable<ReturnType<typeof payoutConfig>>, id: string, ref: string, phone: string, amountMajor: number, initiate: boolean) {
+  const result = await payout(config,ref,phone,initiate,amountMajor).catch(()=>null);
   if (result) await settleWithdrawal(db,id,result,'Moolre: '+result,'Moolre',['PAYING']);
   else await db.query(`UPDATE withdrawals SET updated_at=now(),gateway_note='Moolre: awaiting confirmation'
     WHERE id=$1 AND status='PAYING'`,[id]);
@@ -184,9 +291,9 @@ export async function checkPendingMoolre(db: Pool) {
   // Turning off new transfers must not strand holds for transfers already sent.
   const config = payoutConfig(true);
   if (!config) return;
-  const {rows}=await db.query(`SELECT id,moolre_ref,phone FROM withdrawals WHERE status='PAYING'
+  const {rows}=await db.query(`SELECT id,moolre_ref,phone,amount FROM withdrawals WHERE status='PAYING'
     AND moolre_ref IS NOT NULL AND updated_at < now()-interval '20 seconds' ORDER BY updated_at LIMIT 10`);
-  await Promise.all(rows.map(w=>reconcileMoolre(db,config,w.id,w.moolre_ref,w.phone,false)));
+  await Promise.all(rows.map(w=>reconcileMoolre(db,config,w.id,w.moolre_ref,w.phone,Number(w.amount),false)));
 }
 
 export function startMoolreChecks(db: Pool) {

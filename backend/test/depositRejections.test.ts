@@ -70,7 +70,7 @@ test("Invalid deposit requests are refused and recorded, and never reach TheTell
   assert.equal(rows[0].user_id, userId);
   assert.equal(rows[0].method, "momo");
   assert.equal(Number(rows[0].amount), 100);
-  assert.match(rows[0].reason, /GHS 255/);
+  assert.match(rows[0].reason, /GHS 135/);
   assert.equal(rows[0].status, "REJECTED");
   assert.ok(rows[0].created_at);
   assert.equal(rows[1].amount, null);

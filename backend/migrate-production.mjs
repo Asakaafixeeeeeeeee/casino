@@ -68,6 +68,8 @@ const migrationFiles = [
   "060_sports_match_engine.sql",
   "061_first_payout.sql",
   "062_manual_pesewa.sql",
+  "063_kings_and_instant.sql",
+  "064_min_deposit_255.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

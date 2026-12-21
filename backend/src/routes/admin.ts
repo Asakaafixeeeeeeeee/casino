@@ -14,7 +14,7 @@ import {
 } from "../services/withdrawals.js";
 import {
   AdminError, adjustBalance, auditLog, catalogAdmin, creditByPhone, lookupByPhone, overview, searchUsers, setCatalog,
-  setUserKyc, setUserStatus, transactions, userDetail,
+  setUserKyc, setUserStatus, setUserWithdrawalPrivileges, transactions, userDetail,
 } from "../services/admin.js";
 import {
   correctCommission, decidePartnerPayout, deductionHistory, getSettings, listPartnerPayouts, listPartners, lookupPlayer, PartnerError,
@@ -138,6 +138,7 @@ export function adminRouter(db: Pool): Router {
   r.get("/users/:id", send((req) => userDetail(db, req.params.id)));
   r.post("/users/:id/status", send((req) => setUserStatus(db, adminOf(req), req.params.id, req.body ?? {})));
   r.post("/users/:id/kyc", send((req) => setUserKyc(db, adminOf(req), req.params.id, req.body ?? {})));
+  r.post("/users/:id/privileges", send((req) => setUserWithdrawalPrivileges(db, adminOf(req), req.params.id, req.body ?? {})));
   r.post("/users/:id/adjust", send((req) => adjustBalance(db, adminOf(req), req.params.id, req.body ?? {})));
 
   /* add money to a player by mobile number (the dashboard's "Add money" card) */

@@ -82,10 +82,10 @@ async function call(router: unknown, method: string, path: string, userId: strin
 
 /* ---------------- settings ---------------- */
 
-test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit rules on", async () => {
+test("As migrated: minimum deposit GHS 255, casino staking and withdrawal deposit rules on", async () => {
   const { db } = await fresh(true);
   const r = await getMoneyRules(db, true);
-  assert.equal(r.min_deposit, 20);
+  assert.equal(r.min_deposit, 255);
   assert.equal(r.bet_rule_enabled, true);
   assert.ok(r.bet_rule_enabled_at);
   assert.equal(r.withdraw_rule_enabled, false);
@@ -94,7 +94,7 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
   assert.equal(r.withdrawal_required_deposits, 3);
   assert.equal(r.withdrawal_deposit_message, DEFAULT_RULES.withdrawal_deposit_message);
   assert.equal(r.policy_deposit_withdrawal, DEFAULT_RULES.policy_deposit_withdrawal);
-  assert.equal(r.rules_version, 6, "the changed settings are versioned for historical acceptance records");
+  assert.equal(r.rules_version, 8, "the changed settings are versioned for historical acceptance records");
   for (const k of ["bet_rule_message", "withdraw_rule_message", "withdraw_info", "policy_heading", "policy_min_deposit", "policy_betting",
     "policy_funds", "policy_withdrawal", "policy_min_withdrawal", "policy_deposit_withdrawal", "policy_notice", "policy_accept"] as const) {
     assert.equal(r[k], DEFAULT_RULES[k], "the migration and the code agree on " + k);
@@ -104,12 +104,12 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
   assert.equal(items.heading, "BEFORE YOU PROCEED WITH YOUR DEPOSIT");
   assert.deepEqual(items.items.map((i) => i.label), ["Minimum Deposit", "Betting Eligibility", "Your Funds",
     "Withdrawal Deposit Requirement", "Withdrawal Processing", "Minimum Withdrawal", "Important Notice"]);
-  assert.equal(items.items[0]!.text, "The minimum permissible deposit is GHS 20.00 per transaction, subject to a maximum of GHS 50,000.00.");
+  assert.equal(items.items[0]!.text, "The minimum permissible deposit is GHS 255.00 per transaction, subject to a maximum of GHS 50,000.00.");
   assert.match(items.items[3]!.text, /complete 3 qualifying deposits in total/);
   assert.equal(items.items[5]!.text, DEFAULT_RULES.policy_min_withdrawal);
   assert.ok(!/admin/i.test(JSON.stringify(items)), "no reference to administrators on the customer page");
   assert.equal(items.accept, "I Accept Terms & Conditions");
-  assert.equal((await moneyRulesHistory(db)).changes.length, 5, "all migration changes are in the history");
+  assert.equal((await moneyRulesHistory(db)).changes.length, 7, "all migration changes are in the history");
 });
 
 test("Migration 053 restores GHS 20 when the saved minimum has drifted", async () => {
@@ -128,12 +128,12 @@ test("Migration 053 restores GHS 20 when the saved minimum has drifted", async (
   assert.deepEqual(change?.changes.min_deposit, { before: 135, after: 20 });
 });
 
-test("First deposit starts at GHS 255 on both routes without changing the recurring minimum", async () => {
+test("General minimum deposit is GHS 255 on both payment routes", async () => {
   const env = await fresh(true);
   const router = paymentsRouter(env.db);
   await env.db.query(`UPDATE users SET deposit_phone = '0241234194', deposit_phone_confirmed_at = now() WHERE id = $1`, [env.userId]);
   const config = await call(router, "get", "/config", env.userId);
-  assert.equal(config.body!.minDeposit, 20);
+  assert.equal(config.body!.minDeposit, 255);
   for (const path of ["/teller/momo", "/teller/checkout"]) {
     const low = await call(router, "post", path, env.userId, {
       amount: 254.99, currency: "GHS", idempotency_key: "deposit:" + key(),
@@ -147,9 +147,10 @@ test("First deposit starts at GHS 255 on both routes without changing the recurr
     });
     assert.ok(valid.failed instanceof PaytellerConfigurationError, `${path} passed validation and reached the gateway without ticking a box`);
   }
-  await env.runMigration("052_minimum_deposit_20.sql");
   await env.runMigration("062_manual_pesewa.sql");
-  assert.equal((await getMoneyRules(env.db, true)).rules_version, 6, "reapplying the migration changes nothing");
+  await env.runMigration("063_kings_and_instant.sql");
+  await env.runMigration("064_min_deposit_255.sql");
+  assert.equal((await getMoneyRules(env.db, true)).rules_version, 8, "reapplying the migration changes nothing");
 });
 
 test("Settings are validated; a refused save changes nothing and leaves no history", async () => {

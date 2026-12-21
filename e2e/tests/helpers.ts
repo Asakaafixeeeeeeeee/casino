@@ -44,6 +44,8 @@ export async function register(page: Page, opts: { phone?: string; currency?: "G
   await page.locator("#terms").check();
   await page.locator("#depositTerms").check();
   await page.locator("#regBtn").click();
+  await page.locator("#consentRead").check();
+  await page.locator("#consentAgree").check();
   await page.locator('#moneyConsent button[value="accept"]').click();
   await page.waitForURL(/index\.html$/);
   const token = await sessionToken(page);

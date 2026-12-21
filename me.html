@@ -38,7 +38,7 @@
       </div>
       <span class="me-tier"><i data-icon="crown"></i>Loyalty Tier: <b id="meTier">1</b></span>
     </div>
-    <div class="me-tier-next">Next update: <span id="meTierNext">—</span></div>
+    <div class="me-tier-next"><span id="meKings" hidden><b>★ Kings Mode</b> · </span>Next update: <span id="meTierNext">—</span></div>
 
     <div class="me-balance">
       <span class="me-bal-label">Primary account · <span id="meCurrencyName">Ghanaian Cedi</span></span>
@@ -101,6 +101,10 @@
       <i data-icon="flame"></i><span class="me-row-label">Daily streak</span>
       <span class="me-row-end" id="mStreak"></span><i data-icon="chevronRight" class="me-chev"></i>
     </button>
+    <button class="me-row" type="button" data-sheet="withdrawSettings" id="meWithdrawSettings" hidden>
+      <i data-icon="withdraw"></i><span class="me-row-label">Withdrawal settings</span>
+      <span class="me-row-end" id="mWithdrawMode"></span><i data-icon="chevronRight" class="me-chev"></i>
+    </button>
     <button class="me-row" type="button" data-sheet="limits" data-auth>
       <i data-icon="shield"></i><span class="me-row-label">Responsible gaming</span>
       <span class="me-row-end" id="mLimits"></span><i data-icon="chevronRight" class="me-chev"></i>
@@ -148,7 +152,7 @@
 </main>
 
 <script src="assets/js/data.js?v=58"></script>
-<script src="assets/js/site.js?v=60"></script>
-<script src="assets/js/me.js?v=38"></script>
+<script src="assets/js/site.js?v=62"></script>
+<script src="assets/js/me.js?v=39"></script>
 </body>
 </html>
