@@ -2,10 +2,11 @@
 function ticketList({esc,ghs,live,clock,samples,practice,go}){
   const root=document.getElementById("ticketList");
   let preview=false,filter="All",result="",date="",selected=null,previous="",state;
+  let compact=false,category="";
   const expanded=new Set();
   let current=null,lastTicket=null;
   const phase=t=>t.status!=="OPEN"?t.status:t.legs.some(live)?"LIVE":t.legs.some(l=>l.status==="SCHEDULED")?"PENDING":"RUNNING";
-  const title={PENDING:"Pending",LIVE:"Live",RUNNING:"Running",WIN:"Won",LOST:"Lost",VOID:"Void"};
+  const title={CASHED_OUT:"Cashed out",PENDING:"Pending",LIVE:"Live",RUNNING:"Running",WIN:"Won",LOST:"Lost",VOID:"Void"};
   const codes=["WB24GH","WB38FC","WB72PL"].map((code,i)=>{
     const legs=samples.slice(4*i,4*i+4).map((f,j)=>{
       const pick=[0,2,0,1][j];
@@ -124,32 +125,44 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     if(!rows.length)return `<div class="noTickets"><span aria-hidden="true"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 5h6"/></svg></span><strong>No open bets</strong>
       ${state.signed?"Your active tickets will appear here.":'<a href="register.html#login">Log in to see your tickets</a>'}</div>${state.demo?recommendations():""}`;
     const shown=shownTickets=rows.filter(s=>filter==="All"||(filter==="Cashout Available"&&(preview||s.cashout>0))||(filter==="Live Games"&&s.legs.some(live)));
-    return `<div class="ticketFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}</div>
-      ${shown.map((s,index)=>`<article class="activeTicket">
-        <header>${s.practice?"<b>SIM</b>":""}<strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${title[phase(s)]||"Pending"}</span></header>
-        <button class="expandMatch" data-expand="${esc(s.id)}" aria-expanded="${expanded.has(String(s.id))}">
-          ${s.legs.map(l=>`<span class="ticketLeg">${expanded.has(String(s.id))?`<strong>${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</strong> &middot; ${esc(l.key)}<br>`:""}${esc(l.match)}<small>${progress(l)}</small></span>`).join("")}
-          <span class="toggleLabel">${expanded.has(String(s.id))?"Hide":"Show"} match details</span>
-        </button>
-        ${!preview?`<button class="viewTicket" data-history="${index}">Ticket Details &rsaquo;</button>`:""}
-        <footer><div>Stake <b>${ghs(s.stake)}</b><br>Potential return <b>${ghs(s.potential)}</b></div>
-        ${preview?"<strong>Demo cashout<br>GHS 1.00</strong>":s.cashout>0&&!s.practice?`<button class="cashout" data-cashout="${esc(s.id)}" data-amount="${s.cashout}">Cashout<br>${ghs(s.cashout)}</button>`:"<small>Cashout unavailable</small>"}</footer></article>`).join("")||'<p class="empty">No matching open bets.</p>'}`;
+    return `<div class="ticketFilters openFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}
+      <button data-layout aria-label="Compact view" aria-pressed="${compact}">${icon("M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z")}</button></div>
+      ${shown.map((s,index)=>{
+        const full=compact===expanded.has(String(s.id));
+        return `<article class="activeTicket">
+        <header><strong>${s.practice?"SIM ? ":""}${s.legs.length===1?"Singles":"Multiple"}</strong>
+          ${preview?"":`<button data-share-ticket="${index}" aria-label="Share selections">${icon("M6 10l10-6M6 14l10 6M6 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 20a2 2 0 1 1-4 0 2 2 0 1 1 4 0")}</button><button data-history="${index}">Ticket Details</button>`}
+        </header>
+        ${s.legs.map(l=>`<button class="pickRow" data-history="${index}" ${preview?"disabled":""}>
+          ${icon("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"+(live(l)?"M10 8l6 4-6 4Z":"M12 6v6l4 3"))}
+          <span>${full?`<span class="pickOdds"><strong>${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</strong> ${esc(l.key)}</span>`:""}
+          <u>${esc(l.match)}</u><small>${progress(l)}</small></span></button>`).join("")}
+        <button class="foldPicks" data-expand="${esc(s.id)}" aria-expanded="${full}">${full?"Hide":"Show"} Match Details ${icon(full?"M6 15l6-6 6 6":"M6 9l6 6 6-6")}</button>
+        <footer><div>Stake <b>${money(s.stake)}</b></div><div>Pot. Win <b>${money(s.potential)}</b></div>
+        ${preview?"<strong>Demo cashout GHS 1.00</strong>":s.cashout>0&&!s.practice?`<button class="cashout" data-cashout="${esc(s.id)}" data-amount="${s.cashout}">Cashout ${ghs(s.cashout)}</button>`:"<small>Cashout unavailable</small>"}</footer></article>`;
+      }).join("")||'<p class="empty">No matching open bets.</p>'}`;
   }
+  const money=n=>Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const icon=d=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${d}"/></svg>`;
   function historyList(rows){
     let last="";
-    const shown=shownTickets=rows.filter(s=>!hiddenTickets.has(s.id)&&(!result||phase(s)===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
-    return `<div class="ticketFilters">
-      <select aria-label="Bet result" id="betResult">${["","PENDING","LIVE","RUNNING","WIN","LOST","VOID"].map(k=>`<option value="${k}" ${result===k?"selected":""}>${title[k]||"All bets"}</option>`).join("")}</select>
-      <input aria-label="Date placed" type="date" value="${date}" id="betDate">
-      <button aria-label="Reset filters" data-reset>↺</button></div>
+    const shown=shownTickets=rows.filter(s=>!hiddenTickets.has(s.id)&&
+      (!category||(category==="SETTLED"?s.status!=="OPEN":category==="OPEN"?s.status==="OPEN":phase(s)===category))&&
+      (!result||s.status===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
+    return `<div class="ticketFilters historyFilters">
+      <select aria-label="Bet status" id="betStatus">${Object.entries({"":"All",OPEN:"Running",PENDING:"Pending",LIVE:"Live",SETTLED:"Settled"}).map(([k,v])=>`<option value="${k}" ${category===k?"selected":""}>Bet Status: ${v}</option>`).join("")}</select>
+      <select aria-label="Bet result" id="betResult">${["","WIN","LOST","VOID","CASHED_OUT"].map(k=>`<option value="${k}" ${result===k?"selected":""}>${title[k]||"Bet Result"}</option>`).join("")}</select>
+      <button data-calendar aria-label="Choose date">${icon("M3 5h18v16H3zM3 10h18M7 2v6M17 2v6")}</button>
+      <button aria-label="Reset filters" data-reset>${icon("M3 6h18M9 3h6M5 6l1 15h12l1-15M9 11l6 6M15 11l-6 6")}</button>
+      <input aria-label="Date placed" type="date" value="${date}" id="betDate" ${date?"":"hidden"}></div>
       ${shown.map((s,index)=>{
         const day=new Date(s.created_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",timeZone:"Africa/Accra"});
         const stamp=last===day?"":day;last=day;
-        return `<div class="historyRow"><time>${stamp}</time><article data-history="${index}" tabindex="0" role="button">
-          <header class="result-${esc(phase(s))}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${title[phase(s)]||esc(s.status)} ›</strong></header>
-          <div class="amount">Total stake (GHS)<b>${Number(s.stake).toFixed(2)}</b></div>
-          <div class="amount">${s.status==="OPEN"?"Potential win":"Total return"}<b class="${s.status==="LOST"?"zero":"paid"}">${Number(s.status==="OPEN"?s.potential:s.payout).toFixed(2)}</b></div>
-          <div class="legNames">${s.legs.slice(0,3).map(l=>esc(l.match)+(s.status==="OPEN"?"<small>"+progress(l)+"</small>":"")).join("<br>")}${s.legs.length>3?`<br>+${s.legs.length-3} more`:""}</div></article></div>`;
+        return `<div class="historyRow"><time>${stamp.replace(" ","<br>")}</time><article data-history="${index}" tabindex="0" role="button">
+          <header class="result-${esc(s.status)}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${s.status==="OPEN"?"Running":title[s.status]||esc(s.status)} &rsaquo;</strong></header>
+          <div class="amount">Total Stake (GHS)<b>${money(s.stake)}</b></div>
+          <div class="amount">Total Return<b class="${s.status==="LOST"?"zero":"paid"}">${s.status==="OPEN"?"--":money(s.payout)}</b></div>
+          <div class="legNames"><span>${s.legs.slice(0,3).map(l=>esc(l.match)).join("<br>")}${s.legs.length>3?`<br>+${s.legs.length-3} more`:""}</span><b>${s.status==="OPEN"?title[phase(s)]:"Details"}</b></div></article></div>`;
       }).join("")||'<p class="empty">'+(state.signed||preview?"No matching bets.":'<a href="register.html#login">Log in to see your bet history</a>')+'</p>'}`;
   }
   function paint(){
@@ -157,9 +170,9 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     if(!demo)preview=false;
     const open=view==="open";
     const active=preview?[{stake:1,potential:2.93,legs:[{...practice[1],match:practice[1].home_team+" vs "+practice[1].away_team,key:"1X2",name:"Home",odds:2.93}]}]:[...simRows,...tickets.open];
-    const html=`<div class="ticketTop"><button data-return>‹ Sports</button>
-      ${demo?`<button data-preview>${preview?"Exit preview":"Preview demo tickets"}</button>`:""}</div>
-      <div class="ticketTabs"><button data-tab="open" class="${open?"active":""}">Open Bets${active.length?" ("+active.length+")":""}</button><button data-tab="history" class="${!open?"active":""}">Bet History</button></div>
+    const html=`<div class="ticketTabs"><button data-return aria-label="Back to Sports">${icon("M20 12H4M11 5l-7 7 7 7")}</button><button data-tab="open" class="${open?"active":""}">Open Bets${active.length?" ("+active.length+")":""}</button><button data-tab="history" class="${!open?"active":""}">Bet History</button><button data-help aria-label="How to cash out" aria-expanded="false">${icon("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2M12 16v2")}</button></div>
+      <p class="cashHelp" hidden>When an offer is available, tap Cashout and review the amount before confirming. The offer can change or expire.</p>
+      ${demo?`<button data-preview>${preview?"Exit preview":"Preview demo tickets"}</button>`:""}
       ${preview?'<div class="previewLabel">DEMO · Sample tickets only · No real stake or payout</div>':""}
       ${open&&!preview&&simRows.length?'<div class="previewLabel">SIM tickets use test credits only.</div>':""}
       ${error&&!preview&&!simRows.length?'<p class="empty">Could not load your tickets. Retrying…</p>':open?openList(active):historyList(preview?examples:[...active,...tickets.history].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)))}`;
@@ -169,10 +182,13 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       else if(ticket!==lastTicket&&lastTicket?.status==="OPEN")showTicket(ticket,true);
     }
     if(html===previous)return;
+    const helpOpen=root.querySelector(".cashHelp")?.hidden===false;
     previous=html;root.innerHTML=html;
+    if(helpOpen){root.querySelector(".cashHelp").hidden=false;root.querySelector("[data-help]").setAttribute("aria-expanded","true");}
   }
   root.onchange=e=>{
-    if(e.target.id==="betResult")result=e.target.value;
+    if(e.target.id==="betStatus"){category=e.target.value;if(category!=="SETTLED")result="";}
+    if(e.target.id==="betResult"){result=e.target.value;if(result&&category!=="SETTLED")category="";}
     if(e.target.id==="betDate")date=e.target.value;
     paint();
   };
@@ -182,14 +198,27 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     if(card)return showTicket(shownTickets[Number(card.dataset.history)]);
     const b=e.target.closest("button");if(!b)return;
     const d=b.dataset;
+    if("help" in d){
+      const help=root.querySelector(".cashHelp");
+      help.hidden=!help.hidden;b.setAttribute("aria-expanded",String(!help.hidden));return;
+    }
+    if("calendar" in d){
+      const input=root.querySelector("#betDate");input.hidden=false;input.focus();input.showPicker?.();return;
+    }
+    if("layout" in d){compact=!compact;expanded.clear();}
+    if(d.shareTicket!==undefined){
+      const text=shownTickets[Number(d.shareTicket)].legs.map(l=>l.match+" ? "+l.key+" ? "+l.name+" @ "+Number(l.odds).toFixed(2)).join("\n");
+      try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent="Copied";}}catch(e){if(e.name!=="AbortError")b.textContent="Share unavailable";}
+      return;
+    }
     if(d.expand!==undefined){
       if(expanded.has(d.expand))expanded.delete(d.expand);else expanded.add(d.expand);
     }
     if("return" in d)return go("all");
     if(d.tab)return go(d.tab);
-    if("preview" in d){preview=!preview;filter="All";date=result="";}
+    if("preview" in d){preview=!preview;filter="All";category=date=result="";}
     if(d.filter)filter=d.filter;
-    if("reset" in d)date=result="";
+    if("reset" in d)category=date=result="";
     if(d.copy!==undefined){
       try{await navigator.clipboard.writeText(codes[d.copy].code);b.textContent="Copied";}catch{b.textContent=codes[d.copy].code;}
       return;
@@ -206,7 +235,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   };
   return next=>{
     state=next;
-    if(!next.visible){if(sheet.open)sheet.close();preview=false;filter="All";result=date=previous="";root.replaceChildren();return;}
+    if(!next.visible){if(sheet.open)sheet.close();preview=false;filter="All";category=result=date=previous="";root.replaceChildren();return;}
     paint();
   };
 }

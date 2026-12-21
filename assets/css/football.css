@@ -491,3 +491,46 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .activeTicket footer{flex-wrap:wrap}
 .activeTicket .cashout{flex:1 0 100%;min-height:44px}
 .grade-PENDING .legMark{color:var(--yellow);background:none}
+
+/* Ticket layout */
+.ticketMode .ticketTop{display:none}
+.ticketMode .ticketTabs{padding:0 12%;gap:4px}
+.ticketMode .ticketTabs button{font-size:14px;padding:14px 1px;font-weight:500;border-radius:4px 4px 0 0}
+#ticketList .ticketFilters{display:flex;gap:5px;padding:9px 12px;align-items:center}
+#ticketList .ticketFilters :is(button,select){padding:7px 6px;font-size:clamp(11px,3.05vw,13px);border-radius:2px;min-height:32px}
+#ticketList svg{vertical-align:middle;pointer-events:none}
+#ticketList :is([data-calendar],[data-layout]){margin-left:auto}
+#ticketList :is([data-calendar],[data-layout],[data-reset]){background:none;color:var(--muted)}
+#ticketList [data-layout][aria-pressed=true]{color:var(--yellow)}
+#ticketList .activeTicket{margin:0 8px 12px;border-radius:3px;padding:0 10px 9px;box-shadow:0 2px 6px #0003}
+#ticketList .activeTicket header{padding:0;gap:0;background:none;border-bottom:1px solid var(--line);font-size:14px}
+.activeTicket header strong{margin-right:auto}
+#ticketList .activeTicket header button{font-size:13px;color:var(--yellow);padding:10px 6px;background:none}
+.activeTicket header button+button{border-left:1px solid var(--line)}
+#ticketList .pickRow{display:grid;grid-template-columns:14% 1fr;align-items:center;width:100%;text-align:left;background:none;padding:12px 0 6px;line-height:1.75;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.pickRow svg{color:var(--muted);margin-left:3px}
+.pickRow :is(.pickOdds,small){display:block;color:var(--muted);font-size:13px}
+.pickOdds strong{color:white;font-size:15px;margin-right:4px}
+#ticketList .foldPicks{display:block;margin:4px 0 6px auto;background:none;color:var(--muted);font-size:12px;padding:10px 0}
+.foldPicks svg{color:var(--yellow);width:15px}
+#ticketList .activeTicket footer{display:grid;grid-template-columns:100%;gap:0;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px;line-height:1.6}
+.activeTicket footer div{display:flex;justify-content:space-between}
+#ticketList .activeTicket .cashout{margin-top:8px;width:100%;font-size:16px;color:#17130a;border-radius:2px;background:var(--yellow)}
+#ticketList .historyRow{grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px 10px 0 6px}
+#ticketList .historyRow header{padding:2px 5px;font-size:14px;line-height:1.3}
+#ticketList header.result-OPEN{background:#30333d;color:var(--yellow)}
+#ticketList header.result-WIN{background:#ffcb45;color:#17130a}
+#ticketList .amount{padding:6px 6px 0;font-size:12px}
+#ticketList .amount b{font-weight:500}
+#ticketList .amount .paid{color:var(--yellow);font-weight:700}
+#ticketList .result-OPEN~.amount .paid{color:white}
+#ticketList .legNames{display:flex;align-items:center;justify-content:space-between;gap:9px;line-height:1.5;font-size:12px;padding:9px 5px 14px;overflow-wrap:anywhere}
+.legNames b{color:var(--yellow);font-weight:500}
+#betDate[hidden]{display:none}
+#ticketList .historyFilters select{min-width:0;max-width:42%}
+
+.ticketMode .ticketTabs{position:relative}
+#ticketList .ticketTabs :is([data-help],[data-return]){position:absolute;width:11%;height:100%;top:0;background:transparent;color:var(--yellow);padding:0}
+#ticketList [data-help]{right:0}
+#ticketList [data-return]{left:0}
+#ticketList .cashHelp{margin:0;padding:12px;line-height:1.5;font-size:13px;background:var(--surface-3)}
