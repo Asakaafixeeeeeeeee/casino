@@ -60,7 +60,7 @@ function fixtureSearch({esc,live,clock,odds,sim,details}){
       if(tab!=="All"&&(tab==="Live")!==live(f))continue;
       for(const m of f.markets||[])if(/player|goalscorer|goal scorer/i.test(m.key)&&clean(m.name).includes(q))players.push({m,f});
     }
-    results.innerHTML=`<div class="strip">${["All","Live","Upcoming"].map(t=>`<button class="${tab===t?"on":""}" data-scope="${t}">${t==="All"?"⚽ Football":t}</button>`).join("")}</div>
+    results.innerHTML=`<div class="strip" style="margin-inline:0;padding-inline:0">${["All","Live","Upcoming"].map(t=>`<button class="${tab===t?"on":""}" data-scope="${t}">${t==="All"?"⚽ Football":t}</button>`).join("")}</div>
       <h3>Matches (${matches.length})</h3>
       ${matches.length?'<div class="searchLegend"><span>1</span><span>X</span><span>2</span></div>':ready?"<p>No matching fixtures. Try a shorter name.</p>":"<p>Loading matches…</p>"}
       ${matches.slice(0,limit).map(x=>card(x.f)).join("")}
