@@ -1090,33 +1090,35 @@
       setTimeout(() => el.remove(), 9000);
     }
     /* browser notifications for when they're away: needs their permission, and the server's VAPID key */
-    const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const installedApp = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    const pushSupported = installedApp && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     const b64 = (s) => {
       const p = (s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
       return Uint8Array.from(atob(p), (c) => c.charCodeAt(0));
     };
-    async function enablePush() {
-      const k = await paymentApi("/api/support/push-key");
+    async function enablePush(k) {
+      if (!pushSupported || !session.get()) return false;
       if (!k.ok || !k.data || !k.data.key) { toast("Notifications aren't available right now.", "error"); return false; }
       if ((await Notification.requestPermission()) !== "granted") { toast("Notifications were not allowed on this device.", "error"); return false; }
       const reg = await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.data.key) }));
       const r = await paymentApi("/api/support/push-subscribe", { body: sub.toJSON() });
-      if (!r.ok) { toast("Couldn't turn notifications on. Try again.", "error"); return false; }
+      if (!r.ok || !r.data?.ok) { toast("Couldn't turn notifications on. Try again.", "error"); return false; }
       toast("Notifications are on for WIN B Support replies.", "success");
       return true;
     }
     async function offerPush() {
       const old = sheet.querySelector(".chat-notify");
       if (old) old.remove();
-      if (!pushSupported || !session.get() || Notification.permission !== "default") return;
+      if (!pushSupported || !session.get() || Notification.permission === "denied") return;
       const k = await paymentApi("/api/support/push-key");
       if (!k.ok || !k.data || !k.data.key) return; /* push isn't configured on the server */
+      if (Notification.permission==="granted" && await (await navigator.serviceWorker.ready).pushManager.getSubscription()) return;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "chat-notify";
       btn.textContent = "Turn on notifications for replies";
-      btn.addEventListener("click", async () => { if (await enablePush()) btn.remove(); });
+      btn.addEventListener("click", async () => { try { if (await enablePush(k)) btn.remove(); } catch { toast("Could not enable app notifications.", "error"); } });
       form.parentNode.insertBefore(btn, form);
     }
     if (pushSupported && session.get()) {

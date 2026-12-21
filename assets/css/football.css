@@ -124,26 +124,46 @@
 .sports #showSlip[hidden]{display:none}
 
 .sports .events{display:block;width:100%;text-align:right;color:var(--yellow);padding:14px 16px;background:#191c22}
-.schedule{background:#fafafa;color:#17191e;min-height:240px}
-.sportTitle{display:flex;align-items:center;font-size:19px;font-weight:800;padding:13px 10px;gap:12px}
-.sportTitle b{font-size:15px;color:#087e44;border-left:1px solid #ddd;padding-left:12px}
-.sportTitle small{font-size:11px;color:#754000;background:#ffedbf;padding:4px 7px;border-radius:4px;margin-left:auto}
-.schedule .strip{border-color:#e5e6e9}
-.sports .schedule .strip button{font-size:13px;padding:10px 13px}
+.schedule{background:var(--surface);color:var(--text)}
+.sportTitle{display:flex;align-items:center;font-size:17px;font-weight:800;padding:8px 10px;gap:12px}
+.sportTitle b{font-size:15px;color:var(--yellow);border-left:1px solid var(--line);padding-left:12px}
+.sportTitle small{font-size:11px;color:var(--yellow);background:#372e1a;padding:4px 7px;border-radius:4px;margin-left:auto}
+.schedule .strip{border-color:var(--line)}
+.sports .schedule .strip button{font-size:13px;padding:8px 13px}
 .schedule .period button{flex:1}
-.sports .schedule .strip .on{color:#15181d;border-color:#09934b}
+.sports .schedule .strip .on{color:var(--yellow);border-color:var(--orange)}
 .schedule h3{margin:0;padding:10px;font-size:13px}
-.lineup{display:grid;grid-template-columns:44% 56%;align-items:center;padding:0 10px;font-size:clamp(12px,2.45vw,15px);line-height:1.6}
+.lineup{display:grid;grid-template-columns:44% 56%;align-items:center;padding:0 10px;font-size:clamp(12px,2.45vw,14px);line-height:1.45}
 .lineup>div:first-child{padding-right:5px;overflow-wrap:anywhere}
 .quote{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;text-align:center;font-variant-numeric:tabular-nums}
-.legend{background:#eff1f3;padding-block:7px;font-size:11px}
-.sample{padding:9px 0 5px;border-bottom:1px solid #e9ebed}
-.sample .quote span{background:#d9eee0;color:#075e32;border-radius:2px;font-weight:750;font-size:clamp(13px,3vw,18px);padding:6px 0}
-.meta{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:clamp(10px,2vw,12px);color:#68707c;margin-bottom:4px;padding-right:8px}
-.meta time{color:#131519}
+.legend{background:var(--surface-2);padding-block:4px;font-size:11px}
+.sample{padding:6px 0 2px;border-bottom:1px solid var(--line)}
+.sample .quote span{background:var(--surface-3);color:var(--yellow);border-radius:2px;font-weight:750;font-size:clamp(13px,3vw,18px);padding:6px 0}
+.meta{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:clamp(10px,2vw,12px);color:var(--muted);margin-bottom:4px;padding-right:8px}
+.meta time{color:var(--text)}
 .meta span:last-child{overflow:hidden;text-overflow:ellipsis}
 .meta strong{color:white;background:#de1019;font:bold italic 11px Arial;padding:1px 9px 1px 7px;clip-path:polygon(0 0,90% 0,100% 100%,0 100%)}
-.sports .sample button{font-size:12px;color:#626b79;padding:3px 10px 6px}
+.sports .sample button{font-size:12px;color:var(--muted);padding:2px 10px 4px}
 .sample small{display:block}
-.schedule .empty{color:#565c68}
+.schedule .empty{color:var(--muted)}
 .schedule .game,.schedule .comp{background:var(--surface);color:white}
+
+body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+.sports #featured a[style]{background-image:linear-gradient(90deg,#161517 12%,#161517c9 40%,transparent),var(--art)}
+.sports #featured a{padding:10px 15px;scroll-snap-align:start}
+.sports #featured{scroll-padding-left:10px;overscroll-behavior-x:contain}
+.sports #featured strong{font-size:22px;margin:2px 0 7px}
+.sports .game .odd:disabled{color:var(--yellow);background:var(--surface-3)}
+.sports .game .live{color:var(--orange)}
+.sports .game{grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:3px 5px}
+.sports .teams>div{min-height:19px}
+.sports .prices{grid-template-columns:repeat(auto-fit,minmax(42px,1fr))}
+.sports .comp{color:var(--muted);padding:5px 10px}
+.sports .schedule h3{padding:6px 10px}
+@media(max-width:740px){
+ .sports #featured a{flex-basis:88%}
+ .sports .hub .tiles a{min-width:0;flex:1 0 0}
+ .sports .hub .tiles{gap:4px;padding-inline:6px}
+ .sports .tiles span{font-size:clamp(9px,2.5vw,12px);padding-inline:2px}
+ .sports:has(input:focus,textarea:focus) :is(.dock,.chat-fab,#showSlip){display:none}
+}

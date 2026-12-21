@@ -1861,3 +1861,9 @@ a, button, [role="button"], [data-cta] {
 .me-review-top b { font-size: .86rem; }
 .me-review p { margin: 0; font-size: .9rem; line-height: 1.45; color: var(--muted); }
 .me-stars, .vb-review .me-stars { color: var(--yellow); letter-spacing: 1px; }
+
+/* Avoid focus zoom on mobile form controls. */
+@media (pointer:coarse), (max-width:740px) {
+  body :is(input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=true]){font-size:16px!important}
+  button,a,label,input,textarea,select{touch-action:manipulation}
+}
