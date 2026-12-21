@@ -1,195 +1,149 @@
-(function () {
+(() => {
   "use strict";
-  const U = window.VBUtil;
-  const $ = (id) => document.getElementById(id);
-  const state = { view: "today", search: "", country: "", league: "", data: null, open: null };
-  const bannerSlides = [...document.querySelectorAll(".fb-banner-slide")];
-  const bannerDots = [...document.querySelectorAll(".fb-banner-dot")];
-  const esc = U.esc;
-  const teamLogo = (source, name) => {
-    let url = "";
-    if (typeof source === "string" && source.startsWith("/api/football/teams/")) {
-      url = U.paymentBase + source;
-    } else if (typeof source === "string") {
-      try {
-        const parsed = new URL(source);
-        if (parsed.protocol === "https:" && parsed.hostname === "crests.football-data.org") url = parsed.href;
-      } catch (_) { /* Ignore logos that do not come from the approved feed host. */ }
+  const U = window.VBUtil, $ = id => document.getElementById(id);
+  const esc = x => U.esc(String(x ?? ""));
+  const ghs = x => "GHS " + Number(x).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const api = (path, body) => U.paymentApi("/api/football"+path,{body,timeout:15000});
+  let data = {fixtures:[]}, view = "all", league = "", market = "1X2", expanded = "";
+  let picks = [], tickets = {open:[],history:[],wins:[]}, busy = false, sending = false;
+  const live = f => ["LIVE","HALF_TIME"].includes(f.status);
+  function clock(f) {
+    if(f.status==="SCHEDULED") return new Date(f.starts_at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"});
+    if(f.status!=="LIVE") return f.status.replace("_"," ");
+    const s = Number(f.seconds || 0);
+    return "LIVE "+(s>=5460?"90+"+Math.floor(s/60-90):String(Math.floor(s/60)).padStart(2,"0"))+":"+String(s%60).padStart(2,"0");
+  }
+  const photo = src => /^(https:\/\/|data:image\/(png|jpeg|webp);base64,|\/api\/football\/)/.test(src)
+    ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
+  function odds(f,key) {
+    return `<div class="prices">${(f.markets||[]).filter(m=>m.key===key).map(m=>
+      `<button data-pick="${esc(m.id)}" class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||!data.wagering_enabled?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"—":Number(m.odds).toFixed(2)}</button>`
+    ).join("")||'<span>—</span>'}</div>`;
+  }
+  function game(f) {
+    const keys = [...new Set((f.markets||[]).map(m=>m.key))];
+    const key = keys.includes(market)?market:keys[0];
+    return `<article class="game"><small class="${live(f)?"live":""}">${esc(clock(f))} ${f.source==="custom"?" · Custom":""}
+      <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
+      <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
+      <div>${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
+      ${expanded===f.id?`<div class="more">${keys.map(k=>`<div class="marketTitle">${esc(k)}</div>${odds(f,k)}`).join("")||"No open markets"}</div>`:""}</article>`;
+  }
+  function render(){
+    const rows = data.fixtures, mine = ["open","history"].includes(view);
+    document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+    $("markets").style.display = mine?"none":"flex";
+    const list = ["",...new Set(rows.map(f=>f.league))];
+    $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
+    if(mine) return renderTickets();
+    const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.flatMap(f=>(f.markets||[]).map(m=>m.key))])];
+    $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
+    const groups = new Map();
+    for(const f of rows){
+      if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
+      const pending=f.status==="SCHEDULED";
+      if(view==="live"&&!live(f)||view==="pending"&&!pending||view==="results"&&(pending||live(f))||view==="all"&&!pending&&!live(f)||view==="today"&&f.starts_at.slice(0,10)!==new Date().toISOString().slice(0,10)) continue;
+      const name = [f.country,f.league].filter(Boolean).join(" · ");
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push(f);
     }
-    return url
-      ? '<img class="fb-team-logo" src="' + esc(url) + '" alt="" loading="lazy">'
-      : '<span class="fb-team-logo-fallback" aria-hidden="true">' + esc((name || "?").trim().charAt(0).toUpperCase()) + "</span>";
+    $("matches").innerHTML=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("")||
+      `<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;
+  }
+  $("search").oninput=render;
+  $("showSlip").onclick=()=>$("slip").classList.add("visible");
+  $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if(!b)return;
+    const d=b.dataset;
+    if(d.view){view=d.view;$("closeSlip").click();}
+    else if(d.league!==undefined){league=d.league;view="all";}
+    else if(d.market)market=d.market;
+    else if(d.expand)expanded=expanded===d.expand?"":d.expand;
+    else if(d.pick&&!sending){
+      const f=data.fixtures.find(f=>f.markets?.some(m=>m.id===d.pick));
+      if(!f)return;
+      const m=f.markets.find(m=>m.id===d.pick), selected=picks.some(p=>p.id===m.id);
+      picks=picks.filter(p=>p.fixture!==f.id);
+      if(!selected)picks.push({...m,fixture:f.id,match:f.home_team+" v "+f.away_team});
+      resetKey(); slip();
+    } else if(d.remove&&!sending){picks=picks.filter(p=>p.id!==d.remove);resetKey();slip();}
+    else return;
+    render();
+  });
+  let key;
+  function resetKey(){key=crypto.randomUUID();$("notice").textContent="";}
+  function slip(){
+    document.querySelectorAll(".count").forEach(b=>b.textContent=picks.length);
+    $("checkout").hidden=!picks.length;
+    $("picks").innerHTML=picks.length?`<div class="comp">${picks.length===1?"Single":"Multiple"}</div>`+picks.map(p=>
+      `<div class="ticket"><button data-remove="${esc(p.id)}" aria-label="Remove">×</button><b>${esc(p.name)} @ ${Number(p.odds).toFixed(2)}</b><br>${esc(p.key)} · ${esc(p.match)}</div>`).join(""):'<div class="empty">Your betslip is empty.<br>Select odds to add a bet.</div>';
+    const total=picks.reduce((a,p)=>a*Number(p.odds),1);
+    $("return").innerHTML=`Total odds <b>${total.toFixed(2)}</b><br>Potential return <b>${ghs(total*Number($("stake").value))}</b>`;
+    const changed=picks.some(p=>!data.fixtures.some(f=>f.markets?.some(m=>m.id===p.id&&!m.locked&&Number(m.odds)===Number(p.odds))));
+    $("place").disabled=sending||changed||!data.wagering_enabled||!$("stake").value||!$("stake").validity.valid;
+    $("place").textContent=changed?"Prices changed · reselect":sending?"Placing…":"Place Bet";
+  }
+  $("stake").oninput=()=>{resetKey();slip();};
+  $("place").onclick=async()=>{
+    if(sending)return;
+    if(!U.session.get())return $("notice").textContent="Sign in to place your bet.";
+    sending=true;$("stake").disabled=true;slip();
+    const r=await api("/bets",{key,stake:Number($("stake").value),picks:picks.map(p=>({id:p.id,odds:Number(p.odds)}))});
+    sending=false;$("stake").disabled=false;
+    if(r.ok){
+      picks=[];resetKey();$("stake").value="";view="open";$("closeSlip").click();U.refreshBalance();
+    }
+    $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
+    slip();await refresh();
   };
-  function showBanner(index) {
-    const active = ((index % bannerSlides.length) + bannerSlides.length) % bannerSlides.length;
-    bannerSlides.forEach((slide, i) => {
-      const selected = i === active;
-      slide.classList.toggle("active", selected);
-      slide.setAttribute("aria-hidden", String(!selected));
-      slide.inert = !selected;
-    });
-    bannerDots.forEach((dot, i) => {
-      const selected = i === active;
-      dot.classList.toggle("active", selected);
-      dot.setAttribute("aria-current", String(selected));
-    });
+  function ticket(s){
+    return `<article class="ticket"><strong>${esc(s.status)} · ${s.legs.length===1?"Single":"Multiple"}</strong> · ${esc(new Date(s.created_at).toLocaleString("en-GB"))}
+      ${s.legs.map(l=>`<div>${esc(l.match)} <b>${esc(l.home_score)} – ${esc(l.away_score)}</b> ${esc(clock(l))}<br>${esc(l.key)} · ${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</div>`).join("")}
+      Stake ${ghs(s.stake)} · ${s.status==="OPEN"?"Potential return "+ghs(s.potential):"Paid "+ghs(s.payout)}</article>`;
   }
-  const dateKey = (value) => {
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
-  };
-  const time = (value) => {
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "Time unavailable" : d.toLocaleString("en-GH", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Accra" }) + " GMT";
-  };
-  const matchStatus = (status) => {
-    if (["IN_PLAY", "LIVE"].includes(status)) return "LIVE";
-    if (["PAUSED", "HALF_TIME"].includes(status)) return "HALF-TIME";
-    if (status === "FINISHED") return "FINISHED";
-    if (status === "POSTPONED") return "POSTPONED";
-    if (status === "CANCELLED") return "CANCELLED";
-    return "SCHEDULED";
-  };
-  function currentMatches() {
-    const d = state.data;
-    if (!d || !d.enabled) return [];
-    const now = new Date();
-    const today = dateKey(now);
-    const tomorrow = dateKey(new Date(now.getTime() + 86400000));
-    const query = state.search.toLocaleLowerCase();
-    return (d.fixtures || []).filter((m) => {
-      const kickoff = dateKey(m.starts_at || m.utcDate);
-      const status = matchStatus(m.status);
-      if (state.view === "live" && status !== "LIVE" && status !== "HALF-TIME") return false;
-      if (state.view === "today" && (kickoff !== today || ["FINISHED", "CANCELLED", "POSTPONED"].includes(status))) return false;
-      if (state.view === "tomorrow" && kickoff !== tomorrow) return false;
-      if (state.view === "upcoming" && (new Date(m.starts_at || m.utcDate) < now || ["FINISHED", "CANCELLED", "POSTPONED"].includes(status))) return false;
-      if (state.view === "results" && status !== "FINISHED") return false;
-      const country = (m.country || "").toLocaleLowerCase();
-      const league = (m.league || "").toLocaleLowerCase();
-      const home = (m.home_team || "").toLocaleLowerCase();
-      const away = (m.away_team || "").toLocaleLowerCase();
-      return (!state.country || country === state.country) &&
-        (!state.league || league === state.league) &&
-        (!query || [country, league, home, away].some((x) => x.includes(query)));
-    });
+  function renderTickets(){
+    $("matches").innerHTML=`<h2>${view==="open"?"Open Bets":"Bet History"}</h2>`+
+      (tickets[view].map(ticket).join("")||`<div class="empty">${U.session.get()?"No bets here yet.":"Sign in to view bets."}</div>`);
   }
-  function drawLeagues() {
-    const d = state.data;
-    const matches = (d && d.fixtures) || [];
-    const leagues = [...new Set(matches.map((m) => m.league).filter(Boolean))].sort();
-    $("fbLeagueList").innerHTML = leagues.length
-      ? '<button class="fb-league-button' + (!state.league ? " active" : "") + '" data-league="">All competitions</button>' +
-        leagues.map((name) => '<button class="fb-league-button' + (state.league === name ? " active" : "") + '" data-league="' + esc(name) + '">' + esc(name) + "</button>").join("")
-      : '<p class="fb-muted">Competitions appear when an approved data feed is connected.</p>';
-    const countries = [...new Set(matches.map((m) => m.country).filter(Boolean))].sort();
-    $("fbCountry").innerHTML = '<option value="">All countries</option>' +
-      countries.map((name) => '<option value="' + esc(name.toLocaleLowerCase()) + '">' + esc(name) + "</option>").join("");
-    $("fbCountry").value = state.country;
+  const cup=$("cup");
+  cup.oncancel=e=>e.preventDefault();
+  function celebrate(){
+    const win=tickets.wins[0];
+    if(!win||cup.open)return;
+    $("win").innerHTML=`<strong>${ghs(win.payout)}</strong>${ticket(win)}`;
+    cup.showModal();
+    window.dispatchEvent(new CustomEvent("football:win",{detail:{id:win.id}}));
+    $("ack").onclick=async()=>{
+      $("ack").disabled=true;
+      const r=await api("/bets/"+win.id+"/ack",{});
+      $("ack").disabled=false;
+      if(!r.ok){$("ack").textContent="Retry acknowledgement";return;}
+      $("ack").textContent="View in Bet History";cup.close();view="history";$("closeSlip").click();await refresh();
+    };
   }
-  function draw() {
-    drawLeagues();
-    const host = $("fbMatches");
-    const data = state.data;
-    if (!data) {
-      host.innerHTML = '<div class="fb-empty"><strong>Football data unavailable</strong>Could not load the football service. Try refreshing in a moment.</div>';
-      return;
-    }
-    if (!data.enabled) {
-      host.innerHTML = '<div class="fb-empty"><strong>Football is not enabled yet</strong>The administrator can enable the football section after configuring the data rights and feed.</div>';
-      return;
-    }
-    const matches = currentMatches();
-    if (!matches.length) {
-      const customExists = (data.fixtures || []).length > 0;
-      const message = data.provider && data.provider.status !== "connected"
-        ? data.provider.message
-        : customExists ? "No matches in this view. Try another date, competition or search." : "No verified fixtures are available for this view yet.";
-      host.innerHTML = '<div class="fb-empty"><strong>No fixtures to show</strong>' + esc(message || "No verified fixtures are available.") + "</div>";
-      return;
-    }
-    const buckets = new Map();
-    matches.forEach((m) => {
-      const key = (m.country ? m.country + " · " : "") + (m.league || "Football");
-      if (!buckets.has(key)) buckets.set(key, []);
-      buckets.get(key).push(m);
-    });
-    host.innerHTML = [...buckets.entries()].map(([league, fixtures]) =>
-      '<section class="fb-group"><h2>' + esc(league) + "</h2>" +
-        fixtures.map((m) => {
-          const id = m.id || m.provider_id;
-          const status = matchStatus(m.status);
-          const score = m.home_score !== null && m.home_score !== undefined && m.away_score !== null && m.away_score !== undefined
-            ? Number(m.home_score) + " – " + Number(m.away_score) : "";
-          const detail = state.open === String(id)
-            ? '<div class="fb-detail"><b>' + esc(status) + "</b> · Kickoff " + esc(time(m.starts_at || m.utcDate)) +
-              (m.description ? "<br>" + esc(m.description) : "") +
-              "<br>Team crests, match timeline, statistics and odds are shown only when supplied under an approved provider agreement. " +
-              (m.source === "custom" ? "This is a custom event, not an official provider fixture." : "No market prices are currently connected.") + "</div>" : "";
-          return '<article class="fb-match" data-match="' + esc(String(id)) + '" tabindex="0" role="button" aria-expanded="' + (state.open === String(id)) + '">' +
-            '<div class="fb-match-main"><div class="fb-meta"><span>' + esc(time(m.starts_at || m.utcDate)) + "</span><span>·</span><span>" + esc(status) + "</span>" +
-              (m.source === "custom" ? '<span class="fb-source">CUSTOM EVENT</span>' : '<span>Verified feed</span>') + "</div>" +
-              '<div class="fb-teams"><span class="fb-team-row">' + teamLogo(m.home_team_logo, m.home_team) + "<span>" +
-                esc(m.home_team || "Home team") + "</span></span><span class=\"fb-team-row\">" +
-                teamLogo(m.away_team_logo, m.away_team) + "<span>" + esc(m.away_team || "Away team") + "</span></span></div></div>" +
-            '<div class="fb-score">' + esc(score || "—") + "</div>" + detail + "</article>";
-        }).join("") + "</section>"
-    ).join("");
+  let queued=false;
+  async function refresh(){
+    if(busy){queued=true;return;}
+    busy=true;
+    try{
+      const [board,my]=await Promise.all([api(""),U.session.get()?api("/bets"):null]);
+      if(board.ok)data=board.data;
+      if(my?.ok)tickets=my.data;
+      if(!my)tickets={open:[],history:[],wins:[]};
+      render();slip();celebrate();
+      if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
+    }finally{busy=false;if(queued){queued=false;void refresh();}}
   }
-  async function refresh() {
-    $("fbStatus").textContent = "Updating football information…";
-    const r = await U.paymentApi("/api/football");
-    if (!r.ok || !r.data) {
-      $("fbStatus").dataset.tone = "warn";
-      $("fbStatus").textContent = "Football service unavailable. " + ((r.data && r.data.message) || "Please try again.");
-      return;
-    }
-    state.data = r.data;
-    const provider = r.data.provider || {};
-    $("fbStatus").dataset.tone = provider.status === "connected" ? "" : "warn";
-    $("fbStatus").textContent = provider.status === "connected"
-      ? "Verified football feed connected · refreshed " + new Date().toLocaleTimeString("en-GH", { timeZone: "Africa/Accra" }) + " GMT · betting disabled"
-      : (provider.message || "No approved live data feed is available.") + " · betting disabled";
-    draw();
-  }
-  document.querySelector(".fb-tabs").addEventListener("click", (e) => {
-    const button = e.target.closest("[data-view]");
-    if (!button) return;
-    state.view = button.dataset.view;
-    document.querySelectorAll(".fb-tabs [data-view]").forEach((el) => el.classList.toggle("active", el === button));
-    draw();
-  });
-  $("fbLeagueList").addEventListener("click", (e) => {
-    const button = e.target.closest("[data-league]");
-    if (!button) return;
-    state.league = button.dataset.league;
-    draw();
-  });
-  $("fbCountry").addEventListener("change", (e) => { state.country = e.target.value; draw(); });
-  $("fbSearch").addEventListener("input", (e) => { state.search = e.target.value.trim(); draw(); });
-  $("fbRefresh").addEventListener("click", refresh);
-  document.querySelector(".fb-banner-controls").addEventListener("click", (e) => {
-    const dot = e.target.closest("[data-banner-to]");
-    if (dot) showBanner(Number(dot.dataset.bannerTo));
-    else if (e.target.closest(".fb-banner-next")) {
-      const active = bannerSlides.findIndex((slide) => slide.classList.contains("active"));
-      showBanner(active + 1);
-    }
-  });
-  $("fbMatches").addEventListener("click", (e) => {
-    const card = e.target.closest("[data-match]");
-    if (!card) return;
-    state.open = state.open === card.dataset.match ? null : card.dataset.match;
-    draw();
-  });
-  $("fbMatches").addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const card = e.target.closest("[data-match]");
-    if (!card) return;
-    e.preventDefault();
-    state.open = state.open === card.dataset.match ? null : card.dataset.match;
-    draw();
-  });
-  refresh();
-  setInterval(refresh, 60_000);
+  const client=document.createElement("script");
+  client.src=U.paymentBase+"/api/football-io/socket.io.js";
+  client.onload=()=>window.io(U.paymentBase||location.origin,{path:"/api/football-io"}).on("football:update",refresh);
+  document.head.append(client);
+  refresh();setInterval(refresh,10000);
+  setInterval(()=>{
+    for(const f of data.fixtures)if(f.status==="LIVE")f.seconds=Number(f.seconds||0)+1;
+    for(const s of tickets.open)for(const l of s.legs)if(l.status==="LIVE")l.seconds++;
+    if(data.fixtures.some(live)||view==="open")render();
+  },1000);
 })();

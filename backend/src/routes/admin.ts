@@ -1,3 +1,4 @@
+import {controls,control} from "../services/sportsControl.js";
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "pg";
@@ -159,6 +160,8 @@ export function adminRouter(db: Pool): Router {
   r.post("/deposit-restrictions/settings", send((req) => setDepositRestrictionsEnabled(db, adminOf(req), req.body ?? {})));
   r.post("/deposit-restrictions/:id/remove", send((req) =>
     removeDepositRestriction(db, adminOf(req), String(req.params.id), req.body?.reason)));
+  r.get("/football/control",send(()=>controls(db)));
+  r.post("/football/control",send(req=>control(db,adminOf(req),req.body??{})));
   r.get("/football", send(() => footballManagement(db)));
   r.post("/football/settings", send((req) => saveFootballSettings(db, adminOf(req), req.body ?? {})));
   r.post("/football/leagues", send((req) => createFootballLeague(db, adminOf(req), req.body ?? {})));

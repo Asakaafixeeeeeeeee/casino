@@ -47,16 +47,17 @@ test("Every server game maps to a lobby game with the same name and studio", asy
     { window: {}, document: { addEventListener() {} } };
   vm.runInNewContext(await readFile(new URL("../../assets/js/data.js", import.meta.url), "utf8"), sandbox);
   const lobby = sandbox.window.VB!.games;
-  const serverGames = [...Object.keys(GAMES), ...Object.keys(SESSION_GAMES), ...Object.keys(FLIGHT_GAMES), "volta-mines-live", "volta-magicball-live", SKY_ID, LOTTO_ID, BNC_ID];
+  const serverGames = [...Object.keys(GAMES), ...Object.keys(SESSION_GAMES), ...Object.keys(FLIGHT_GAMES), "volta-mines-live", "volta-magicball-live", SKY_ID, LOTTO_ID, BNC_ID, "football"];
   assert.deepEqual(serverGames.sort(), Object.keys(CATALOG).sort(), "every server game has a catalog entry");
   for (const [serverId, c] of Object.entries(CATALOG)) {
+    if (serverId === "football") continue; // the sportsbook lives on sports.html, not a lobby tile
     const g = lobby.find((x) => x.id === c.id);
     assert.ok(g, `${serverId} → lobby game ${c.id}`);
     assert.equal(g!.name, c.name, serverId);
     assert.equal(g!.providerId, c.provider, serverId);
     assert.ok(PROVIDERS[c.provider], c.provider);
   }
-  assert.equal(new Set(Object.values(CATALOG).map((c) => c.id)).size, lobby.length, "and every lobby game is a server game");
+  assert.equal(new Set(Object.values(CATALOG).map((c) => c.id)).size - 1, lobby.length, "and every lobby game is a server game");
 });
 
 /* ---------------- active Mines signals ---------------- */

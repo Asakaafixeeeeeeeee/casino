@@ -16,7 +16,9 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
       `SELECT enabled, wagering_enabled FROM football_settings WHERE id = 1`
     ),
     db.query(
-      `SELECT f.id, l.name AS league, l.country, h.id AS home_team_id, h.name AS home_team,
+      `SELECT f.id, l.name AS league, l.country, l.logo, f.provider_id, f.extra,
+              CASE WHEN f.automatic THEN greatest(0,least((90+f.extra)*60,floor(extract(epoch from now()-f.starts_at))::int)) ELSE f.elapsed END AS seconds,
+              (SELECT coalesce(json_agg(p ORDER BY p.key,p.name),'[]') FROM sports_prices p WHERE p.fixture_id=f.id AND p.visible) AS markets, h.id AS home_team_id, h.name AS home_team,
               h.logo_data_url IS NOT NULL AS home_team_has_logo,
               a.id AS away_team_id, a.name AS away_team, a.logo_data_url IS NOT NULL AS away_team_has_logo,
               f.starts_at, f.match_type, f.description, f.status, f.home_score, f.away_score, f.source, f.updated_at
@@ -24,12 +26,13 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
          JOIN football_leagues l ON l.id = f.league_id
          JOIN football_teams h ON h.id = f.home_team_id
          JOIN football_teams a ON a.id = f.away_team_id
-        WHERE f.published AND l.enabled AND f.source = 'custom'
-        ORDER BY f.starts_at LIMIT 250`
+        WHERE f.published AND l.enabled AND (f.starts_at>now()-interval '2 days' OR f.status IN ('LIVE','HALF_TIME'))
+        ORDER BY (f.status='LIVE') DESC,(f.status='SCHEDULED') DESC,f.starts_at LIMIT 500`
     ),
   ]);
   const active = settings.rows[0]?.enabled === true;
-  const configured = active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
+  const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
+  const configured = !primary && active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
   const feed = !active
     ? { status: "unavailable", message: "Football information is currently disabled.", fixtures: [] }
     : configured
@@ -43,8 +46,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     };
   return {
     enabled: active,
-    wagering_enabled: false,
-    provider: { id: "football-data.org", status: feed.status, message: feed.message ?? null },
+    wagering_enabled: active && !!settings.rows[0]?.wagering_enabled,
+    provider: primary ? {id:"SportyBet", status:"available",message:null} : { id: "football-data.org", status: feed.status, message: feed.message ?? null },
     leagues: active ? feed.fixtures.map((f) => ({ id: f.competitionId, name: f.league, country: f.country, source: "provider" })) : [],
     fixtures: active ? [
       ...feed.fixtures,
@@ -52,7 +55,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
         ...row,
         home_team_logo: row.home_team_has_logo ? `/api/football/teams/${row.home_team_id}/logo` : null,
         away_team_logo: row.away_team_has_logo ? `/api/football/teams/${row.away_team_id}/logo` : null,
-        source: "custom",
+        source: row.source,
       })),
     ] : [],
   };
@@ -149,7 +152,7 @@ function trustedCrest(value: unknown): string | null {
   }
 }
 
-function parseTeamLogo(value: unknown): { dataUrl: string | null; provided: boolean } {
+export function parseTeamLogo(value: unknown): { dataUrl: string | null; provided: boolean } {
   if (value === undefined) return { dataUrl: null, provided: false };
   if (value === null || value === "") return { dataUrl: null, provided: true };
   if (typeof value !== "string") throw new AdminError("invalid_team_logo", "Upload a PNG, JPEG or WebP team logo", 400);
@@ -227,7 +230,7 @@ export async function footballManagement(db: Pool) {
       id: "football-data.org",
       api_key_configured: !!process.env.FOOTBALL_DATA_API_KEY?.trim(),
       commercial_rights_confirmed: process.env[RIGHTS_FLAG] === "true",
-      odds_provider_configured: false,
+      odds_provider_configured: !!(process.env.SPORTYBET_LIVE_URL && process.env.SPORTYBET_PENDING_URL),
     },
     leagues: leagues.rows,
     teams: teams.rows,
@@ -371,6 +374,7 @@ export async function updateCustomFootballFixture(db: Pool, admin: string, id: s
   if (status !== undefined && !allowed.includes(String(status))) throw new AdminError("invalid_status", "Choose a valid match status", 400);
   const { rows } = await db.query(
     `UPDATE football_fixtures SET
+       freeze_until = CASE WHEN $4 AND (home_score,away_score) IS DISTINCT FROM ($5::int,$6::int) THEN now()+interval '15 seconds' ELSE freeze_until END,
        published = COALESCE($2, published),
        status = COALESCE($3, status),
        home_score = CASE WHEN $4 THEN $5 ELSE home_score END,
@@ -379,7 +383,7 @@ export async function updateCustomFootballFixture(db: Pool, admin: string, id: s
        description = COALESCE($8, description),
        match_type = COALESCE($9, match_type),
        updated_at = now()
-     WHERE id = $1 AND source = 'custom'
+     WHERE id = $1 AND source = 'custom' AND status NOT IN ('FINISHED','CANCELLED')
      RETURNING id, status, published, home_score, away_score, starts_at, updated_at`,
     [id, published ?? null, status ?? null, scoreProvided, homeScore, awayScore, startsAt, description, matchType]
   );

@@ -1,3 +1,5 @@
+import {startSports} from "./services/sportsFeed.js";
+import {tickSports} from "./services/sportsControl.js";
 // src/server.ts
 // Entrypoint. Bootstraps the pool, seeds the in-memory currency catalog, then
 // listens. Separated from app.ts so `createApp` is unit-testable without a port.
@@ -29,7 +31,8 @@ async function main(): Promise<void> {
   }
 
   const app = createApp(db);
-  app.listen(PORT, () => console.log(`balance service on :${PORT}`));
+  const http=app.listen(PORT, () => console.log(`balance service on :${PORT}`));
+  startSports(db,http,()=>tickSports(db));
   startPendingRecheck(db);
   startFlightSweep(db);
   startLiveSweep(db);

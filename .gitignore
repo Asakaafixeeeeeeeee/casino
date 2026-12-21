@@ -7,3 +7,4 @@ backend/dist/
 .env
 test-results/
 playwright-report/
+ backend/.env

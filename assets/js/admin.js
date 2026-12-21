@@ -1566,7 +1566,7 @@
     return '<section class="adm-card"><div class="adm-card-top"><h3 class="adm-h">Flyer templates <small>' + count(on) + " of " + count(f.templates.length) + " on</small></h3>" +
         '<button class="btn btn-primary btn-sm" type="button" data-fl="tpl-add">' + U.icon("plus") + "Add template</button></div>" +
       '<p class="adm-note">Partners make flyers from the templates switched on here, with their own referral link, QR code and promo code. ' +
-        "<b>Sports, Football and Basketball are off by default because WIN B has no sportsbook yet</b> — keep them off until it does." +
+        "<b>Sports, Football and Basketball are off by default because they require separate configuration</b> — keep them off until it does." +
         (window.VBFlyers ? "" : " <b>Preview unavailable:</b> the flyer module didn't load.") + "</p>" +
       (f.templates.length ? '<div class="adm-fltpls">' + f.templates.map(tplCard).join("") + "</div>" : '<p class="me-sheet-note">No templates.</p>') + "</section>";
   }
@@ -3378,6 +3378,7 @@
     const teams = d.teams || [];
     const fixtures = d.fixtures || [];
     const provider = d.provider || {};
+    queueMicrotask(()=>window.sportsAdmin(panel,d,api,esc,flash));
     const pendingLogos = new WeakMap();
     const readLogoFile = (file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -3389,7 +3390,7 @@
     const option = (items, key, label) => items.map((item) =>
       '<option value="' + esc(item.id) + '">' + esc(item[key]) + (label ? " · " + esc(item[label]) : "") + "</option>").join("");
     panel.innerHTML =
-      '<section class="adm-card"><div class="adm-studio-head"><div><strong>Football section</strong><small>Wagering is locked OFF in the database. No market prices or real-money bets are accepted.</small></div>' +
+      '<section class="adm-card"><div class="adm-studio-head"><div><strong>Football section</strong><small>Use the match controls below to manage betting and odds.</small></div>' +
         '<label class="adm-switch"><input type="checkbox" data-football-enabled' + (d.settings.enabled ? " checked" : "") +
           ' aria-label="Enable football information"><span aria-hidden="true"></span></label></div>' +
         '<div class="adm-mines-meta"><div><b>Fixture provider</b><span>' + esc(provider.id || "Not configured") + "</span></div>" +

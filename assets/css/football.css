@@ -1,77 +1,57 @@
-.fb-page { padding: 18px 0 42px; }
-.fb-page-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:13px; }
-.fb-page-heading .eyebrow { margin-bottom:2px; }
-.fb-page-heading h1 { margin:0; font-size:clamp(1.5rem,3vw,2rem); }
-.fb-disabled-note { padding:7px 11px; border:1px solid var(--line-soft); border-radius:var(--r-full); color:var(--muted); font-size:.78rem; }
-.fb-banner { position:relative; min-height:clamp(280px,33vw,390px); overflow:hidden; isolation:isolate; border:1px solid rgba(255,255,255,.12); border-radius:var(--r-lg); background:#111416; }
-.fb-banner-slide { position:absolute; inset:0; display:flex; align-items:center; padding:clamp(24px,5vw,58px); opacity:0; visibility:hidden; transform:scale(1.015); transition:opacity .35s ease, transform .55s ease, visibility .35s; }
-.fb-banner-slide.active { opacity:1; visibility:visible; transform:scale(1); }
-.fb-banner-art { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; }
-.fb-banner-slide:nth-of-type(2) .fb-banner-art { object-position:center 67%; }
-.fb-banner-slide::after { position:absolute; z-index:-1; inset:0; content:""; background:linear-gradient(90deg,rgba(8,10,12,.94) 0%,rgba(8,10,12,.82) 37%,rgba(8,10,12,.2) 76%,rgba(8,10,12,.08) 100%); }
-.fb-banner-copy { width:min(540px,72%); }
-.fb-banner-kicker { color:var(--yellow); font-size:.72rem; font-weight:900; letter-spacing:.16em; }
-.fb-banner-copy h2 { margin:11px 0 8px; max-width:13ch; font-size:clamp(2rem,4.7vw,3.55rem); line-height:1.02; letter-spacing:-.04em; }
-.fb-banner-copy p { max-width:44ch; margin:0 0 19px; color:#e0e3e7; font-size:clamp(.9rem,1.4vw,1.02rem); }
-.fb-banner-copy .btn { min-width:154px; }
-.fb-banner-index { position:absolute; right:22px; bottom:21px; color:#fff; font-size:.82rem; font-weight:900; letter-spacing:.08em; }
-.fb-banner-index i { color:rgba(255,255,255,.55); font-style:normal; }
-.fb-banner-controls { position:absolute; left:clamp(24px,5vw,58px); bottom:22px; display:flex; align-items:center; gap:8px; }
-.fb-banner-dot { width:8px; height:8px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.48); cursor:pointer; }
-.fb-banner-dot.active { width:23px; border-radius:9px; background:var(--yellow); }
-.fb-banner-next { width:24px; height:24px; margin-left:6px; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(0,0,0,.35); color:#fff; font-size:1.15rem; line-height:1; cursor:pointer; }
-.fb-banner-disclaimer { position:absolute; right:21px; top:18px; padding:6px 10px; border:1px solid rgba(255,255,255,.2); border-radius:var(--r-full); background:rgba(10,12,14,.55); color:#fff; font-size:.7rem; }
-.fb-photo-credit { position:absolute; right:21px; bottom:48px; color:rgba(255,255,255,.72); font-size:.62rem; }
-.fb-photo-credit:hover { color:#fff; text-decoration:underline; }
-.fb-muted { color:var(--muted); font-size:.82rem; line-height:1.5; }
-.fb-status { margin:14px 0; padding:11px 14px; border:1px solid var(--line-soft); border-radius:var(--r); color:var(--muted); background:var(--surface); font-size:.85rem; }
-.fb-status[data-tone="warn"] { color:var(--yellow); }
-.fb-tabs { display:flex; gap:6px; overflow:auto; border-bottom:1px solid var(--line-soft); }
-.fb-tabs button,.fb-league-button { flex:none; border:0; background:transparent; color:var(--muted); padding:12px 14px; font:inherit; font-weight:700; cursor:pointer; }
-.fb-tabs button.active { color:var(--yellow); box-shadow:inset 0 -2px var(--yellow); }
-.fb-tools { display:flex; gap:10px; align-items:center; padding:15px 0; }
-.fb-search { flex:1; min-width:150px; }
-.fb-search input,.fb-country select { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--line-soft); border-radius:var(--r); background:var(--surface); color:var(--text); font:inherit; }
-.fb-country { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:.85rem; }
-.fb-country select { min-width:160px; }
-.fb-layout { display:grid; grid-template-columns:minmax(180px,240px) minmax(0,1fr); gap:16px; }
-.fb-leagues,.fb-content { min-width:0; }
-.fb-leagues { align-self:start; padding:15px; border:1px solid var(--line-soft); border-radius:var(--r-lg); background:var(--surface); }
-.fb-leagues h2 { margin:0 0 9px; font-size:.95rem; }
-.fb-league-button { display:block; width:100%; padding:8px 9px; border-radius:var(--r-sm); text-align:left; font-size:.83rem; }
-.fb-league-button:hover,.fb-league-button.active { color:var(--text); background:rgba(255,255,255,.06); }
-.fb-group { margin:0 0 12px; border:1px solid var(--line-soft); border-radius:var(--r-lg); overflow:hidden; background:var(--surface); }
-.fb-group h2 { margin:0; padding:12px 14px; border-bottom:1px solid var(--line-soft); font-size:.9rem; }
-.fb-match { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:13px 14px; border-bottom:1px solid var(--line-soft); cursor:pointer; }
-.fb-match:last-child { border-bottom:0; }
-.fb-match:hover { background:rgba(255,255,255,.025); }
-.fb-match-main { display:grid; gap:7px; min-width:0; }
-.fb-meta { display:flex; align-items:center; flex-wrap:wrap; gap:7px; color:var(--muted); font-size:.72rem; }
-.fb-source { color:var(--yellow); font-weight:700; }
-.fb-teams { display:grid; gap:4px; font-weight:700; }
-.fb-team-row { display:flex; align-items:center; gap:8px; min-height:28px; }
-.fb-team-logo,.fb-team-logo-fallback { display:grid; place-items:center; width:25px; height:25px; flex:none; border-radius:50%; object-fit:contain; background:#fff; color:#17191d; font-size:.65rem; font-weight:900; }
-.fb-team-logo[hidden] { display:none; }
-.fb-score { min-width:45px; text-align:center; font-size:1rem; font-weight:800; }
-.fb-detail { grid-column:1/-1; padding:12px; border-radius:var(--r); background:var(--bg); color:var(--muted); font-size:.83rem; line-height:1.55; }
-.fb-empty { padding:28px 18px; border:1px dashed var(--line-soft); border-radius:var(--r-lg); color:var(--muted); text-align:center; }
-.fb-empty strong { display:block; margin-bottom:5px; color:var(--text); }
-@media(max-width:720px) {
-  .fb-page-heading { align-items:flex-start; flex-direction:column; }
-  .fb-banner { min-height:330px; }
-  .fb-banner-slide { align-items:flex-start; padding:30px 20px 70px; }
-  .fb-banner-slide::after { background:linear-gradient(90deg,rgba(8,10,12,.9),rgba(8,10,12,.53)),linear-gradient(0deg,rgba(8,10,12,.72),transparent 65%); }
-  .fb-banner-copy { width:min(440px,100%); }
-  .fb-banner-copy h2 { max-width:11ch; font-size:clamp(2rem,9vw,2.75rem); }
-  .fb-banner-index { right:15px; bottom:23px; }
-  .fb-banner-controls { left:20px; bottom:21px; }
-  .fb-photo-credit { right:12px; bottom:43px; font-size:.56rem; }
-  .fb-banner-disclaimer { right:10px; top:10px; font-size:.62rem; }
-  .fb-layout { grid-template-columns:1fr; }
-  .fb-leagues { display:none; }
-  .fb-tools { flex-wrap:wrap; }
-  .fb-search { flex-basis:100%; }
-  .fb-country { flex:1; }
-  .fb-country select { min-width:0; }
-  .fb-match { padding:12px; }
-}
+.sports{--red:#e41827;--green:#0d9737;--ink:#353a45;--line:#eaecef;--soft:#f2f3f5;--bright:#fafd00;background:var(--line);color:var(--ink);font:14px/1.4 Roboto,Arial,sans-serif;min-height:100vh;padding:0 0 72px;color-scheme:light}
+.sports :is(button,input,select,a){font:inherit;color:inherit;border:0;border-radius:0;background:none;text-decoration:none;cursor:pointer;padding:9px}
+.sports input{background:white;border:1px solid #ced1d6;cursor:text;max-width:100%}
+.sports :is(.mast>div,.sportsNav>div,#book){max-width:1170px;margin:auto;display:flex;align-items:center}
+.mast,.sports #slip h2{background:var(--red);color:white}
+.mast>div{height:66px}
+.sports .wordmark{margin-right:auto;font-size:27px;letter-spacing:-1px;font-style:italic;font-weight:900}
+.wordmark i{color:var(--bright)}
+.sports .deposit,.sports .odd.selected{background:var(--bright);color:#1b1e25;font-weight:bold}
+.sportsNav,#book h2,.dock{background:var(--ink);color:white}
+.sportsNav>div,.strip,.dock{display:flex;overflow:auto;white-space:nowrap;scrollbar-width:none}
+.sports .sportsNav :is(a,button){font-weight:700;padding:12px 17px}
+.sportsNav .on,.sportsNav button:hover{background:#1b1e25;color:var(--bright)}
+.sports #book{display:grid;grid-template-columns:204px minmax(0,1fr) 282px;align-items:start;gap:10px;padding:12px 0}
+#book>*{background:white;min-width:0}
+#book h2{display:flex;align-items:center;margin:0;padding:10px 12px;font:bold 16px Roboto,Arial,sans-serif;gap:8px}
+#search{width:calc(100% - 16px);margin:8px}
+#leagues button{display:block;width:100%;text-align:left;border-top:1px solid var(--line);font-size:13px}
+#leagues .on,.strip .on{color:var(--green);font-weight:700}
+.strip{border-bottom:1px solid var(--line)}
+.strip button{padding:11px 16px;border-bottom:3px solid transparent}
+.strip .on{border-color:currentColor}
+#markets button{font-size:12px;padding:8px 12px}
+#matches{min-height:140px}
+.comp,.marketTitle{background:var(--soft);font-weight:700;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:6px}
+.comp img,.teams img{width:18px;height:18px;object-fit:contain}
+.game{border-bottom:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(166px,48%);gap:5px 12px;align-items:center}
+.game small{grid-column:1/-1;font-size:11px;color:#636977;display:flex;gap:6px;align-items:center}
+.game small button{padding:0 4px;margin-left:auto;color:var(--green);font-weight:bold}
+.game .live,.sports .danger{color:var(--red)}
+.teams>div{display:flex;gap:6px;align-items:center;min-height:22px;font-size:13px;font-weight:500}
+.teams b{margin-left:auto}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:3px}
+.sports .odd{border-radius:3px;background:var(--green);color:white;padding:5px 1px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.odd span{display:block;font-size:11px;font-weight:400}
+.sports .odd:hover{filter:brightness(.92)}
+.sports button:disabled{color:#666;background:#eaecef;cursor:default}
+.more{grid-column:1/-1}.more .prices{grid-template-columns:repeat(3,1fr);margin:5px 0}
+#slip{position:sticky;top:8px;max-height:90vh;overflow:auto}
+.count{background:var(--bright);color:#1b1e25;border-radius:20px;padding:1px 6px;font-size:12px}
+#closeSlip,.dock,.sports .bottom-nav{display:none}
+.sports .ticket,#checkout,#notice,.empty{padding:14px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7}
+.ticket button{float:right;padding:0 6px;font-size:18px}
+.empty{text-align:center;color:#666e7a;padding:36px 14px}
+#stake{width:110px;text-align:right}
+#checkout label{display:flex;justify-content:space-between;align-items:center}
+#return{padding:10px 0}
+.sports :is(#place,#ack){width:100%;background:var(--green);color:white;font-weight:bold;padding:12px}
+#place:disabled{opacity:.5}#notice:empty{display:none}
+#cup{margin:auto;border:0;border-radius:10px;width:min(400px,92vw);text-align:center;padding:24px;background:white;color:var(--ink)}
+#cup::backdrop{background:#10141de6}
+.trophy{font-size:84px;animation:lift .65s ease-out}
+@keyframes lift{from{transform:translateY(30px) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.trophy{animation:none}}
+#win strong{display:block;font-size:26px;color:var(--green)}
+@media(max-width:980px){.sports #book{grid-template-columns:minmax(0,1fr) 265px}#book aside{grid-column:1/-1;display:flex;align-items:center}#leagues{display:flex;overflow:auto;white-space:nowrap}#search{max-width:40%}}
+@media(max-width:740px){.sports #book{display:block;padding:0}.mast>div{height:48px}.sports .wordmark{font-size:19px}.sports .sportsNav :is(a,button){font-size:12px;padding:10px}.sports #book aside h2{display:none}.strip button{flex:1;padding:10px;font-size:13px}.game{padding:7px;gap:5px}.dock{display:flex;position:fixed;inset:auto 0 0;z-index:60;padding-bottom:env(safe-area-inset-bottom);justify-content:space-around}.sports .dock>*{font-size:11px;padding:17px 4px}.dock .on{color:var(--bright)}#slip{display:none;position:fixed;inset:auto 0 0;z-index:100;box-shadow:0 0 0 100vh #0008;padding-bottom:env(safe-area-inset-bottom)}#slip.visible{display:block}#closeSlip{display:block;margin-left:auto;padding:0 5px;font-size:20px}}
