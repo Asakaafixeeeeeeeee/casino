@@ -79,10 +79,16 @@ test("football feed, clock, markets, wallet and trophy",async()=>{
   const kicked=(await page()).find(f=>f.id===id)!;
   assert.deepEqual([kicked.home_score,kicked.away_score],[0,0]);
   assert.equal(Number((await find()).manual),3.01);
-  // goal event raises score and freezes markets; undo reverses it
-  await admin({action:"event",id,kind:"GOAL",team:"home",player:"Ama"});
-  assert.equal((await page()).find(f=>f.id===id)!.home_score,1);assert.ok((await find()).effective_lock);
-  await admin({action:"undo",id});assert.equal((await page()).find(f=>f.id===id)!.home_score,0);
+  // multiple goal events in the same minute both register and update live score; undo reverses each one
+  await admin({action:"event",id,kind:"GOAL",team:"home",player:"Ama",minute:12});
+  await admin({action:"event",id,kind:"GOAL",team:"away",player:"Kojo",minute:12});
+  const afterGoals=(await page()).find(f=>f.id===id)!;
+  assert.deepEqual([afterGoals.home_score,afterGoals.away_score],[1,1]);
+  assert.equal((afterGoals.events as {minute:number}[]).filter(e=>e.minute===12).length,2);
+  assert.ok((await find()).effective_lock);
+  await admin({action:"undo",id});
+  await admin({action:"undo",id});
+  assert.deepEqual([((await page()).find(f=>f.id===id)!).home_score,((await page()).find(f=>f.id===id)!).away_score],[0,0]);
   // minute 44 locks, 45+extra1 goes to half time
   await db.query("UPDATE football_fixtures SET clock_at=now()-interval '44 minutes 10 seconds',freeze_until=null WHERE id=$1",[id]);
   assert.ok((await find()).effective_lock);

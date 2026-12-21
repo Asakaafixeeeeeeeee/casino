@@ -175,8 +175,15 @@
         ${quick("cancel","Abandon & refund","Abandon this match? Every open bet on it is refunded.")}
         ${quick("delete","Delete","Delete this match? Matches with bets are abandoned and refunded instead.")}
       </div></details>`:""}
-      ${custom&&running?`<h3>Match events</h3>${form("event",`<label>Event<select name="kind">${options(EVENTS)}</select></label><label>Team<select name="team"><option value="home">${esc(m.home)}</option><option value="away">${esc(m.away)}</option></select></label>`+
-        field("player","Player (optional)","","text","")+btn("Add event"))}${quick("undo","Undo last event","Remove the last event (and its goal, if any)?")}
+      ${custom&&running?`<h3>Live goals &amp; match events</h3>
+        <div class="matchActions">
+          ${form("event",`<input type="hidden" name="kind" value="GOAL"><input type="hidden" name="team" value="home">`+btn("+1 "+esc(m.home)+" Goal"))}
+          ${form("event",`<input type="hidden" name="kind" value="GOAL"><input type="hidden" name="team" value="away">`+btn("+1 "+esc(m.away)+" Goal"))}
+          ${quick("undo","Undo last event","Remove the last event (and its goal, if any)?")}
+        </div>
+        ${form("event",`<label>Event<select name="kind">${options(EVENTS)}</select></label><label>Team<select name="team"><option value="home">${esc(m.home)}</option><option value="away">${esc(m.away)}</option></select></label>`+
+          field("minute","Minute (optional, default live clock)","","number",'min="1" max="150"')+
+          field("player","Player (optional)","","text","")+btn("Add event"))}
         <p>${events.slice(-12).map(e=>`${esc(e.minute)}' ${esc(e.kind)} ${esc(e.team==="home"?m.home:m.away)} ${esc(e.player)}`).join(" · ")||"No events yet."}</p>`:""}
       ${custom&&open?'<details><summary>Score & timing</summary>'+form("score",scores(m)+btn("Update score & time"))+'</details>':""}
       ${custom&&m.status==="SCHEDULED"?form("reschedule",field("start","New kickoff","" ,"datetime-local")+btn("Change kickoff")):""}

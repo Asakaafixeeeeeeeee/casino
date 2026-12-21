@@ -143,14 +143,16 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
         check(m.status==="LIVE"||m.status==="HALF_TIME","Events can only be added to a live match");
         check(EVENTS.includes(b.kind)&&["home","away"].includes(b.team),"Choose an event and a team");
         const player=b.player?label(b.player):null;
-        const minute=Math.floor(Number(m.seconds)/60)+1;
+        const minute=b.minute!==undefined&&b.minute!==""?integer(b.minute,150):Math.floor(Number(m.seconds)/60)+1;
+        check(minute>=1,"Minute must be 1 or higher");
         await c.query("INSERT INTO sports_events(fixture_id,kind,team,player,minute) VALUES($1,$2,$3,$4,$5)",[id,b.kind,b.team,player,minute]);
         const scorer=b.kind==="OWN_GOAL"?(b.team==="home"?"away":"home"):b.team;
         if(["GOAL","OWN_GOAL","PENALTY"].includes(b.kind))
-          await c.query(`UPDATE football_fixtures SET ${scorer}_score=coalesce(${scorer}_score,0)+1 WHERE id=$1`,[id]);
+          await c.query(`UPDATE football_fixtures SET ${scorer}_score=coalesce(${scorer}_score,0)+1,updated_at=now() WHERE id=$1`,[id]);
         if(FREEZE.includes(b.kind))await c.query("UPDATE football_fixtures SET freeze_until=now()+interval '20 seconds',updated_at=now() WHERE id=$1",[id]);
         const after=await match(c,id);
-        if(PUSH[b.kind])pushes.push({fixture:id,title:PUSH[b.kind]+" "+minuteOf(Number(m.seconds),m.half)+"'",
+        const shownMin=b.minute!==undefined&&b.minute!==""?String(minute):minuteOf(Number(m.seconds),m.half);
+        if(PUSH[b.kind])pushes.push({fixture:id,title:PUSH[b.kind]+" "+shownMin+"'",
           body:line(after)+" · "+(b.team==="home"?m.home:m.away)+(player?" ("+player+")":"")});
         break;
       }
@@ -289,6 +291,7 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
       VALUES($1,$2,'sports',$3,$4)`,[admin,b.action,id??null,JSON.stringify({...b,logo:!!b.logo,home_logo:!!b.home_logo,away_logo:!!b.away_logo})]);
     return {id,ok:true};
   });
+  notifySports();
   for(const p of pushes)void notifyStakers(db,p.fixture,p.title,p.body);
   if(["cancel","postpone","delete","end","winner","result"].includes(b.action))await settleSports(db);
   return result;
