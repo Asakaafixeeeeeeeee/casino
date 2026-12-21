@@ -139,6 +139,13 @@
     moveGames(1);
     nextSlide=Date.now()+10000;
   },250);
+  let ticketError=false;
+  function go(next){
+    view=next;
+    render();
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  const listTickets=ticketList({esc,ghs,live,clock,samples,practice,go});
   let lastSchedule="";
   function render(){
     const liveDemo=data.enabled===true&&data.wagering_enabled===false&&!data.fixtures.some(live);
@@ -156,7 +163,12 @@
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
-    if(mine) return renderTickets();
+    document.body.classList.toggle("ticketMode",mine);
+    $("ticketList").hidden=!mine;
+    const openButton=document.querySelector('.dock [data-view="open"]');
+    openButton.dataset.total=tickets.open.length||"";
+    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,demo,visible:mine,signed:!!U.session.get(),error:ticketError});
+    if(mine)return;
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
     const groups = new Map();
@@ -194,6 +206,7 @@
     $("az").setAttribute("aria-expanded",String(open));
   }
   $("az").onclick=()=>{
+    if(document.body.classList.contains("ticketMode"))go("all");
     toggleMenu(!sidebar.classList.contains("azOpen"));
     sidebar.scrollIntoView({block:"start"});
   };
@@ -207,6 +220,7 @@
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
+    if(d.view==="open"||d.view==="history"){ $("closeSlip").click();go(d.view);return; }
     if(d.view || d.competition || d.league!==undefined){
       toggleMenu(false);
       competition=d.competition||"";
@@ -270,10 +284,6 @@
       ${s.legs.map(l=>`<div>${esc(l.match)} <b>${esc(l.home_score)} – ${esc(l.away_score)}</b> ${esc(clock(l))}<br>${esc(l.key)} · ${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</div>`).join("")}
       Stake ${ghs(s.stake)} · ${s.status==="OPEN"?"Potential return "+ghs(s.potential):"Paid "+ghs(s.payout)}</article>`;
   }
-  function renderTickets(){
-    $("matches").innerHTML=`<h2>${view==="open"?"Open Bets":"Bet History"}</h2>`+
-      (tickets[view].map(ticket).join("")||`<div class="empty">${U.session.get()?"No bets here yet.":"Sign in to view bets."}</div>`);
-  }
   const cup=$("cup");
   cup.oncancel=e=>e.preventDefault();
   function celebrate(){
@@ -297,6 +307,7 @@
     try{
       const [board,my]=await Promise.all([api(""),U.session.get()?api("/bets"):null]);
       if(board.ok)data=board.data;
+      ticketError=!!my&&!my.ok;
       if(my?.ok)tickets=my.data;
       if(!my)tickets={open:[],history:[],wins:[]};
       render();slip();celebrate();

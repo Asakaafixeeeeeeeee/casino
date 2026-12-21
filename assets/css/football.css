@@ -267,3 +267,57 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
  .sports .slideControls{position:absolute;bottom:48px;left:-5px;right:-5px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
  .sports .slideControls button{pointer-events:auto;background:#090b0ee6;border-radius:50%;width:30px;height:30px;font:24px/28px Arial;padding:0;color:#ffc83d}
 }
+
+/* Football ticket lists */
+.sports.ticketMode :is(.hub,#book,#findTeam,#showSlip){display:none}
+.sports.ticketMode .mast{background:var(--bg-raised);border:0}
+.ticketMode .mast>div,#ticketList{max-width:760px;margin:auto}
+#ticketList{background:var(--surface);padding-bottom:48px}
+.ticketTop,.ticketTabs,.ticketFilters,#ticketList article :is(header,footer),.amount,.codeLeg div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ticketTop,.ticketTabs{background:var(--bg-raised);color:var(--yellow)}
+.ticketTop{padding:0 6px 6px;font-size:13px}
+.ticketTabs{padding:0 10%;gap:5px;color:var(--muted)}
+.sports .ticketTabs button{background:var(--surface-3);border-radius:6px 6px 0 0;flex:1;padding:15px 3px;font-weight:700}
+.sports .ticketTabs .active{background:var(--surface);color:var(--yellow);box-shadow:inset 0 3px var(--yellow)}
+.previewLabel{padding:8px;background:#3a2c15;text-align:center;color:#ffd479;font-size:12px}
+.noTickets{text-align:center;padding:26px 8px;border-bottom:1px solid var(--line)}
+.noTickets span,.noTickets strong,.noTickets a{display:block}
+.noTickets span{font-size:46px;margin-bottom:8px}
+.noTickets a,#ticketList .empty a{color:var(--yellow)}
+.recs{padding:16px}
+.recs summary{font-size:16px;font-weight:bold;cursor:pointer}
+.recs summary::marker{color:var(--yellow)}
+#ticketList small,.codeLeg,.legNames,.amount{font-size:13px;color:var(--muted)}
+.recs article,.activeTicket{margin:14px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg-raised)}
+#ticketList article header{padding:7px 10px;background:var(--surface-3)}
+.recs header strong,.activeTicket header span{color:var(--yellow)}
+.codeLeg,.ticketLeg{padding:8px 12px;border-bottom:1px solid var(--line-soft)}
+.codeLeg b,.amount b{color:white}
+.codeLeg div{font-size:12px;flex-wrap:wrap;gap:3px}
+.codeLeg time{color:var(--muted)}
+.sports .recs footer button{padding:12px;color:var(--yellow)}
+.sports .recs footer button:last-child,.activeTicket footer strong{background:var(--yellow);color:#151619;font-weight:bold}
+.ticketFilters{padding:12px;justify-content:flex-start;flex-wrap:wrap;font-size:12px}
+.sports .ticketFilters :is(button,input,select),.ticketFilters span{background:var(--surface-3);padding:8px 9px;border-radius:4px;color:var(--text);border:0}
+.sports .ticketFilters button.active,.ticketFilters span{background:#493716;color:var(--yellow)}
+.ticketFilters input{min-width:0;max-width:160px}
+.activeTicket{margin:0 12px 12px}
+.activeTicket small{display:block}
+.activeTicket footer{padding:12px;font-size:13px;line-height:1.8}
+.activeTicket footer strong{padding:6px 12px;border-radius:5px;text-align:center}
+.historyRow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;padding:12px 10px;border-top:1px solid var(--line-soft)}
+.historyRow time{text-align:center;color:var(--muted);font-size:14px}
+.historyRow time::first-line{font-size:20px;font-weight:700;color:white}
+#ticketList header.result-WIN{background:#087644}
+#ticketList header.result-LOST{background:#545b68}
+#ticketList header.result-VOID{background:#0c0f14;border:1px solid var(--line)}
+.amount{padding:5px 6px 0}
+.amount .paid{color:#59dea4;font-size:18px}
+.amount .zero{color:var(--muted);font-size:18px}
+.legNames{padding:8px 6px;margin-top:6px;border-top:1px solid var(--line)}
+#demoSlip{background:var(--surface);color:white;margin:auto;border:1px solid var(--line);border-radius:12px;width:min(92vw,410px);padding:20px}
+#demoSlip::backdrop{background:#000b}
+#demoSlip button{float:right;font-size:24px}
+#demoSlip b,#demoSlip strong{color:var(--yellow)}
+.dock [data-total]{position:relative}
+.dock [data-total]:not([data-total=""])::after{content:attr(data-total);position:absolute;top:3px;left:56%;background:#d5282e;color:white;border-radius:14px;padding:1px 5px}
