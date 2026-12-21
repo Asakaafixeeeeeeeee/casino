@@ -24,12 +24,41 @@ import { FeedbackError, listTransactions, saveFeedback } from "../services/accou
 import { requestWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
 import { getLimits, LimitError, selfExclude, setLimits } from "../services/responsibleGaming.js";
 import { convert } from "../services/conversions.js";
+import { createHmac } from "node:crypto";
 import { payoutConfig, verifyReceiver } from "../services/moolre.js";
 import { dismissReview, publishedReviews, reviewPrompt, ReviewError, submitReview } from "../services/reviews.js";
 import { FxError, quoteConversion } from "../services/fxRates.js";
 
 export function balancesRouter(db: Pool): Router {
   const r = Router();
+  const nameChecks = new Map<string, {until:number, count:number}>();
+  r.post("/withdraw/verify-name", async(req:Request,res:Response,next:NextFunction)=>{
+    try {
+      const user = requireUser(req);
+      res.setHeader("Cache-Control","private, no-store");
+      const name = String(req.body?.full_name || "").normalize("NFC").replace(/\s+/g," ").trim();
+      if (!name.includes(" ") || name.length > 60) {
+        res.status(400).json({message:"Enter your full registered MoMo name."}); return;
+      }
+      const config = payoutConfig(), secret = process.env.ACCOUNTS_INTERNAL_SECRET;
+      if (!config || !secret || secret.length < 16) {
+        res.status(503).json({message:"Name verification is unavailable."}); return;
+      }
+      const now = Date.now();
+      for (const [id,check] of nameChecks) if (check.until <= now) nameChecks.delete(id);
+      const check = nameChecks.get(user.id) || {until:now+600000,count:0};
+      nameChecks.set(user.id,check);
+      if (++check.count > 5) {
+        res.status(429).json({message:"Too many checks. Try again in 10 minutes."}); return;
+      }
+      const result = await verifyReceiver(config,user.phone,name);
+      if ("error" in result) { res.status(409).json({message:result.message}); return; }
+      const expires = Date.now()+120000;
+      const proof = createHmac("sha256",secret)
+        .update(JSON.stringify(["momo-full-name-v1",user.accountId,user.phone,name,expires])).digest("hex");
+      res.json({proof,expires});
+    } catch(error) { next(error); }
+  });
   const checkedAt=new Map<string,number>();
   r.get("/withdraw/recipient", async(req:Request,res:Response,next:NextFunction)=>{
     try {

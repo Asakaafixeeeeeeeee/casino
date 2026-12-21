@@ -411,26 +411,34 @@ async function main() {
 
     "GET /api/me": async (req) => {
       const user = await signedIn(req);
-      return { body: { user: { ...publicUser(user), display_name: user.display_name || user.username } } };
+      return { body: { user: publicUser(user) } };
     },
 
     "POST /api/me/name": async (req, body) => {
       const user = await signedIn(req);
-      const display = tidyName(body.display_name);
-      if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'-]{1,29}$/u.test(display) ||
-          RESERVED.includes(display.toLowerCase().replace(/[ .'-]/g, ""))) {
-        throw new HttpError(400, "Choose a personal name of 2 to 30 characters.");
-      }
+      const name = tidyName(body.full_name);
+      const problem = fullNameProblem(name);
+      if (problem) throw new HttpError(400, problem);
       const wait = lockedFor(user);
       if (wait) throw new HttpError(429, "Try again in " + wait + " seconds.");
       if (!(await checkPassword(String(body.current || ""), user.password_hash))) {
         const { lockS } = await failedAttempt(user);
         throw new HttpError(lockS ? 429 : 401, lockS ? "Try again in " + lockS + " seconds." : "Your current password is incorrect.");
       }
-      const saved = await db.query("UPDATE users SET display_name=$2, failed_logins=0, locked_until=NULL WHERE id=$1 AND password_hash=$3 RETURNING id",
-        [user.id, display, user.password_hash]);
+      const secret = process.env.ACCOUNTS_INTERNAL_SECRET || "";
+      const { expires, proof } = body;
+      if (secret.length < 16) throw new HttpError(503, "Name verification is unavailable.");
+      const expected = crypto.createHmac("sha256", secret)
+        .update(JSON.stringify(["momo-full-name-v1", String(user.id), user.phone, name, expires])).digest();
+      if (!Number.isSafeInteger(expires) || expires <= Date.now() || expires > Date.now()+120000 ||
+          typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof) ||
+          !crypto.timingSafeEqual(expected, Buffer.from(proof, "hex"))) {
+        throw new HttpError(403, "Verify your registered MoMo name again.");
+      }
+      const saved = await db.query("UPDATE users SET full_name=$2, failed_logins=0, locked_until=NULL WHERE id=$1 AND password_hash=$3 RETURNING id",
+        [user.id, name, user.password_hash]);
       if (!saved.rows.length) throw new HttpError(409, "Sign in again before updating your name.");
-      return { body: { display_name: display } };
+      return { body: { full_name: name } };
     },
 
     /* the player's default currency, changed from the balance menu on the site */

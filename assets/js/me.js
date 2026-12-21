@@ -66,17 +66,10 @@
   const TIERS = [[0, 1], [1000, 2], [5000, 3], [20000, 4]];
   let transactions = [];
 
-  let nameChanged=false;
-  function showName(name) {
+  if (session) {
+    const name = session.name || "Player";
     $("meName").textContent = name;
     $("meAvatar").textContent = name.trim().charAt(0).toUpperCase() || "V";
-  }
-  if (session) {
-    showName(session.name || "Player");
-    U.api("/api/me").then(r=>{
-      if (!nameChanged && r.ok && r.data.user?.display_name && U.session.get()?.token===session.token)
-        showName(r.data.user.display_name);
-    });
     $("meAcct").textContent = maskId(session.phone);
 
     const next = new Date();
@@ -276,31 +269,41 @@
     accountSettings() {
       if(!session)return;
       sheet("Account settings",`<form>
-        <p class="me-sheet-note">Your account name appears on Me. Your sign-in details and registered MoMo name stay the same.</p>
-        <div class="field"><label for="accountName">Account name</label>
-        <input id="accountName" autocomplete="nickname" required minlength="2" maxlength="30" style="font-size:16px"></div>
+        <p class="me-sheet-note">Enter the full name registered to your MoMo number. Your username stays the same.</p>
+        <div class="field"><label for="accountName">Registered full name</label>
+        <input id="accountName" autocomplete="name" required maxlength="60" style="font-size:16px"></div>
         <div class="field"><label for="accountCurrent">Current password</label>
         <input id="accountCurrent" type="password" autocomplete="current-password" required style="font-size:16px"></div>
         <p class="me-sheet-status" role="status"></p>
         <button class="btn btn-primary btn-lg btn-block" type="submit">Save name</button></form>`,body=>{
         const input=body.querySelector("#accountName"), password=body.querySelector("#accountCurrent");
         const save=body.querySelector("button"), status=body.querySelector("[role=status]");
-        input.value=$("meName").textContent;
+        input.disabled=save.disabled=true;
+        U.api("/api/me").then(r=>{
+          if(U.session.get()?.token!==session.token)return;
+          if(!r.ok||!r.data.user){status.textContent="Unable to load your account. Reopen Settings to retry.";return;}
+          input.value=r.data.user.full_name||"";
+          input.disabled=save.disabled=false;
+        });
         body.querySelector("form").onsubmit=async e=>{
           e.preventDefault();
           if(save.disabled||U.session.get()?.token!==session.token)return;
           save.disabled=true;
           status.classList.remove("ok");
-          status.textContent="Saving...";
-          const r=await U.api("/api/me/name",{body:{display_name:input.value,current:password.value}});
+          status.textContent="Checking your MoMo name...";
+          input.readOnly=true;
+          const full_name=input.value;
+          const checked=await U.paymentApi("/api/user/withdraw/verify-name",{body:{full_name},timeout:12000});
+          if(U.session.get()?.token!==session.token){password.value="";return;}
+          const r=checked.ok ? await U.api("/api/me/name",{body:{
+            full_name,current:password.value,expires:checked.data.expires,proof:checked.data.proof
+          }}) : checked;
           password.value="";
-          save.disabled=false;
-          if(!r.ok||!r.data.display_name){status.textContent=r.data.error||"Unable to save name.";return;}
-          nameChanged=true;
-          showName(r.data.display_name);
-          input.value=r.data.display_name;
+          input.readOnly=save.disabled=false;
+          if(!r.ok||!r.data.full_name){status.textContent=r.data.message||r.data.error||"Unable to save name.";return;}
+          input.value=r.data.full_name;
           status.classList.add("ok");
-          status.textContent="Account name saved.";
+          status.textContent="Registered full name saved.";
         };
       });
     },

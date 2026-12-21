@@ -31,18 +31,29 @@ async function server(env = {}) {
 const PW = "Sup3r-secret!";
 const player = (n) => ({ phone: "024" + String(1000000 + n).slice(-7), password: PW, dob: "1990-05-17", country: "GH", currency: "GHS", full_name: "Ama Mensah", accept_deposit_terms: true });
 
-test("Account name changes require password and leave payout identity and login unchanged", async t=>{
-  const s=await server();t.after(s.stop);
+test("Account name changes require password and fresh MoMo verification", async t=>{
+  const {randomBytes,createHmac}=await import("node:crypto");
+  const secret=randomBytes(32).toString("hex");
+  const s=await server({ACCOUNTS_INTERNAL_SECRET:secret});t.after(s.stop);
   const reg=await s.call("POST","/api/register",player(91));
   const auth={authorization:"Bearer "+reg.body.token};
-  const change=(display_name,current=PW)=>s.call("POST","/api/me/name",{display_name,current,full_name:"Other Person"},auth);
-  assert.equal((await change("New Name","wrong")).status,401);
+  const session=async()=> (await s.call("GET","/api/session/verify",null,auth)).body.user;
+  const user=await session();
+  const sign=expires=>({expires,proof:createHmac("sha256",secret)
+    .update(JSON.stringify(["momo-full-name-v1",String(user.id),user.phone,"Nana Mensah",expires])).digest("hex")});
+  const valid=sign(Date.now()+100000);
+  const change=(full_name,check={},current=PW)=>s.call("POST","/api/me/name",{full_name,current,...check},auth);
+  assert.equal((await change("Nana Mensah",valid,"wrong")).status,401);
   assert.equal((await change("Admin")).status,400);
-  assert.equal((await change("  Nana   K  ")).status,200);
+  assert.equal((await change("Nana Mensah")).status,403);
+  assert.equal((await change("Nana Mensah",sign(Date.now()-1000))).status,403);
+  assert.equal((await change("Other Name",valid)).status,403);
+  assert.equal((await session()).full_name,player(91).full_name);
+  assert.equal((await change("  Nana   Mensah  ",valid)).status,200);
   const me=(await s.call("GET","/api/me",null,auth)).body.user;
-  assert.equal(me.display_name,"Nana K");
   assert.equal(me.username,reg.body.user.username);
-  assert.equal(me.full_name,player(91).full_name);
+  assert.equal(me.full_name,"Nana Mensah");
+  assert.equal((await session()).full_name,me.full_name);
 });
 
 test("Sign up, log in, log out: a logged-out token is dead", async (t) => {
