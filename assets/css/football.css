@@ -463,6 +463,10 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .foundPlayer small{display:block}
 #fixtureSearch .simLauncher:not([hidden]){display:grid;bottom:calc(15px + env(safe-area-inset-bottom))}
 
+.sports .game>.teams{min-width:0;overflow-wrap:anywhere}
+.sports .game>.gameOdds{grid-column:2;min-width:0}
+.sports .gameOdds .odd svg{display:block;margin:2px auto;color:var(--muted)}
+.sports .game>.timeline{grid-column:1/-1;overflow-wrap:anywhere;color:var(--muted)}
 .sports .timeline{display:flex;flex-wrap:wrap;gap:4px 10px;padding:2px 0 4px;font-size:11px;color:#5d6470}.sports .timeline .away{margin-left:auto}
 .sports .cashout{background:var(--green);color:#fff;border:0;border-radius:4px;padding:6px 10px;font-weight:700;line-height:1.2;cursor:pointer}.sports .cashout:disabled{opacity:.6}
 .sports .alerts{display:block;width:100%;margin:8px 0;padding:10px;border:0;border-radius:4px;background:var(--bright);color:#1b1e25;font-weight:700;cursor:pointer}
