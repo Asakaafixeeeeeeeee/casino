@@ -1,3 +1,4 @@
+import {liveModel} from "./liveModel.js";
 import type { Pool, PoolClient } from "pg";
 import { postMovement,SystemAccount } from "./balanceService.js";
 import { assertGameOpen,assertStakeAllowed } from "../games/availability.js";
@@ -45,10 +46,11 @@ export async function placeSports(db:Pool,userId:string,input:{stake:number;key:
     const ids=picks.map(p=>p.id);
     await c.query(`SELECT f.id FROM football_fixtures f JOIN football_markets m ON f.id=m.fixture_id
       WHERE m.id=ANY($1::uuid[]) ORDER BY f.id,m.id FOR UPDATE OF f,m`,[ids]);
-    const lines=(await c.query(`SELECT p.*,m.max_stake m_stake,m.max_payout m_payout,f.max_stake f_stake,f.max_payout f_payout
+    const lines=(await c.query(`SELECT p.*,f.status,f.source,f.home_score,f.away_score,f.extra,sports_seconds(f) seconds,m.max_stake m_stake,m.max_payout m_payout,f.max_stake f_stake,f.max_payout f_payout
       FROM sports_prices p JOIN football_markets m ON m.id=p.id JOIN football_fixtures f ON f.id=p.fixture_id
       WHERE p.id=ANY($1::uuid[]) AND p.visible AND NOT p.locked`,[ids])).rows;
-    if(lines.length!==ids.length||new Set(lines.map(l=>l.fixture_id)).size!==ids.length||
+    for(const l of lines)Object.assign(l,liveModel(l)(l));
+    if(lines.some(l=>l.locked)||lines.length!==ids.length||new Set(lines.map(l=>l.fixture_id)).size!==ids.length||
       picks.some(p=>!lines.some(l=>l.id===p.id&&Number(l.odds)===p.odds)))invalid("Market closed or price changed. Reselect your picks.");
     const total=returns(stake,lines.map(l=>Number(l.odds)));
     const caps=(k:string)=>lines.map(l=>l[k]).filter(x=>x!==null).map(Number);
@@ -63,10 +65,13 @@ export async function placeSports(db:Pool,userId:string,input:{stake:number;key:
 }
 /** Current cash-out offer: stake × Π(placed odds / current odds) less 8%, only while every leg is still open. */
 async function offer(c:Pool|PoolClient,slipId:string){
-  const {rows}=await c.query(`SELECT s.stake,s.potential,b.odds placed,p.odds now,p.locked,p.visible
-    FROM sports_slips s JOIN sports_legs b ON b.slip=s.id JOIN sports_prices p ON p.id=b.line WHERE s.id=$1 AND s.status='OPEN'`,[slipId]);
+  const {rows}=await c.query(`SELECT s.stake,s.potential,b.odds placed,p.odds,p.key,p.name,p.locked,p.visible,
+    f.status,f.source,f.home_score,f.away_score,f.extra,sports_seconds(f) seconds
+    FROM sports_slips s JOIN sports_legs b ON b.slip=s.id JOIN sports_cashout_prices p ON p.id=b.line
+    JOIN football_fixtures f ON f.id=p.fixture_id WHERE s.id=$1 AND s.status='OPEN'`,[slipId]);
+  for(const row of rows)Object.assign(row,liveModel(row)(row,true));
   if(!rows.length||rows.some(r=>r.locked||!r.visible))return null;
-  const value=rows.reduce((v,r)=>v*Number(r.placed)/Number(r.now),Number(rows[0].stake))*0.92;
+  const value=rows.reduce((v,r)=>v*Number(r.placed)/Number(r.odds),Number(rows[0].stake))*0.92;
   return Math.floor(Math.min(value,Number(rows[0].potential))*100)/100;
 }
 export async function sportsTickets(db:Pool,userId:string){
@@ -87,7 +92,7 @@ export async function cashOut(db:Pool,userId:string,id:string,expected:number){
   return transaction(db,async c=>{
     const s=(await c.query("SELECT id FROM sports_slips WHERE id=$1 AND user_id=$2 AND status='OPEN' FOR UPDATE",[id,userId])).rows[0];
     if(!s)invalid("This bet is already settled.");
-    await c.query(`SELECT m.id FROM sports_legs b JOIN football_markets m ON m.id=b.line WHERE b.slip=$1 ORDER BY m.id FOR UPDATE OF m`,[id]);
+    await c.query(`SELECT m.id FROM sports_legs b JOIN football_markets m ON m.id=b.line JOIN football_fixtures f ON f.id=m.fixture_id WHERE b.slip=$1 ORDER BY f.id,m.id FOR UPDATE OF f,m`,[id]);
     const value=await offer(c,id);
     if(value===null||value<0.01)invalid("Cash out is suspended right now.");
     if(value!==expected)invalid("Cash out value changed to "+ghs(value)+". Try again.");

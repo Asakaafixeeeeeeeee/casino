@@ -1,3 +1,4 @@
+import {liveModel} from "./liveModel.js";
 import type { Pool } from "pg";
 import { sportmonksFeed, sportmonksCoverage } from "./sportmonks.js";
 import { AdminError, logAction } from "./admin.js";
@@ -35,6 +36,10 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
               ORDER BY starts_at LIMIT 100`),
   ]);
   const active = settings.rows[0]?.enabled === true;
+  for(const row of custom.rows)if(row.status==="LIVE"){
+    const quote=liveModel(row);
+    for(const market of row.markets)Object.assign(market,quote(market));
+  }
   const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
   const configured = !primary && active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
   const sm = active && env.SPORTMONKS_API_TOKEN?.trim();

@@ -336,7 +336,10 @@
       f.seconds=Math.min(cap,Number(f.seconds||0)+1);
     };
     data.fixtures.forEach(step);
-    for(const s of tickets.open)s.legs.forEach(step);
+    for(const s of tickets.open){
+      s.legs.forEach(step);
+      if(s.legs.some(l=>l.status==="LIVE"&&Number(l.seconds)>=89*60))s.cashout=null;
+    }
     if(view==="open"||details.simulating())render();
     else {
       const byId=new Map(data.fixtures.filter(live).map(f=>[String(f.id),f]));
