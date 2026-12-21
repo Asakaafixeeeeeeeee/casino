@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { sportmonksFeed, sportmonksCoverage } from "./sportmonks.js";
 import { AdminError, logAction } from "./admin.js";
 
 const DATA_API = "https://api.football-data.org/v4";
@@ -34,7 +35,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
   const active = settings.rows[0]?.enabled === true;
   const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
   const configured = !primary && active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
-  const feed = !active
+  const sm = active && env.SPORTMONKS_API_TOKEN?.trim();
+  const feed = sm ? await sportmonksFeed(sm) : !active
     ? { status: "unavailable", message: "Football information is currently disabled.", fixtures: [] }
     : configured
     ? await footballDataFeed(env.FOOTBALL_DATA_API_KEY!.trim())
@@ -48,7 +50,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
   return {
     enabled: active,
     wagering_enabled: active && !!settings.rows[0]?.wagering_enabled,
-    provider: primary ? {id:"SportyBet", status:"available",message:null} : { id: "football-data.org", status: feed.status, message: feed.message ?? null },
+    provider: primary && !sm ? {id:"SportyBet", status:"available",message:null} : { id: sm ? "Sportmonks" : "football-data.org", status: feed.status, message: feed.message ?? null },
     leagues: active ? feed.fixtures.map((f) => ({ id: f.competitionId, name: f.league, country: f.country, source: "provider" })) : [],
     fixtures: active ? [
       ...feed.fixtures,
@@ -228,8 +230,9 @@ export async function footballManagement(db: Pool) {
   return {
     settings: settings.rows[0] ?? { enabled: false, wagering_enabled: false },
     provider: {
-      id: "football-data.org",
-      api_key_configured: !!process.env.FOOTBALL_DATA_API_KEY?.trim(),
+      id: process.env.SPORTMONKS_API_TOKEN?.trim() ? "Sportmonks" : "football-data.org",
+      api_key_configured: !!(process.env.SPORTMONKS_API_TOKEN?.trim() || process.env.FOOTBALL_DATA_API_KEY?.trim()),
+      coverage: process.env.SPORTMONKS_API_TOKEN?.trim() ? await sportmonksCoverage(process.env.SPORTMONKS_API_TOKEN.trim()) : undefined,
       commercial_rights_confirmed: process.env[RIGHTS_FLAG] === "true",
       odds_provider_configured: !!(process.env.SPORTYBET_LIVE_URL && process.env.SPORTYBET_PENDING_URL),
     },

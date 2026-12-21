@@ -13,6 +13,7 @@
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
+    if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return "LIVE";
     if(f.status==="SCHEDULED") return new Date(f.starts_at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"});
     if(f.status==="HALF_TIME") return "HT";
     if(f.status!=="LIVE") return f.status.replace("_"," ");
