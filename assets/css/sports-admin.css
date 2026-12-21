@@ -1,0 +1,79 @@
+.matchDesk{display:grid;gap:16px;margin:16px 0;color-scheme:dark;min-width:0;container-type:inline-size;--edge:#353842;--gold:#ffca49;--ink:#111317}
+.matchDesk *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.matchDesk .deskCard{padding:16px;border:1px solid var(--edge);border-radius:14px;background:#191b21;color:#f6f7fb;scroll-margin-top:90px}
+.matchDesk .deskBar,.matchDesk summary,.matchDesk .switchRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.matchDesk h3{font-size:16px;margin:0;letter-spacing:-.25px}
+.matchDesk .deskBar{margin-bottom:14px}
+.matchDesk .deskBar>b{color:var(--gold);font-size:13px}
+.matchDesk p,.matchDesk small,.matchDesk .exposure,.matchDesk .fixtureList span:first-child{font-size:12px;line-height:1.5;color:#afb5c3}
+.matchDesk p{margin:10px 0}
+.matchDesk details,.matchDesk .matchActions,.matchDesk .fb-admin-form{margin-top:12px}
+.matchDesk details{border:1px solid var(--edge);background:#14161b;border-radius:9px;padding:0 12px}
+.matchDesk details[open]{padding-bottom:12px}
+.matchDesk summary{cursor:pointer;font-size:14px;font-weight:650;min-height:46px;list-style:none}
+.matchDesk summary::-webkit-details-marker{display:none}
+.matchDesk summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto;flex:none}
+.matchDesk details[open]>summary:after{transform:rotate(225deg);margin-top:5px}
+.matchDesk details[open]>summary{border-bottom:1px solid var(--edge)}
+.matchDesk .creator>summary,.matchDesk .marketsPanel>summary{color:var(--gold)}
+.matchDesk .fb-admin-form,.matchDesk .matchActions,.matchDesk .exposure,.matchDesk .logoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.matchDesk .fb-admin-form h4,.matchDesk .logoGrid,.matchDesk .logoGrid small,.matchDesk label:has(input[type=datetime-local]),.matchDesk [data-action=create] .switchRow,.matchDesk [data-action=create]>.btn{grid-column:1/-1}
+.matchDesk h4{margin:6px 0 0;font-size:12px;color:#bec3d0;letter-spacing:1px;text-transform:uppercase}
+.matchDesk .fb-admin-form label,.matchDesk .logoGrid b{font-size:12px;color:#c1c6d1;font-weight:550}
+.matchDesk :is(input:not([type=checkbox],[type=file]),select){width:100%;min-width:0;max-width:100%;height:43px;border:1px solid #3b3f49;background:var(--ink);border-radius:7px;color:white;padding:0 10px;font-size:16px;font-weight:400}
+.matchDesk :focus-visible,.matchDesk .uploadBox:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.matchDesk .btn{width:100%;min-height:43px;border:1px solid transparent;border-radius:7px;padding:9px 8px;white-space:normal;line-height:1.3;font-weight:700;font-size:13px;color:#181713;background:var(--gold);justify-content:center}
+.matchDesk .btn:hover,.matchDesk .fixtureList button:hover{filter:brightness(1.12)}
+.matchDesk .matchActions form,.matchDesk [data-action=undo],.matchDesk [data-action=remove_line]{display:block;margin:0}
+.matchDesk .matchActions{align-items:stretch;gap:8px}
+.matchDesk .matchActions .btn{height:100%}
+.matchDesk .matchActions form:only-child,.matchDesk .dangerZone form:last-child:nth-child(odd){grid-column:1/-1}
+.matchDesk :is(.matchActions,[data-action=wagering],[data-action=undo],[data-action=market]) .btn{background:#292c34;color:#f4f5fa;border-color:#414550}
+.matchDesk :is([data-action=pause],[data-action=resume],[data-action=kickoff],[data-action=second_half]) .btn{background:#41331c;color:var(--gold);border-color:#795c28}
+.matchDesk .dangerZone>summary,.matchDesk .dangerZone .btn,.matchDesk [data-action=remove_line] .btn{color:#ff9999}
+.matchDesk .dangerZone .btn,.matchDesk [data-action=remove_line] .btn{background:#311e24;border-color:#60313a}
+.matchDesk :is([data-action=undo],[data-action=remove_line]){margin-top:8px}
+.matchDesk [data-action=wagering]{align-items:center;grid-template-columns:1fr auto;border-top:1px solid var(--edge);padding-top:12px}
+.matchDesk .switchRow{justify-content:flex-start;min-height:42px;cursor:pointer}
+.matchDesk .switchRow input{appearance:none;display:block;flex:none;width:40px;height:23px;min-width:0;min-height:0;padding:3px;margin:0;border:0;border-radius:20px;background:#505665;cursor:pointer}
+.matchDesk .switchRow input:before{content:"";display:block;width:17px;height:17px;border-radius:50%;background:white}
+.matchDesk .switchRow input:checked{background:var(--gold)}
+.matchDesk .switchRow input:checked:before{transform:translateX(17px);background:var(--ink)}
+.matchDesk .logoGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.matchDesk .uploadBox{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;margin:7px 0;min-height:75px;padding:10px;border:1px dashed #737887;border-radius:8px;cursor:pointer;background:#20232b}
+.matchDesk .uploadBox input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-width:0;cursor:pointer}
+.matchDesk .uploadBox img{width:42px;height:42px;object-fit:contain}
+.matchDesk .uploadBox:has(img:not([hidden])) svg{display:none}
+.matchDesk .uploadBox svg{color:var(--gold);flex:none}
+.matchDesk .fixtureList{display:grid;gap:8px;max-height:310px;overflow:auto}
+.matchDesk .fixtureList button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:6px 10px;background:var(--ink);border:1px solid var(--edge);border-radius:9px;padding:12px;color:white;cursor:pointer;font-size:14px}
+.matchDesk .fixtureList button[aria-pressed=true]{border-color:#b78a32;background:#29251e}
+.matchDesk .fixtureList b{text-align:right;color:var(--gold)}
+.matchDesk .fixtureState{justify-self:end;font-size:10px;font-weight:750;letter-spacing:.5px;color:#bbc3d4;background:#303540;border-radius:5px;padding:5px 7px}
+.matchDesk [data-state=LIVE]{background:#103e32;color:#7ce6b4}
+.matchDesk [data-state=SCHEDULED]{background:#1e304c;color:#a7caff}
+.matchDesk :is([data-state=PAUSED],[data-state=HALF_TIME]){background:#46361e;color:var(--gold)}
+.matchDesk .scorePanel,.matchDesk .exposure>div{background:var(--ink);padding:12px;text-align:center;border-radius:9px}
+.matchDesk .scorePanel div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;font-size:14px;margin:9px 0}
+.matchDesk .scorePanel div b{font-size:22px;font-variant-numeric:tabular-nums}
+.matchDesk #sportsTimer{color:var(--gold);font-size:13px}
+.matchDesk .exposure{margin-top:8px;align-items:stretch;gap:8px}
+.matchDesk .exposure b{display:block;color:white;font-size:14px}
+.matchDesk .matchActions+h3,.matchDesk details+h3{margin-top:20px}
+.matchDesk [data-action=market]{grid-template-columns:1.3fr 1fr 76px;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:10px}
+.matchDesk .lineCard summary{flex-wrap:wrap;font-size:12px;color:#bfc6d3}
+.matchDesk .lineCard summary b{color:white;font-size:14px}
+@container (max-width:560px){
+ .matchDesk .deskCard{padding:12px}
+ .matchDesk .logoGrid{grid-template-columns:1fr}
+ .matchDesk .fb-admin-form{gap:9px}
+ .matchDesk [data-action=market]{grid-template-columns:1fr 1fr}
+ .matchDesk [data-action=market] button{grid-column:1/-1}
+ .matchDesk [data-action=wagering]{grid-template-columns:1fr}
+ .matchDesk .switchRow{justify-content:space-between;flex-direction:row-reverse}
+}
+@container (min-width:760px){
+ .matchDesk .matchActions,.matchDesk form:is([data-action=create],[data-action=event],[data-action=line],[data-action=copy]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .matchDesk [data-action=score]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .matchDesk .fixtureList{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

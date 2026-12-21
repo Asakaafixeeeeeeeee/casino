@@ -1,7 +1,7 @@
 ﻿window.sportsAdmin=async function(panel,d,api,escape,flash){
   const esc=x=>escape(String(x??""));
   const root=document.createElement("section");
-  root.className="adm-card";
+  root.className="matchDesk";
   panel.firstElementChild.after(root);
   const path="/football/control";
   let current="",store,selected="1X2";
@@ -29,7 +29,7 @@
   const ghs=n=>n==null?"—":"GHS "+Number(n).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
   const btn=(text,extra="")=>`<button class="btn btn-primary btn-sm" ${extra}>${text}</button>`;
   const field=(name,title,value="",type="text",attrs="required")=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
-  const check=(n,title,v)=>`<label><input type="checkbox" name="${n}" ${v?"checked":""}> ${title}</label>`;
+  const check=(n,title,v)=>`<label class="switchRow"><input role="switch" type="checkbox" name="${n}" ${v?"checked":""}> ${title}</label>`;
   const options=values=>values.map(v=>Array.isArray(v)?`<option value="${esc(v[0])}">${esc(v[1])}</option>`:`<option value="${esc(v)}">${esc(v)}</option>`).join("");
   const local=iso=>{const t=new Date(iso);return new Date(t-t.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const scores=m=>field("hs","Home score",m?.home_score??0,"number",'required min="0" max="99"')+
@@ -37,9 +37,20 @@
     field("extra1","1st half added min",m?.extra1??2,"number",'required min="0" max="30"')+
     field("extra","2nd half added min",m?.extra??4,"number",'required min="0" max="60"')+
     field("ht_minutes","Half-time break (min)",m?.ht_minutes??15,"number",'required min="0" max="60"');
-  const logos=()=>field("logo","League logo URL","","url","")+field("logo_file","…or upload league logo","","file",'accept="image/png,image/jpeg,image/webp"')+
-    field("home_logo","Home logo URL","","url","")+field("home_logo_file","…or upload home logo","","file",'accept="image/png,image/jpeg,image/webp"')+
-    field("away_logo","Away logo URL","","url","")+field("away_logo_file","…or upload away logo","","file",'accept="image/png,image/jpeg,image/webp"');
+  const logos=()=>`<div class="logoGrid">${[["logo","Competition"],["home_logo","Home team"],["away_logo","Away team"]].map(([key,title])=>
+    `<div><b>${title} logo</b><label class="uploadBox"><input name="${key}_file" type="file" accept="image/png,image/jpeg,image/webp">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>
+    <img hidden alt=""><span>Choose image</span></label><input name="${key}" type="url" aria-label="${title} logo URL" placeholder="Or paste image URL"></div>`).join("")}
+    <small>PNG, JPG or WebP up to 512 KB. An uploaded file takes priority over a URL.</small></div>`;
+  root.addEventListener("change",async e=>{
+    const file=e.target.files?.[0],box=e.target.closest(".uploadBox");
+    if(!box)return;
+    const img=box.querySelector("img"),label=box.querySelector("span");
+    img.hidden=true;label.textContent="Choose image";
+    if(!file)return;
+    try{img.src=await read(file);img.hidden=false;label.textContent=file.name;}
+    catch(err){e.target.value="";flash("error",esc(err.message));}
+  });
   const form=(action,html,confirmText="")=>`<form class="fb-admin-form" data-action="${action}" ${confirmText?`data-confirm="${esc(confirmText)}"`:""}>${html}</form>`;
   const quick=(action,text,confirmText="")=>form(action,btn(text),confirmText);
   function clock(m){
@@ -48,24 +59,44 @@
     const s=Number(m.seconds||0),min=Math.floor(s/60),cap=m.half===1?45:90;
     return (m.half===1?"1H ":"2H ")+(min>=cap?cap+"+"+(min-cap+1)+"'":String(min).padStart(2,"0")+":"+String(s%60).padStart(2,"0"))+(m.running?"":" paused");
   }
-  async function load(){
+  let draft=false, busy=false, revision=0;
+  root.addEventListener("input",e=>{if(e.target.closest("form"))draft=true;});
+  const status=m=>m.status==="LIVE"&&!m.running?"PAUSED":m.status;
+  const badge=m=>`<span class="fixtureState" data-state="${esc(status(m))}">${esc(status(m).replaceAll("_"," "))}</span>`;
+  const kickoff=m=>esc(new Date(m.starts_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}));
+  const editing=()=>draft||busy||root.contains(document.activeElement)||root.querySelector("details[open]");
+  async function load(background=false){
+    const request=++revision;
     const response=await api(path);
+    if(request!==revision||background&&editing())return;
     if(!response.ok)return flash("error","Could not load football controls.");
-    store=response.data;
-    store.loaded=Date.now();
+    const scroll=root.querySelector(".fixtureList")?.scrollTop||0;
+    store=response.data;store.loaded=Date.now();draft=false;
     current=store.matches.some(m=>m.id===current)?current:store.matches[0]?.id;
-    root.innerHTML=`<h3>Custom Match Builder</h3>
+    root.innerHTML=`<section class="deskCard"><div class="deskBar"><h3>Custom Match Builder</h3></div>
       ${form("wagering",check("enabled","Real-money wagering",d.settings.wagering_enabled)+btn("Save wagering"))}
-      <details><summary>Create pending match</summary>${form("create",
-        field("country","Country","Ghana")+field("league","Competition")+field("home","Home team")+field("away","Away team")+
-        field("start","Kickoff (local time)","","datetime-local")+scores()+
-        field("max_stake","Max stake per bet (GHS, optional)","","number",'min="1" step="0.01"')+
-        field("max_payout","Max payout per bet (GHS, optional)","","number",'min="1" step="0.01"')+
-        logos()+check("generate","Generate all markets with random odds",true)+btn("Publish match"))}</details>
-      <h3>Match controls</h3><select id="sportsFixture" style="width:100%">${store.matches.map(m=>
-        `<option value="${m.id}" ${m.id===current?"selected":""}>${esc(m.league)} · ${esc(m.home)} v ${esc(m.away)} · ${esc(m.status)} · ${esc(new Date(m.starts_at).toLocaleString())}</option>`).join("")}</select>
-      <div id="sportsTools"></div>`;
-    root.querySelector("select").onchange=e=>{current=e.target.value;draw();};
+      <details class="creator"><summary>Create pending match</summary>${form("create",
+        '<h4>Fixture</h4>'+field("country","Country","Ghana")+field("league","Competition")+field("home","Home team")+field("away","Away team")+
+        field("start","Kickoff (local time)","","datetime-local")+'<h4>Score & timing</h4>'+scores()+
+        '<h4>Optional limits (GHS)</h4>'+field("max_stake","Max stake per bet","","number",'min="1" step="0.01"')+
+        field("max_payout","Max payout per bet","","number",'min="1" step="0.01"')+
+        '<h4>Logos</h4>'+logos()+check("generate","Generate all markets with random odds",true)+btn("Publish match"))}</details></section>
+      <section class="deskCard"><div class="deskBar"><h3>Matches</h3><b>${store.matches.length}</b></div>
+      <div class="fixtureList">${store.matches.map(m=>`<button type="button" data-fixture="${esc(m.id)}" aria-pressed="${m.id===current}">
+        <span>${esc(m.league)} &middot; ${kickoff(m)}</span>${badge(m)}
+        <strong>${esc(m.home)} v ${esc(m.away)}</strong><b>${m.status==="SCHEDULED"?"Edit":esc(m.home_score)+" : "+esc(m.away_score)}</b></button>`).join("")}</div></section>
+      <section class="deskCard" id="sportsTools"></section>`;
+    root.querySelector(".fixtureList").scrollTop=scroll;
+    root.querySelectorAll("[data-fixture]").forEach(button=>button.onclick=()=>{
+      if(busy)return;
+      if(current!==button.dataset.fixture){
+        if(draft&&!confirm("Switch matches and discard unsaved match edits?"))return;
+        current=button.dataset.fixture;
+        root.querySelectorAll("[data-fixture]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+        draw();
+      }
+      root.querySelector("#sportsTools").scrollIntoView({block:"start"});
+    });
     draw();
   }
   function exposureOf(lineId){return store.exposure.find(e=>e.line===lineId);}
@@ -84,33 +115,37 @@
       field("drift","Move every 15s",l?.drift??0,"number",'step="0.001" min="-1" max="1"')+
       check("visible","On",l?.visible??true)+check("locked","Lock",l?.locked)+
       (l?check("reset","Restore base odds",false):"")+btn(l?"Save price":"Add selection");
-    tools.innerHTML=`<p><b>${esc(m.home)} ${esc(m.home_score)} – ${esc(m.away_score)} ${esc(m.away)}</b> · <b id="sportsTimer">${esc(clock(m))}</b></p>
-      <p>Open stakes on this match: <b>${ghs(staked)}</b> · Largest potential payout on one selection: <b>${ghs(worst)}</b></p>
-      ${custom&&open?`<div class="fb-admin-row" style="display:flex;flex-wrap:wrap;gap:6px">
+    tools.innerHTML=`<div class="deskBar"><h3>Match controls</h3>${badge(m)}</div>
+      <div class="scorePanel"><small>${esc(m.league)} &middot; ${kickoff(m)}</small>
+      <div><strong>${esc(m.home)}</strong><b>${esc(m.home_score)} : ${esc(m.away_score)}</b><strong>${esc(m.away)}</strong></div>
+      <b id="sportsTimer">${esc(clock(m))}</b></div>
+      <div class="exposure"><div>Open stakes<b>${ghs(staked)}</b></div><div>Largest payout per pick<b>${ghs(worst)}</b></div></div>
+      ${custom&&open?`<div class="matchActions">
         ${m.status==="SCHEDULED"?quick("kickoff","Kick off now","Start this match now?"):""}
         ${m.status==="LIVE"&&m.running?quick("pause","Pause clock"):""}
         ${m.status==="LIVE"&&!m.running?quick("resume","Resume clock"):""}
         ${m.status==="LIVE"&&m.half===1?quick("halftime","Half time now"):""}
         ${m.status==="HALF_TIME"?quick("second_half","Start 2nd half now"):""}
         ${running?quick("end","Full time","End the match now and settle bets?"):""}
+        ${quick("generate","Generate missing markets")}
+      </div><details class="dangerZone"><summary>Refunds & deletion</summary><div class="matchActions">
         ${quick("postpone","Postpone & refund","Postpone this match? Every open bet on it is refunded.")}
         ${quick("cancel","Abandon & refund","Abandon this match? Every open bet on it is refunded.")}
         ${quick("delete","Delete","Delete this match? Matches with bets are abandoned and refunded instead.")}
-        ${quick("generate","Generate missing markets")}
-      </div>`:""}
-      ${custom&&running?`<h3>Match events</h3>${form("event",`<select name="kind">${options(EVENTS)}</select><select name="team"><option value="home">${esc(m.home)}</option><option value="away">${esc(m.away)}</option></select>`+
-        field("player","Player (optional)","","text","")+btn("Add event"))}${quick("undo","↶ Undo last event","Remove the last event (and its goal, if any)?")}
+      </div></details>`:""}
+      ${custom&&running?`<h3>Match events</h3>${form("event",`<label>Event<select name="kind">${options(EVENTS)}</select></label><label>Team<select name="team"><option value="home">${esc(m.home)}</option><option value="away">${esc(m.away)}</option></select></label>`+
+        field("player","Player (optional)","","text","")+btn("Add event"))}${quick("undo","Undo last event","Remove the last event (and its goal, if any)?")}
         <p>${events.slice(-12).map(e=>`${esc(e.minute)}' ${esc(e.kind)} ${esc(e.team==="home"?m.home:m.away)} ${esc(e.player)}`).join(" · ")||"No events yet."}</p>`:""}
-      ${custom&&open?form("score",scores(m)+btn("Update score & time")):""}
+      ${custom&&open?'<details><summary>Score & timing</summary>'+form("score",scores(m)+btn("Update score & time"))+'</details>':""}
       ${custom&&m.status==="SCHEDULED"?form("reschedule",field("start","New kickoff","" ,"datetime-local")+btn("Change kickoff")):""}
       ${custom?`<details><summary>Copy / repeat this match</summary>${form("copy",field("start","First kickoff",local(m.starts_at),"datetime-local")+
         field("repeat","How many matches",1,"number",'min="1" max="52"')+field("every","Every (days)",7,"number",'min="0" max="30"')+btn("Create copies"))}</details>`:""}
       <details><summary>Logos & limits</summary>${form("logos",logos()+btn("Save logos"))}
         ${form("limits",field("max_stake","Max stake per bet (GHS)",m.max_stake??"","number",'min="1" step="0.01"')+field("max_payout","Max payout per bet (GHS)",m.max_payout??"","number",'min="1" step="0.01"')+btn("Save match limits"))}</details>
-      <h3>Markets</h3><p>Pick a market or type a new name. Betting locks automatically: at 44:00 until half time, through half time, until 46:00 in the second half, for 15–20 s after a goal, penalty, red card or VAR, and from 88:00.</p>
+      <details class="marketsPanel"><summary>Markets & odds</summary><p>Pick a market or type a new name. Betting locks automatically: at 44:00 until half time, through half time, until 46:00 in the second half, for 15–20 s after a goal, penalty, red card or VAR, and from 88:00.</p>
       <datalist id="catalog">${options(markets)}</datalist>
       <input list="catalog" aria-label="Market" id="sportsMarket" value="${esc(selected)}">
-      <div id="sportsLines"></div>`;
+      <div id="sportsLines"></div></details>`;
     const market=tools.querySelector("#sportsMarket");
     function refresh(){
       selected=market.value.trim();
@@ -122,14 +157,13 @@
           return form("market",`<input type="hidden" name="scope" value="${scope}">`+check("visible",title+" on",r?.visible??true)+check("locked","Lock",r?.locked)+btn("Apply"));
         }).join("")+
         (m.status==="FINISHED"&&mine.some(l=>!l.result)?form("winner",`<select name="selection">${options(mine.map(l=>l.selection))}</select>`+btn("Grade market: this selection won"),"Grade this whole market and settle bets?"):"")+
-        form("line",lineFields())+mine.map(l=>{
+        '<details><summary>Add selection</summary>'+form("line",lineFields())+'</details>'+mine.map(l=>{
           const x=exposureOf(l.id);
-          return `<p><b>${esc(l.selection)}</b> @ ${esc(l.manual??l.odds)} · ${l.effective_visibility?"Visible":"Hidden"} · ${l.effective_lock?"Locked":"Open"} ${esc(l.result)}
-            · ${x?`${x.bets} bets, staked ${ghs(x.staked)}, pays ${ghs(x.liability)}`:"no bets"}</p>`+
+          return `<details class="lineCard"><summary><b>${esc(l.selection)}</b> @ ${esc(l.manual??l.odds)} · ${l.effective_visibility?"Visible":"Hidden"} · ${l.effective_lock?"Locked":"Open"} ${esc(l.result)}</summary><p>Exposure · ${x?`${x.bets} bets, staked ${ghs(x.staked)}, pays ${ghs(x.liability)}`:"no bets"}</p>`+
           (m.status==="FINISHED"&&!l.result?form("result",`<input type="hidden" name="line" value="${l.id}"><select name="result">${options(["WIN","LOSS","VOID","HALF_WIN","HALF_LOSS"])}</select>`+btn("Grade selection"),"Grade this selection and settle affected bets?"):
             l.result?"":form("line",lineFields(l))+
             form("limits",`<input type="hidden" name="line" value="${l.id}">`+field("max_stake","Max stake",l.max_stake??"","number",'min="1" step="0.01"')+field("max_payout","Max payout",l.max_payout??"","number",'min="1" step="0.01"')+btn("Save limits"))+
-            form("remove_line",`<input type="hidden" name="line" value="${l.id}">`+btn("Remove selection"),"Remove this selection?"));
+            form("remove_line",`<input type="hidden" name="line" value="${l.id}">`+btn("Remove selection"),"Remove this selection?"))+"</details>";
         }).join("");
     }
     market.oninput=refresh;refresh();
@@ -144,6 +178,9 @@
     for(const box of f.querySelectorAll("[type=checkbox]"))b[box.name]=box.checked;
     if(f.dataset.confirm&&!confirm(f.dataset.confirm))return;
     if(b.action==="wagering"&&b.enabled&&!confirm("Enable real-money bets for published football markets?"))return;
+    if(busy)return;
+    busy=true;revision++;
+    const panels=[...root.querySelectorAll("details[open]")].map(x=>x.querySelector("summary").textContent);
     f.querySelector("button").disabled=true;
     try{
       if(b.start)b.start=new Date(b.start).toISOString();
@@ -158,8 +195,13 @@
       if(["create","copy"].includes(b.action))current=res.data.id;
       if(b.action==="wagering")d.settings.wagering_enabled=b.enabled;
       flash("ok","Football settings saved.");await load();
+      if(["create","copy"].includes(b.action)){
+        root.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"center"});
+      }else{
+        for(const x of root.querySelectorAll("details"))if(panels.includes(x.querySelector("summary").textContent))x.open=true;
+      }
     }catch(error){flash("error",esc(error.message));}
-    finally{if(f.isConnected)f.querySelector("button").disabled=false;}
+    finally{busy=false;if(f.isConnected)f.querySelector("button").disabled=false;}
   };
   const timer=setInterval(()=>{
     if(!root.isConnected)return clearInterval(timer);
@@ -173,7 +215,7 @@
   },1000);
   const reload=setInterval(()=>{
     if(!root.isConnected)return clearInterval(reload);
-    if(!root.contains(document.activeElement)&&store&&Date.now()-store.loaded>15000)load();
+    if(!editing()&&store&&Date.now()-store.loaded>15000)load(true);
   },5000);
   await load();
 };
