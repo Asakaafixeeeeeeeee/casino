@@ -408,3 +408,33 @@ body:has(#simSheet[open]){overflow:hidden}
  #desktopSim strong:last-child{color:#121212;background:var(--yellow)}
  .sports .simLauncher{display:none}
 }
+
+body:has(#fixtureSearch[open]){overflow:hidden}
+#fixtureSearch{margin:auto;border:none;padding:0;width:min(100%,800px);height:100dvh;max-height:none;max-width:none;overflow-y:auto;overscroll-behavior:contain;color:var(--text);background:var(--bg-raised)}
+#fixtureSearch::backdrop{background:#08090be0}
+#fixtureSearch header{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:2px solid var(--orange);padding:calc(10px + env(safe-area-inset-top)) 12px 10px 4px;display:flex;align-items:center;gap:5px}
+#fixtureSearch header button{color:var(--yellow);font-size:23px}
+#fixtureQuery{flex:1;min-width:0;font-size:16px;border:1px solid var(--line);background:var(--surface-3);border-radius:7px;padding:11px;color:white}
+#fixtureResults{padding:10px 14px calc(130px + env(safe-area-inset-bottom))}
+#fixtureResults h3{font-size:16px;margin:16px 0 10px}
+#fixtureResults p,.foundGame small,.foundPlayer small{color:var(--muted);font-size:13px}
+.searchHeading,.recentQuery,.foundTeams span{display:flex;justify-content:space-between;align-items:center}
+.searchHeading button,.recentQuery button:last-child{color:var(--muted);font-size:13px}
+.recentQuery button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
+.recentQuery{border-bottom:1px solid var(--line-soft)}
+#fixtureSearch .recentQuery button:last-child{font-size:20px}
+.trending{display:flex;gap:8px;flex-wrap:wrap}
+#fixtureSearch .trending button{background:var(--surface-2);border-radius:6px;color:var(--yellow);font-size:13px}
+#fixtureSearch .strip .on,.foundGame small b,.foundTeams b{color:var(--yellow)}
+.foundGame,.searchLegend{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:center;background:var(--surface);padding:9px;border-bottom:1px solid var(--line)}
+.searchLegend{display:flex;justify-content:flex-end;background:var(--surface-2);font-size:12px;color:var(--muted)}
+.searchLegend span{width:18.666%;text-align:center}
+.foundGame small{grid-column:1/-1;font-size:11px;margin-bottom:6px;overflow-wrap:anywhere}
+#fixtureSearch .foundTeams{padding:0 7px 0 0;text-align:left;line-height:1.6;font-size:13px;overflow-wrap:anywhere}
+#fixtureSearch .foundGame .prices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#fixtureSearch .foundGame .odd{min-height:40px;color:var(--yellow)}
+#fixtureSearch .foundGame .odd.selected{color:var(--bg)}
+#fixtureSearch .foundGame .odd span{display:none}
+#fixtureSearch :is(.moreResults,.foundPlayer){width:100%;color:var(--yellow);padding:14px}
+.foundPlayer small{display:block}
+#fixtureSearch .simLauncher:not([hidden]){display:grid;bottom:calc(15px + env(safe-area-inset-bottom))}

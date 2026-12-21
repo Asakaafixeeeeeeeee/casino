@@ -10,11 +10,6 @@
     $("account").innerHTML='GHS <span data-wallet-balance-num></span>';
     U.wallet.paint();
   }
-  $("findTeam").onclick=()=>{
-    $("filters").classList.add("searching");
-    $("filters").scrollIntoView({block:"nearest",behavior:"instant"});
-    $("search").focus({preventScroll:true});
-  };
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
@@ -74,6 +69,7 @@
   const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
   const sim=simulationSlip({esc,go});
   const details=pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length+sim.tickets().length});
+  const updateSearch=fixtureSearch({esc,live,clock,odds,sim,details});
   function sampleRow(f){
     const cells=k=>f.lines[k].map((v,i)=>`<button ${sim.attr(f,k,labels[k][i],v)} title="${labels[k][i]}">${v.toFixed(2)}</button>`).join("");
 
@@ -142,6 +138,7 @@
   },250);
   let ticketError=false;
   function go(next){
+    if($("fixtureSearch").open)$("fixtureSearch").close();
     view=next;
     render();
     window.scrollTo({top:0,behavior:"instant"});
@@ -162,6 +159,7 @@
     const feed=demo?rows.concat(samples):rows;
     sim.update(feed,data.enabled===true&&data.wagering_enabled===false);
     details.update(feed);
+    updateSearch(feed,data.enabled!==undefined);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
