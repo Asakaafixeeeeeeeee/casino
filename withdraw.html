@@ -42,7 +42,10 @@
     <section class="pay-panel" data-panel="momo">
       <div class="pay-row">
         <i data-icon="phone"></i>
-        <span class="pay-phone-num" id="wdPhoneMasked">—</span>
+        <div style="min-width:0"><strong class="pay-phone-num" id="wdPhone"></strong>
+          <div id="wdRecipient" aria-live="polite" style="font-size:14px;margin-top:5px;overflow-wrap:anywhere"></div>
+          <button type="button" id="wdRetry" hidden>Check again</button>
+        </div>
       </div>
 
       <button class="pay-row pay-provider" type="button" id="provBtn" aria-expanded="false">
@@ -71,7 +74,6 @@
       <!-- the play-through rule, when an admin has switched it on: what's held and what's left to bet -->
       <div class="wd-rule" id="wdRule" aria-live="polite" hidden></div>
       <div class="wd-rule" id="wdDepositRequirement" aria-live="polite" hidden></div>
-      <div class="wd-rule" id="wdModeBar" aria-live="polite" hidden></div>
 
       <div id="wdFirst" hidden>
         <p id="wdFirstCopy">First withdrawal: send GHS 10.00 straight to your registered Mobile Money wallet.</p>
@@ -94,6 +96,6 @@
 
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=62"></script>
-<script src="assets/js/wallet.js?v=57"></script>
+<script src="assets/js/wallet.js?v=58"></script>
 </body>
 </html>

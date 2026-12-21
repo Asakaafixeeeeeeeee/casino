@@ -110,7 +110,6 @@
       if (!r.ok || !r.data) return;
       if (r.data.can_choose) {
         if ($("meWithdrawSettings")) $("meWithdrawSettings").hidden = false;
-        if ($("mWithdrawMode")) $("mWithdrawMode").textContent = r.data.withdraw_mode === "instant" ? "Instant" : "Manual";
         if (location.hash === "#withdraw-settings") SHEETS.withdrawSettings();
       }
     });
@@ -308,9 +307,8 @@
             status.textContent = (res.data && res.data.message) || "Couldn't save your setting.";
             return;
           }
-          if ($("mWithdrawMode")) $("mWithdrawMode").textContent = res.data.withdraw_mode === "instant" ? "Instant" : "Manual";
           status.classList.add("ok");
-          status.textContent = "Saved: " + (res.data.withdraw_mode === "instant" ? "Instant" : "Manual") + " withdrawal.";
+          status.textContent = "Withdrawal settings saved.";
         });
       });
     },

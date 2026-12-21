@@ -1,6 +1,6 @@
 import { logAction } from "./admin.js";
 import { randomUUID } from 'node:crypto';
-import { matchesReceiver, payout, payoutConfig } from './moolre.js';
+import { verifyReceiver, payout, payoutConfig } from './moolre.js';
 import { notifyPendingWithdrawal } from "./notify.js";
 import type { Pool, PoolClient } from "pg";
 import { completeWithdrawal, refundWithdrawal, withdraw } from "./balanceService.js";
@@ -248,8 +248,8 @@ export async function requestWithdrawal(
         }
       }
       const owner = (await client.query('SELECT full_name FROM users WHERE id=$1 AND phone=$2',[user.id,user.phone])).rows[0];
-      if (!owner || !await matchesReceiver(config,user.phone,owner.full_name).catch(()=>false))
-        throw new WithdrawalError('receiver_check','Unable to confirm the registered wallet. Try standard withdrawal.',409);
+      const recipient=await verifyReceiver(config,user.phone,owner?.full_name);
+      if(!recipient.name)throw new WithdrawalError('receiver_check',recipient.message!,409);
     }
     const ref = instant ? randomUUID() : null;
     const journalId = await withdraw(client, user.id, "GHS", amountMajor, `withdraw:${user.id}:${idempotencyKey}`, "momo:" + user.phone);

@@ -16,13 +16,6 @@
 
   U.refreshBalance();
 
-  function maskPhone(phone) {
-    const p = U.normalizePhone(phone || "");
-    if (!/^0\d{9}$/.test(p)) return phone || "—";
-    const sub = p.slice(1); // 9 digits after the leading 0
-    return "+233 " + sub.slice(0, 2) + "****" + sub.slice(6);
-  }
-
   const session = U.session.get();
   const regPhone = session && session.phone ? session.phone : "";
 
@@ -591,11 +584,34 @@
     const submit = $("wdSubmit");
     if (!submit) return; // not the withdraw page
 
-    const masked = $("wdPhoneMasked");
-    if (masked) masked.textContent = maskPhone(regPhone);
-
     initProvider();
     if (!requireSignIn(submit)) return;
+    let phone=U.normalizePhone(regPhone), recipient="", checking=false;
+    const recipientLabel=$("wdRecipient"), retry=$("wdRetry");
+    $("wdPhone").textContent=phone;
+    async function checkRecipient(){
+      if(checking)return;
+      checking=true;
+      recipient="";
+      retry.hidden=true;
+      recipientLabel.textContent="Checking registered wallet...";
+      sync();
+      try{
+        const result=await U.paymentApi("/api/user/withdraw/recipient",{timeout:12000});
+        const data=result.data||{};
+        if(result.ok && data.phone && data.phone===phone && data.name){
+          recipient=data.name;
+          recipientLabel.textContent="MoMo name: "+recipient;
+        }else{
+          recipientLabel.textContent=data.message||"Could not confirm the wallet. Please sign in again.";
+          retry.hidden=false;
+        }
+      }catch{
+        recipientLabel.textContent="Could not reach the wallet service.";
+        retry.hidden=false;
+      }finally{checking=false;sync();}
+    }
+    retry.onclick=checkRecipient;
 
     const wdAmount = $("wdAmount");
     const instant = $("wdInstant");
@@ -610,8 +626,8 @@
       const v = Number(wdAmount.value);
       const minAmt = currentMin();
       const maxAmt = currentMax();
-      submit.disabled = sending || (isInstantSubmit() && !instantAvailable) || !wdAmount.validity.valid || !(v >= minAmt && v <= maxAmt);
-      if (instant) instant.disabled = sending || !firstEligible;
+      submit.disabled = sending || (isInstantSubmit() && (!instantAvailable || !recipient)) || !wdAmount.validity.valid || !(v >= minAmt && v <= maxAmt);
+      if (instant) instant.disabled = sending || !firstEligible || !recipient;
     };
     wdAmount.addEventListener("input", sync);
     wireIncrements("wquick", wdAmount, sync, () => Math.max(0, currentMax()));
@@ -640,21 +656,7 @@
       wdAmount.min = activeMin.toFixed(2);
       if (minHint) minHint.textContent = "min. " + activeMin.toFixed(2);
       const firstWrap = $("wdFirst");
-      if (firstWrap) firstWrap.hidden = !firstEligible;
-      const modeBar = $("wdModeBar");
-      if (modeBar) {
-        modeBar.hidden = !canChoose;
-        if (canChoose) {
-          const desc = mode === "instant"
-            ? (kingsMode
-              ? "Instant withdrawal active (any amount up to " + U.money(instantLimit) + ")."
-              : "Instant withdrawal active (GHS " + instantMin.toFixed(2) + " – " + U.money(instantLimit) + ").") +
-              (!instantAvailable ? " Instant payouts are temporarily unavailable." : "")
-            : "Standard withdrawal active.";
-          modeBar.innerHTML = "<strong>Withdrawal mode: " + (mode === "instant" ? "Instant" : "Manual") +
-            "</strong><p>" + U.esc(desc) + ' <a href="me.html#withdraw-settings">Change in Me</a></p>';
-        }
-      }
+      if (firstWrap) firstWrap.hidden = !firstEligible || canChoose;
       const winningsNote = $("wdWinningsNote");
       if (winningsNote) winningsNote.hidden = kingsMode;
       sync();
@@ -701,21 +703,23 @@
         " (your winnings). Deposited money can't be withdrawn; it stays in your balance for betting.</div>";
     };
     showWithdrawable();
+    checkRecipient();
 
     async function sendWithdrawal(fast, isFirstButton) {
       if (sending) return;
       const amt = isFirstButton ? 10 : Math.round(Number(wdAmount.value) * 100) / 100;
-      if (fast && !confirm("Send " + U.money(amt) + " to " + maskPhone(regPhone) + " now?")) return;
+      if (fast && !recipient) return;
       const bal = isFirstButton ? Math.max(available, winnings) : available;
       const minAmt = isFirstButton ? 10 : currentMin();
       const maxAmt = isFirstButton ? Math.max(10, instantLimit) : (fast ? instantLimit : 50000);
       const ok = showError("wdAmountErr",
         !amt ? "Enter an amount." :
         amt < minAmt ? "Minimum withdrawal is GHS " + minAmt.toFixed(2) + "." :
-        amt > maxAmt ? "Maximum instant withdrawal is " + U.money(maxAmt) + "." :
+        amt > maxAmt ? "Maximum withdrawal is " + U.money(maxAmt) + "." :
         amt > bal ? "Amount exceeds your withdrawable balance of " + U.money(bal) + "." : "");
       if (!ok) return;
 
+      if (fast && !confirm("Send "+U.money(amt)+" to "+recipient+" ("+phone+") now?")) return;
       msg.innerHTML = "<div class='alert alert-info'>Requesting withdrawal…</div>";
       const signature = fast + ":" + amt;
       if (signature !== lastRequest) requestKey = "withdraw:" + crypto.randomUUID();
@@ -745,7 +749,7 @@
         return;
       }
       msg.innerHTML = "<div class='alert alert-ok'>Withdrawal of " + U.money(amt) +
-        " requested. It will be sent to " + U.esc(maskPhone(regPhone)) + " once it's approved — follow it in " +
+        " requested. It will be sent to " + U.esc(phone) + " once it's approved — follow it in " +
         "<a href='transactions.html'>Transaction records</a>.</div>";
       U.toast("Withdrawal requested: " + U.money(amt), "ok");
       wdAmount.value = "";

@@ -24,7 +24,7 @@ async function request(config: Config, action: string, fields: Record<string, un
       ...(ref ? { 'Idempotency-Key': ref } : {}) },
     body: JSON.stringify({ type: 1, accountnumber: config.accountnumber, ...fields })
   });
-  if (!response.ok) throw Error('Moolre unavailable');
+  if (!response.ok) throw new MoolreError(response.status);
   return await response.json() as Reply;
 }
 
@@ -34,11 +34,30 @@ function destination(receiver: string) {
   return { receiver, currency: 'GHS', channel: network === 'VDF' ? 'TELECEL' : network === 'MTN' ? 'MTN' : 'AT' };
 }
 
-export async function matchesReceiver(config: Config, phone: string, name: string) {
-  if (!name?.trim()) return false;
-  const who = await request(config, 'validate', destination(phone));
-  const normalize = (s: string) => s.trim().replace(/\s+/g,' ').toUpperCase();
-  return String(who.status) === "1" && typeof who.data === 'string' && normalize(who.data) === normalize(name);
+class MoolreError extends Error {
+  constructor(readonly status: number) { super("Moolre unavailable"); }
+}
+
+export async function verifyReceiver(config: Config, phone: string, name: string|null) {
+  if (!name?.trim()) return {error:"missing_name",message:"Your account has no registered full name. Contact support to verify your identity."};
+  if (!networkForPhone(phone)) return {error:"invalid_number",message:"Check your registered Mobile Money number with support."};
+  const target=destination(phone);
+  let who: Reply;
+  try {
+    who=await request(config,"validate",target);
+  } catch (error) {
+    if(error instanceof MoolreError && error.status===400)
+      return {error:"wallet_not_found",message:"Moolre could not find this wallet on the registered network. Check your number and network with support."};
+    if(error instanceof MoolreError && [401,403].includes(error.status))
+      return {error:"provider_access",message:"The payment provider denied wallet verification. Contact support."};
+    return {error:"verification_unavailable",message:"Wallet verification is temporarily unavailable. Please retry."};
+  }
+  if(String(who.status)!=="1" || typeof who.data!=="string" || !who.data.trim())
+    return {error:"unconfirmed",message:"Moolre did not confirm a wallet name. Please contact support."};
+  const normalize=(s:string)=>s.normalize("NFC").trim().replace(/\s+/g," ").toUpperCase();
+  if(normalize(who.data)!==normalize(name))
+    return {error:"name_mismatch",message:"Unable to confirm the registered wallet. The MoMo name does not match your account name. Contact support to verify ownership."};
+  return {name:who.data.trim()};
 }
 
 // Only the request which committed the hold may initiate. Recovery always checks status.

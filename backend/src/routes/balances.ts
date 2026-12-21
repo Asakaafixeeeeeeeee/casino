@@ -24,11 +24,31 @@ import { FeedbackError, listTransactions, saveFeedback } from "../services/accou
 import { requestWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
 import { getLimits, LimitError, selfExclude, setLimits } from "../services/responsibleGaming.js";
 import { convert } from "../services/conversions.js";
+import { payoutConfig, verifyReceiver } from "../services/moolre.js";
 import { dismissReview, publishedReviews, reviewPrompt, ReviewError, submitReview } from "../services/reviews.js";
 import { FxError, quoteConversion } from "../services/fxRates.js";
 
 export function balancesRouter(db: Pool): Router {
   const r = Router();
+  const checkedAt=new Map<string,number>();
+  r.get("/withdraw/recipient", async(req:Request,res:Response,next:NextFunction)=>{
+    try {
+      const user=requireUser(req);
+      res.setHeader("Cache-Control","private, no-store");
+      const now=Date.now();
+      for(const [id,time] of checkedAt) if(now-time>=10000)checkedAt.delete(id);
+      if(checkedAt.has(user.id)){
+        res.status(429).json({message:"Wait 10 seconds before checking again."});return;
+      }
+      checkedAt.set(user.id,now);
+      const owner=(await db.query("SELECT full_name FROM users WHERE id=$1 AND phone=$2",[user.id,user.phone])).rows[0];
+      if(!owner){res.status(409).json({message:"Sign in again to refresh your wallet details."});return;}
+      const config=payoutConfig();
+      if(!config){res.json({phone:user.phone,message:"Wallet verification is unavailable."});return;}
+      const result=await verifyReceiver(config,user.phone,owner.full_name);
+      res.json({phone:user.phone,...result});
+    }catch(error){next(error);}
+  });
 
   /* ------------------------------------------------------------------- */
   /* GET /api/user/balances                                              */
