@@ -54,15 +54,15 @@
   let scheduleTab="Highlights",line="1X2",country="";
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
   const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
+  const details=pendingDetails({esc,photo,odds,localTime});
   function sampleRow(f){
     const cells=k=>f.lines[k].map((v,i)=>`<span title="${labels[k][i]}">${v.toFixed(2)}</span>`).join("");
-    const open=expanded===f.id;
-    return `<article class="sample">
+
+    return `<article class="sample" data-details="${esc(f.id)}">
       <div class="meta"><strong>HOT 🔥</strong><time>${localTime(f,{hour:"numeric",minute:"2-digit"})}</time>
       <span>ID ${f.id.slice(5)}</span><span>${esc(f.country)} - ${esc(f.league)}</span></div>
       <div class="lineup"><div>${esc(f.home_team)}<br>${esc(f.away_team)}</div><div class="quote">${cells(line)}</div></div>
-      <button data-expand="${f.id}" aria-expanded="${open}">${open?"Close":"+"+(Object.keys(labels).length-1)+" markets ›"}</button>
-      ${open?Object.keys(labels).filter(k=>k!==line).map(k=>`<div class="lineup"><div>${k}<small>${labels[k].join(" / ")}</small></div><div class="quote">${cells(k)}</div></div>`).join(""):""}
+      <button>+${details.count(f)} markets &rsaquo;</button>
     </article>`;
   }
   function schedule(rows,demo){
@@ -75,7 +75,7 @@
       if(scheduleTab==="Countries"&&country&&country!==f.country)continue;
       const date=localTime(f,{weekday:"long",month:"2-digit",day:"2-digit"});
       if(date!==day){day=date;content+=`<h3>${esc(day)}</h3>`;}
-      content+=f.demo?sampleRow(f):`<div class="comp">${esc(f.country)} · ${esc(f.league)}</div>${game(f)}`;
+      content+=f.demo?sampleRow(f):`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
     }
     return `<section class="schedule">
       <div class="sportTitle">Sports <b>Football</b>${demo?"<small>DEMO · No betting</small>":""}</div>
@@ -125,6 +125,7 @@
     $("markets").style.display = mine?"none":"flex";
     const demo=data.wagering_enabled===false&&!rows.some(f=>f.status==="SCHEDULED")&&data.enabled===true;
     const feed=demo?rows.concat(samples):rows;
+    details.update(feed);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
@@ -165,6 +166,8 @@
   $("inlineSlip").onclick=()=>{ $("showSlip").click(); $("slip").scrollIntoView({block:"nearest"}); };
   $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
   document.addEventListener("click",e=>{
+    const row=e.target.closest("[data-details]");
+    if(row&&!e.target.closest("[data-pick]"))return details.open(row.dataset.details);
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
