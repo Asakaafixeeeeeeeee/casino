@@ -1,3 +1,4 @@
+import { estimates, type MatchData } from "./footballEstimates.js";
 type Row = Record<string, any>;
 type Page = { rows: Row[]; status: number; more: boolean };
 const cache = new Map<string, { until: number; result: Promise<Page> }>();
@@ -49,7 +50,12 @@ export function normalizeMatch(m: Row) {
     const score = Array.isArray(m.scores) && m.scores.find((s: Row)=>s?.description==="CURRENT" && s.score?.participant===side)?.score?.goals;
     return Number.isInteger(score) ? score : null;
   }
+  const period=m.currentPeriod ?? m.current_period;
+  const minute=status==="HALF_TIME" ? 45 :
+    status==="LIVE" && period?.ticking && Number.isInteger(period.minutes) &&
+    ["INPLAY_1ST_HALF","INPLAY_2ND_HALF","1st","2nd"].includes(state) ? Number(period.minutes) : null;
   return { id:"sm-"+m.id, provider_id:String(m.id), competitionId:String(m.league_id),
+    homeId:Number(home?.id),awayId:Number(away?.id),minute,
     league:text(m.league.name), country:text(m.league.country?.name), source:"provider",
     home_team:text(home?.name), away_team:text(away?.name), home_team_logo:logo(home?.image_path),
     away_team_logo:logo(away?.image_path), starts_at:start.toISOString(), status,
@@ -61,7 +67,7 @@ export async function sportmonksFeed(token: string) {
   const include = "?include=participants;league.country;scores;state";
   const range = "football/fixtures/between/"+day(0)+"/"+day(7)+include+"&per_page=50&page=";
   const [live, first] = await Promise.all([
-    page(token,"football/livescores/inplay"+include,15000), page(token,range+1,180000)
+    page(token,"football/livescores/inplay"+include+";currentPeriod",15000), page(token,range+1,180000)
   ]);
   const games = new Map<string, NonNullable<ReturnType<typeof normalizeMatch>>>();
   function add(p: Page, inplay: boolean) {
@@ -73,11 +79,31 @@ export async function sportmonksFeed(token: string) {
   add(first,false);
   if (first.more && [...games.values()].filter(f=>f.status==="SCHEDULED").length<50)
     add(await page(token,range+2,180000),false);
-  add(live,true);
-  const ok = first.status===200 || live.status===200;
-  return { fixtures:[...games.values()], status:ok?"connected":"unavailable",
-    message:first.status===200 && live.status===200 ? null : "Some football updates are unavailable.",
-    fixturesHttp:first.status, liveHttp:live.status };
+  const scores=live.status===200 ? live : await page(token,"football/livescores/inplay"+include,15000);
+  add(scores,true);
+  // Separate weekly windows keep history bounded. Never wait on a cold
+  // history download to deliver the live scoreboard.
+  const history:MatchData[]=[];
+  if (games.size) {
+    const windows=Array.from({length:6},(_,i)=>
+      "football/fixtures/between/"+day(-7*(i+1))+"/"+day(-7*i-1)+include+"&per_page=50");
+    const results=Promise.all(windows.map(path=>page(token,path,21600000)));
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const weeks=await Promise.race([results,new Promise<Page[]>(resolve=>{
+      timer=setTimeout(()=>resolve([]),350);
+    })]);
+    clearTimeout(timer);
+    for(const week of weeks) for(const row of week.rows) {
+      if(row.state?.state!=="FT" && row.state?.short_name!=="FT") continue;
+      const match=normalizeMatch(row);
+      if(match) history.push(match);
+    }
+  }
+  const ok = first.status===200 || scores.status===200;
+  const fixtures=[...games.values()].map(f=>({...f,markets:estimates(f,history)}));
+  return { fixtures, status:ok?"connected":"unavailable",
+    message:first.status===200 && scores.status===200 ? null : "Some football updates are unavailable.",
+    fixturesHttp:first.status, liveHttp:scores.status };
 }
 
 // Admin diagnostics only. Return observed coverage, never provider bodies or headers.

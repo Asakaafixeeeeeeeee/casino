@@ -72,7 +72,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     });
   }
   function score(f){
-    return `<div class="scoreTime">${esc(clock(f))} ${f.status==="LIVE"?(f.seconds>=2700?"H2":"H1"):""} <b>${f.paused?"GOAL · Updating odds":""}</b></div>
+    return `<div class="scoreTime">${esc(clock(f))} ${f.status==="LIVE"&&!String(f.id).startsWith("sm-")?(f.seconds>=2700?"H2":"H1"):""} <b>${f.paused?"GOAL · Updating odds":""}</b></div>
       ${["home","away"].map(side=>`<div class="scoreSide">${crest(f,side)}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}
       <button data-action="tickets">Open Bets (${openCount()}) ›</button>`;
   }
@@ -104,7 +104,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
       <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"SIM · Test credits":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
       <div>${esc([f.country,f.league].filter(Boolean).join(" · "))}</div>
       <div class="versus">${badge(f,"home")}<div>${esc(localTime(f,{weekday:"short",month:"short",day:"numeric"}))}<strong>${esc(localTime(f,{hour:"numeric",minute:"2-digit"}))}</strong></div>${badge(f,"away")}</div>
-      <small>ID ${esc(f.id)} · Ghana time</small></div>
+      <small>ID ${esc(f.id)} · Ghana time${f.markets?.some(m=>m.estimate)?" | WIN B estimates only":""}</small></div>
       <div class="marketTools"><div class="matchTabs">${["Markets","Stats","Codes"].map(t=>`<button data-panel="${t}">${t}</button>`).join("")}</div>
       <div class="strip"><button data-action="search" aria-label="Search markets"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><button data-cat="Saved" aria-label="Saved markets">★</button>${categories.map(c=>`<button data-cat="${c}">${c}</button>`).join("")}</div>
       <input type="search" placeholder="Search markets" aria-label="Market name" hidden></div><div class="marketBody"></div>`;

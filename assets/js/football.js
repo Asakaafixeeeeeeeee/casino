@@ -13,7 +13,10 @@
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
-    if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return "LIVE";
+    return matchTime(f)+(f.markets?.some(m=>m.estimate)?" | WIN B estimates":"");
+  }
+  function matchTime(f) {
+    if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return f.minute==null?"LIVE":"LIVE "+f.minute+"'";
     if(f.status==="SCHEDULED") return new Date(f.starts_at).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"});
     if(f.status==="HALF_TIME") return "HT";
     if(f.status!=="LIVE") return f.status.replace("_"," ");
@@ -33,7 +36,7 @@
     const options = (f.markets||[]).filter(m=>m.key===key);
     if(key==="1X2") options.sort((a,b)=>outcomeRank(a)-outcomeRank(b));
     return `<div class="prices">${options.map(m=>
-      `<button ${f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?lockedIcon:Number(m.odds).toFixed(2)}</button>`
+      `<button ${m.estimate?'disabled title="WIN B estimate only"':f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?lockedIcon:Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
@@ -265,7 +268,7 @@
     else if(d.expand)expanded=expanded===d.expand?"":d.expand;
     else if(d.pick&&!sending){
       const f=data.fixtures.find(f=>f.markets?.some(m=>m.id===d.pick));
-      if(!f)return;
+      if(!f || f.markets.some(m=>m.estimate))return;
       const m=f.markets.find(m=>m.id===d.pick), selected=picks.some(p=>p.id===m.id);
       picks=picks.filter(p=>p.fixture!==f.id);
       if(!selected)picks.push({...m,fixture:f.id,match:f.home_team+" v "+f.away_team});
