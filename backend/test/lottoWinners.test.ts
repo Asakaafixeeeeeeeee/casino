@@ -20,7 +20,7 @@ test("Lotto winners: only real winning tickets of released draws, with the amoun
     await deposit(env.client, id, "GHS", 500, "deposit:winners-" + tag);
     await env.client.query("COMMIT");
   }
-  await env.db.query(`UPDATE lotto_settings SET real_money = true`);
+  await env.db.query(`UPDATE lotto_settings SET real_money = true, daily_enabled = true`);
   await env.db.query(`UPDATE users SET phone = $1 WHERE id = $2`, ["0241234567", kofi]); // set at sign-in in production
 
   /* nobody has won yet: nothing to show, nothing made up */

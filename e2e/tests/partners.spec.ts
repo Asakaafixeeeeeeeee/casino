@@ -26,6 +26,7 @@ async function registerWith(page: Page, promo: string, email = "") {
   await page.locator("#currency").selectOption("GHS");
   await page.locator("#promo").fill(promo);
   await page.locator("#terms").check();
+  await page.locator("#depositTerms").check();
   await page.locator("#regBtn").click();
 }
 
@@ -80,6 +81,7 @@ test("revenue share: link + promo code sign-up, commission from real bets, partn
   await player.goto("/games.html");
   await settle(player);
   await registerWith(player, promoA.toLowerCase(), `akosua${stamp}@example.com`);
+  await player.locator('#moneyConsent button[value="accept"]').click();
   await player.waitForURL(/index\.html$/);
   const playerToken = await player.evaluate(() => JSON.parse(localStorage.getItem("voltabet.session") || sessionStorage.getItem("voltabet.session") || "{}").token);
   await expect.poll(async () => (await (await request.get(`${API}/api/partners/referrals?range=all`, { headers: auth(partner.token) })).json()).referrals.length,

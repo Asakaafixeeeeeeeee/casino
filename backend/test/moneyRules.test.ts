@@ -94,7 +94,7 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
   assert.equal(r.withdrawal_required_deposits, 3);
   assert.equal(r.withdrawal_deposit_message, DEFAULT_RULES.withdrawal_deposit_message);
   assert.equal(r.policy_deposit_withdrawal, DEFAULT_RULES.policy_deposit_withdrawal);
-  assert.equal(r.rules_version, 4, "the changed settings are versioned for historical acceptance records");
+  assert.equal(r.rules_version, 5, "the changed settings are versioned for historical acceptance records");
   for (const k of ["bet_rule_message", "withdraw_rule_message", "withdraw_info", "policy_heading", "policy_min_deposit", "policy_betting",
     "policy_funds", "policy_withdrawal", "policy_min_withdrawal", "policy_deposit_withdrawal", "policy_notice", "policy_accept"] as const) {
     assert.equal(r[k], DEFAULT_RULES[k], "the migration and the code agree on " + k);
@@ -106,10 +106,10 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
     "Withdrawal Deposit Requirement", "Withdrawal Processing", "Minimum Withdrawal", "Important Notice"]);
   assert.equal(items.items[0]!.text, "The minimum permissible deposit is GHS 20.00 per transaction, subject to a maximum of GHS 50,000.00.");
   assert.match(items.items[3]!.text, /complete 3 qualifying deposits in total/);
-  assert.equal(items.items[5]!.text, "GHS 20.00.");
+  assert.equal(items.items[5]!.text, DEFAULT_RULES.policy_min_withdrawal);
   assert.ok(!/admin/i.test(JSON.stringify(items)), "no reference to administrators on the customer page");
   assert.equal(items.accept, "I Accept Terms & Conditions");
-  assert.equal((await moneyRulesHistory(db)).changes.length, 3, "all migration changes are in the history");
+  assert.equal((await moneyRulesHistory(db)).changes.length, 4, "all migration changes are in the history");
 });
 
 test("Migration 053 restores GHS 20 when the saved minimum has drifted", async () => {
@@ -128,7 +128,7 @@ test("Migration 053 restores GHS 20 when the saved minimum has drifted", async (
   assert.deepEqual(change?.changes.min_deposit, { before: 135, after: 20 });
 });
 
-test("Migrated payment routes reject below GHS 20 and allow GHS 20 without rule acceptance", async () => {
+test("First deposit starts at GHS 255 on both routes without changing the recurring minimum", async () => {
   const env = await fresh(true);
   const router = paymentsRouter(env.db);
   await env.db.query(`UPDATE users SET deposit_phone = '0241234194', deposit_phone_confirmed_at = now() WHERE id = $1`, [env.userId]);
@@ -136,19 +136,19 @@ test("Migrated payment routes reject below GHS 20 and allow GHS 20 without rule 
   assert.equal(config.body!.minDeposit, 20);
   for (const path of ["/teller/momo", "/teller/checkout"]) {
     const low = await call(router, "post", path, env.userId, {
-      amount: 19.99, currency: "GHS", idempotency_key: "deposit:" + key(),
+      amount: 254.99, currency: "GHS", idempotency_key: "deposit:" + key(),
       account_number: "233241234194", network: "MTN",
     });
     assert.equal(low.status, 400);
-    assert.match(String(low.body!.message), /GHS 20/);
+    assert.match(String(low.body!.message), /GHS 255/);
     const valid = await call(router, "post", path, env.userId, {
-      amount: 20, currency: "GHS", idempotency_key: "deposit:" + key(),
+      amount: 255, currency: "GHS", idempotency_key: "deposit:" + key(),
       account_number: "233241234194", network: "MTN",
     });
     assert.ok(valid.failed instanceof PaytellerConfigurationError, `${path} passed validation and reached the gateway without ticking a box`);
   }
   await env.runMigration("052_minimum_deposit_20.sql");
-  assert.equal((await getMoneyRules(env.db, true)).rules_version, 4, "reapplying the migration changes nothing");
+  assert.equal((await getMoneyRules(env.db, true)).rules_version, 5, "reapplying the migration changes nothing");
 });
 
 test("Settings are validated; a refused save changes nothing and leaves no history", async () => {
@@ -238,6 +238,7 @@ test("Only admins reach the settings: the routes sit behind the admin router's g
 
 test("Deposits: below the live minimum is refused; valid deposits are not blocked by rule acceptance", async () => {
   const env = await fresh();
+  await pay(env,255);
   const router = paymentsRouter(env.db);
   await env.db.query(`UPDATE users SET deposit_phone = '0241234194', deposit_phone_confirmed_at = now() WHERE id = $1`, [env.userId]);
   for (const path of ["/teller/checkout", "/teller/momo"]) {

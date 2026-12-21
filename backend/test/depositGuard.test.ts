@@ -35,7 +35,7 @@ async function withTeller<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 const momo = (router: unknown, userId: string, body: Record<string, unknown> = {}, phone = PHONE) =>
-  call(router, "post", "/teller/momo", userId, { currency: "GHS", amount: 150, idempotency_key: key(), ...body }, phone);
+  call(router, "post", "/teller/momo", userId, { currency: "GHS", amount: 255, idempotency_key: key(), ...body }, phone);
 const reasons = async (db: { query: Function }) => (await db.query(`SELECT reason_code FROM deposit_rejections ORDER BY id`)).rows.map((r: { reason_code: string }) => r.reason_code);
 
 test("An unconfirmed number can't deposit; confirming locks the registered number once", async () => {
@@ -50,7 +50,7 @@ test("An unconfirmed number can't deposit; confirming locks the registered numbe
   const blocked = await momo(router, userId);
   assert.equal(blocked.failed, undefined);
   assert.deepEqual([blocked.status, blocked.body!.error], [409, "phone_not_confirmed"]);
-  const card = await call(router, "post", "/teller/checkout", userId, { currency: "GHS", amount: 150, idempotency_key: key() });
+  const card = await call(router, "post", "/teller/checkout", userId, { currency: "GHS", amount: 255, idempotency_key: key() });
   assert.deepEqual([card.status, card.body!.error], [409, "phone_not_confirmed"]);
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM payment_intents`)).rows[0].n, 0);
 

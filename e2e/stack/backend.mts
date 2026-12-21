@@ -44,7 +44,8 @@ if (process.env.E2E_DB === "pglite") {
   const { default: EmbeddedPostgres } = await import("embedded-postgres");
   const dir = mkdtempSync(path.join(os.tmpdir(), "rw-e2e-pg-"));
   const port = await freePort();
-  const pg = new EmbeddedPostgres({ databaseDir: dir, user: "postgres", password: "e2e", port, persistent: false, onLog: () => {} });
+  const pg = new EmbeddedPostgres({ databaseDir: dir, user: "postgres", password: "e2e", port, persistent: false,
+    initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {} });
   await pg.initialise();
   await pg.start();
   await pg.createDatabase("rendowin");

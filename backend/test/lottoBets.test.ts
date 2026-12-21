@@ -30,7 +30,7 @@ async function world(amount = 1000) {
   await env.db.query(`UPDATE users SET phone = '0241234567' WHERE id = $1`, [kofi]);
   await fund(env.userId, "tester");
   /* ticket sales open (they're off by default) */
-  await env.db.query(`UPDATE lotto_settings SET real_money = true`);
+  await env.db.query(`UPDATE lotto_settings SET real_money = true, daily_enabled = true`);
   await fund(kofi, "kofi");
   const balanceOf = async (userId: string) => Number((await env.db.query(
     `SELECT available FROM user_balances WHERE user_id = $1 AND currency_code = 'GHS'`, [userId])).rows[0].available);

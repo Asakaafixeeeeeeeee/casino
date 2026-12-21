@@ -39,19 +39,19 @@ test("Invalid deposit requests are refused and recorded, and never reach TheTell
     [() => momo({ amount: 100, idempotency_key: key() }), 400, "invalid_amount"],               /* under the GHS 135 minimum */
     [() => momo({ amount: "abc", idempotency_key: key() }), 400, "invalid_amount"],
     [() => momo({ amount: 60000, idempotency_key: key() }), 400, "invalid_amount"],              /* over the maximum */
-    [() => momo({ amount: 150, idempotency_key: key(), currency: "USD" }), 400, "unsupported_currency"],
-    [() => momo({ amount: 150 }), 400, "invalid_idempotency_key"],
-    [() => momo({ amount: 150, idempotency_key: key(), account_number: "12345" }), 400, "invalid_account"],
-    [() => momo({ amount: 150, idempotency_key: key(), network: "XYZ" }), 400, "invalid_network"],
-    [() => momo({ amount: 150, idempotency_key: key() }), 409, "phone_not_confirmed"],
+    [() => momo({ amount: 255, idempotency_key: key(), currency: "USD" }), 400, "unsupported_currency"],
+    [() => momo({ amount: 255 }), 400, "invalid_idempotency_key"],
+    [() => momo({ amount: 255, idempotency_key: key(), account_number: "12345" }), 400, "invalid_account"],
+    [() => momo({ amount: 255, idempotency_key: key(), network: "XYZ" }), 400, "invalid_network"],
+    [() => momo({ amount: 255, idempotency_key: key() }), 409, "phone_not_confirmed"],
     [() => card({ amount: 10, idempotency_key: key() }), 400, "invalid_amount"],
-    [() => card({ amount: 150, idempotency_key: key() }), 409, "phone_not_confirmed"],
-    [() => momo({ amount: 150.005, idempotency_key: key() }), 400, "invalid_amount"],
+    [() => card({ amount: 255, idempotency_key: key() }), 409, "phone_not_confirmed"],
+    [() => momo({ amount: 255.005, idempotency_key: key() }), 400, "invalid_amount"],
     [() => momo({ amount: true, idempotency_key: key() }), 400, "invalid_amount"],
     [() => momo({ amount: [150], idempotency_key: key() }), 400, "invalid_amount"],
-    [() => momo({ amount: 150, idempotency_key: key(), account_number: "abc233241234195" }), 400, "invalid_account"],
-    [() => momo({ amount: 150, idempotency_key: key(), account_number: "233291234567" }), 400, "invalid_account"],
-    [() => momo({ amount: 150, idempotency_key: "x".repeat(121) }), 400, "invalid_idempotency_key"],
+    [() => momo({ amount: 255, idempotency_key: key(), account_number: "abc233241234195" }), 400, "invalid_account"],
+    [() => momo({ amount: 255, idempotency_key: key(), account_number: "233291234567" }), 400, "invalid_account"],
+    [() => momo({ amount: 255, idempotency_key: "x".repeat(121) }), 400, "invalid_idempotency_key"],
   ];
   for (const [send, status, code] of cases) {
     const r = await send();
@@ -70,7 +70,7 @@ test("Invalid deposit requests are refused and recorded, and never reach TheTell
   assert.equal(rows[0].user_id, userId);
   assert.equal(rows[0].method, "momo");
   assert.equal(Number(rows[0].amount), 100);
-  assert.match(rows[0].reason, /GHS 135/);
+  assert.match(rows[0].reason, /GHS 255/);
   assert.equal(rows[0].status, "REJECTED");
   assert.ok(rows[0].created_at);
   assert.equal(rows[1].amount, null);
@@ -80,7 +80,7 @@ test("Invalid deposit requests are refused and recorded, and never reach TheTell
 
   /* the payments switch off: refused and recorded too */
   await setPaymentsEnabled(db, "0209999001", { enabled: false });
-  const off = await momo({ amount: 150, idempotency_key: key() });
+  const off = await momo({ amount: 255, idempotency_key: key() });
   assert.equal(off.status, 503);
   assert.equal((await db.query(`SELECT reason_code FROM deposit_rejections ORDER BY id DESC LIMIT 1`)).rows[0].reason_code, "payments_off");
   await setPaymentsEnabled(db, "0209999001", { enabled: true });
@@ -101,7 +101,7 @@ test("A valid request goes on to TheTeller; a duplicate of one already sent is r
   const router = paymentsRouter(db);
   await db.query(`UPDATE users SET deposit_phone = $2, deposit_phone_confirmed_at = now() WHERE id = $1`, [userId, PHONE]);
   /* valid: it passes every check and goes to TheTeller (not configured in tests, so it stops right there) */
-  const ok = await call(router, "/teller/checkout", userId, { amount: 150, currency: "GHS", idempotency_key: key() });
+  const ok = await call(router, "/teller/checkout", userId, { amount: 255, currency: "GHS", idempotency_key: key() });
   assert.ok(ok.failed instanceof PaytellerConfigurationError, "a valid request reaches the gateway step");
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM deposit_rejections`)).rows[0].n, 0, "a valid request isn't recorded as refused");
 
@@ -112,8 +112,8 @@ test("A valid request goes on to TheTeller; a duplicate of one already sent is r
   try {
     const k = key();
     await db.query(`INSERT INTO payment_intents (user_id, amount, currency, idempotency_key, status, transaction_id, redirect_url, gateway)
-                    VALUES ($1, 150, 'GHS', $2, 'CONFIRMED', '000000000123', 'http://localhost/wallet.html', 'payteller')`, [userId, k]);
-    const dup = await call(router, "/teller/checkout", userId, { amount: 150, currency: "GHS", idempotency_key: k });
+                    VALUES ($1, 255, 'GHS', $2, 'CONFIRMED', '000000000123', 'http://localhost/wallet.html', 'payteller')`, [userId, k]);
+    const dup = await call(router, "/teller/checkout", userId, { amount: 255, currency: "GHS", idempotency_key: k });
     assert.equal(dup.failed, undefined);
     assert.equal(dup.status, 409);
     assert.equal(dup.body!.error, "already_processed");
@@ -131,7 +131,7 @@ test("Gateway not set up: a valid Mobile Money deposit gets a plain 'unavailable
   const { db, userId } = await setupWalletDb();
   await db.query(`UPDATE users SET phone = $2, deposit_phone = $2, deposit_phone_confirmed_at = now() WHERE id = $1`, [userId, PHONE]);
   const r = await call(paymentsRouter(db), "/teller/momo", userId,
-    { amount: 150, currency: "GHS", network: "MTN", account_number: "233241234195", idempotency_key: key() });
+    { amount: 255, currency: "GHS", network: "MTN", account_number: "233241234195", idempotency_key: key() });
   assert.ok(r.failed instanceof PaytellerConfigurationError, "Payteller credentials are missing in tests");
 
   /* the app's error handler turns it into a plain notice without naming any server settings */
@@ -159,7 +159,7 @@ test("The registered number stays enforced: a deposit from any other number is r
   const { db, userId } = await setupWalletDb();
   await db.query(`UPDATE users SET phone = $2 WHERE id = $1`, [userId, PHONE]);
   const r = await call(paymentsRouter(db), "/teller/momo", userId,
-    { amount: 150, currency: "GHS", network: "MTN", account_number: "233249999999", idempotency_key: key() });
+    { amount: 255, currency: "GHS", network: "MTN", account_number: "233249999999", idempotency_key: key() });
   assert.equal(r.status, 403);
   assert.equal(r.body!.error, "phone_not_registered");
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM payment_intents`)).rows[0].n, 0);

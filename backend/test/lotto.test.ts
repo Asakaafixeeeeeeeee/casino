@@ -30,7 +30,7 @@ async function world(amount = 1000) {
   const kofi = await ensureWalletAccount(env.db, "account-2", "kofi", "0241234567");
   await fund(env.userId, "tester");
   /* ticket sales open (they're off by default) */
-  await env.db.query(`UPDATE lotto_settings SET real_money = true`);
+  await env.db.query(`UPDATE lotto_settings SET real_money = true, daily_enabled = true`);
   await fund(kofi, "kofi");
   const bal = async (userId: string) => (await env.db.query(
     `SELECT available, withdrawable FROM user_balances WHERE user_id = $1 AND currency_code = 'GHS'`, [userId])).rows[0];

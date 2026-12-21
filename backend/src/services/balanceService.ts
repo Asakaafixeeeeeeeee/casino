@@ -221,6 +221,8 @@ export async function postMovement(client: PoolClient, m: MovementInput): Promis
                     withdrawable = CASE WHEN $4::boolean THEN withdrawable - $1 ELSE LEAST(withdrawable, available - $1) END,
                     deposit_funds = CASE WHEN $4::boolean THEN deposit_funds ELSE deposit_funds - LEAST($1, deposit_funds) END
                WHERE user_id = $2 AND currency_code = $3 AND available >= $1 AND (NOT $4::boolean OR withdrawable >= $1)
+                 ${m.entryType === "BET_PLACED" && leg.currencyCode === "GHS" ? `AND ((deposit_funds >= $1 AND available - withdrawable >= $1)
+                    OR EXISTS (SELECT 1 FROM money_rules WHERE id=1 AND NOT bet_rule_enabled))` : ""}
                RETURNING available, (SELECT deposit_funds FROM before) - deposit_funds AS deposit_used`,
         [qty, leg.userId, leg.currencyCode, winningsCredit || withdrawal, depositIn]
       );

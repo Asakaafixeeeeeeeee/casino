@@ -24,7 +24,9 @@ async function move(env: Env, key: string, type: "BET_PLACED" | "BET_SETTLED", a
 test("Only winnings can be withdrawn: deposit 100, stake 20, win 50 → 50 withdrawable of 130", async () => {
   const env = await setupWalletDb();
   await env.client.query("BEGIN");
-  await deposit(env.client, env.userId, "GHS", 100, "deposit:winnings-1");
+  for (const [index,amount] of [40,30,30].entries()) {
+    await deposit(env.client, env.userId, "GHS", amount, `deposit:winnings-1-${index}`);
+  }
   await env.client.query("COMMIT");
   assert.deepEqual(await withdrawableOf(env.db, env.userId), { withdrawable: 0, balance: 100 });
 
@@ -38,8 +40,9 @@ test("Only winnings can be withdrawn: deposit 100, stake 20, win 50 → 50 withd
   assert.deepEqual(await withdrawableOf(env.db, env.userId), { withdrawable: 0, balance: 80 });
 });
 
-test("Stakes use deposited money first; winnings are only spent once it runs out", async () => {
+test("With the session rule disabled, stakes use deposits before winnings", async () => {
   const env = await setupWalletDb();
+  await env.db.query('UPDATE money_rules SET bet_rule_enabled=false WHERE id=1');
   await env.client.query("BEGIN");
   await deposit(env.client, env.userId, "GHS", 500, "deposit:winnings-2");
   await env.client.query("COMMIT");

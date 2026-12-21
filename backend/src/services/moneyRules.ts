@@ -25,6 +25,7 @@ type Db = Pool | PoolClient;
 
 /** The largest single deposit (also enforced by the payment routes). */
 export const MAX_DEPOSIT = 50000;
+export const firstDepositMinimum = (rules: MoneyRules) => Math.max(255, rules.min_deposit);
 export const MESSAGE_MAX = 1000;
 
 export interface MoneyRules {
@@ -73,13 +74,13 @@ export const DEFAULT_RULES: MoneyRules = {
   withdrawal_deposit_rule_enabled: true,
   withdrawal_required_deposits: 3,
   withdrawal_deposit_message: "Withdrawals are locked until you complete {remaining} more qualifying deposit(s) of at least GHS {min}. You have completed {completed} of {required}.",
-  withdraw_info: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team, usually within a few minutes during business hours, and paid to the Mobile Money number you registered with. The minimum withdrawal is GHS 10.00. Only winnings can be withdrawn; deposited money stays in your balance as session funds for betting. For further clarification, contact our Customer Support Team.",
+  withdraw_info: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team, usually within a few minutes during business hours, and paid to the Mobile Money number you registered with. Manual withdrawals start at GHS 10.00. Only winnings can be withdrawn; deposited money stays in your balance as session funds for betting. For further clarification, contact our Customer Support Team.",
   policy_heading: "BEFORE YOU PROCEED WITH YOUR DEPOSIT",
   policy_min_deposit: "The minimum permissible deposit is GHS {min} per transaction, subject to a maximum of GHS {max}.",
   policy_betting: "A qualifying deposit is required to activate a new betting session. Existing account balances do not independently qualify users to initiate additional betting sessions. Any remaining funds retain their applicable account rights.",
   policy_funds: "Your balance is held in two parts. Session funds are your deposited money not yet staked: only session funds can be used to place bets. Winnings are kept separately and cannot be used to stake; withdrawals remain subject to the applicable withdrawal conditions. No part of your balance is ever deducted or confiscated.",
   policy_withdrawal: "Eligible withdrawal requests are securely reviewed and processed by our dedicated Payments Team in accordance with the platform's withdrawal policy. Approved payments are disbursed to the registered Mobile Money account.",
-  policy_min_withdrawal: "GHS 10.00.",
+  policy_min_withdrawal: "Manual: GHS 10.00. First instant payout, when available: GHS 10.00.",
   policy_deposit_withdrawal: "After a qualifying deposit, a casino bet and your first win, you must complete {required} qualifying deposits in total before withdrawing. Each qualifying deposit is at least GHS {min}. Successful qualifying deposits made before your first win count toward the total.",
   policy_notice: "Please review the applicable deposit, betting and withdrawal conditions before proceeding. For further clarification, contact our Customer Support Team.",
   policy_accept: "I Accept Terms & Conditions",
@@ -178,6 +179,7 @@ export function policyOf(r: MoneyRules) {
 /** What every page may know: the minimum deposit and both rules as players see them. */
 export function publicRules(r: MoneyRules) {
   return {
+    first_min_deposit: firstDepositMinimum(r),
     min_deposit: r.min_deposit,
     max_deposit: MAX_DEPOSIT,
     rules_version: r.rules_version,

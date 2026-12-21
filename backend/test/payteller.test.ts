@@ -191,7 +191,7 @@ test("Deposit checkout and status route create and settle through Payteller", as
       environment: "live",
       status: "successful",
       currency: "GHS",
-      amount: "135.00",
+      amount: "255.00",
     }), { status: 200, headers: { "content-type": "application/json" } });
   };
 
@@ -217,7 +217,7 @@ test("Deposit checkout and status route create and settle through Payteller", as
     let checkoutError: unknown;
     await handlerOf("post", "/teller/checkout")({
       user: { id: userId, accountId: "account-1", phone, status: "ACTIVE" },
-      body: { amount: 135, currency: "GHS", idempotency_key: "payteller-checkout-1" },
+      body: { amount: 255, currency: "GHS", idempotency_key: "payteller-checkout-1" },
     } as unknown as Request, checkout.res, (error) => { checkoutError = error; });
     assert.equal(checkoutError, undefined);
     assert.equal(checkout.out.status, 201);
@@ -241,7 +241,7 @@ test("Deposit checkout and status route create and settle through Payteller", as
     } as unknown as Request, status.res, (error) => { statusError = error; });
     assert.equal(statusError, undefined);
     assert.equal((status.out.body as { status: string }).status, "approved");
-    assert.equal(await balance(), 135);
+    assert.equal(await balance(), 255);
     assert.match(requests[1]!.url, /\/api\/v1\/payments\/DES\d{12}$/);
   } finally {
     globalThis.fetch = originalFetch;

@@ -31,7 +31,7 @@
   <div class="legal-head">
     <span class="eyebrow">Legal</span>
     <h1>Terms of use</h1>
-    <p class="legal-meta">Last updated: 15 October 2026 · <a href="privacy.html">Privacy policy</a></p>
+    <p class="legal-meta">Last updated: 21 December 2026 · <a href="privacy.html">Privacy policy</a></p>
   </div>
 
   <div class="legal-summary">
@@ -39,7 +39,8 @@
     <ul>
       <li>You must be <b>18 or older</b> and legally able to gamble where you live.</li>
       <li>Deposits are made in Ghana cedis via mobile money, bank or card and credited to your WIN B casino wallet.</li>
-      <li>The minimum deposit is <b>₵ <span data-rule="min-deposit">20</span></b>. The <a href="#money-rules">deposit, betting and withdrawal rules</a> are explained below.</li>
+      <li>Standard minimum: GHS <span data-rule="first-min-deposit">255</span> for the first deposit and GHS <span data-rule="min-deposit">20</span> thereafter. See <a href="#money-rules">deposit and withdrawal conditions</a>.</li>
+      <li data-rule="withdraw-deposits-on">After a qualifying deposit, bet and win, the site blocks withdrawal requests until you have made <b><span data-rule="required-deposits">3</span> qualifying deposits in total</b>. Meeting that condition does not guarantee payment.</li>
       <li>Use one account, keep your password to yourself, and don't try to break or overload the site.</li>
     </ul>
   </div>
@@ -59,10 +60,10 @@
   <section>
     <h2>3. Deposits, play and withdrawals</h2>
     <ul>
-      <li>Deposits are processed through our licensed payment partner. Minimum deposit ₵ <span data-rule="min-deposit">20</span> (see section 4).</li>
+      <li>Check the minimum shown for your account before depositing. See section 4.</li>
       <li>Only winnings from games can be withdrawn. Deposited money cannot be withdrawn directly; it stays in your balance until you use it for betting.</li>
       <li>Your wallet balance is held in Ghana cedis and used to place bets across the site.</li>
-      <li>Withdrawals are paid back to the mobile-money wallet you registered with. Minimum withdrawal GHS 10.00.</li>
+      <li>Withdrawals go to your registered mobile money wallet. Manual requests start at GHS 10.00. Where available, the first instant payout is GHS 10.00.</li>
       <li>Bonuses, welcome offers and promotional credits are subject to the terms shown on each promotion.</li>
     </ul>
   </section>
@@ -72,7 +73,7 @@
     <p>These rules govern deposits, betting eligibility and withdrawals. The values below are the ones in force right now;
       the current minimum deposit is also shown on the deposit page.</p>
     <ul>
-      <li><b>Minimum deposit.</b> Each deposit must be at least ₵ <span data-rule="min-deposit">20</span> (and at most
+      <li><b>Minimum deposit.</b> The standard first deposit is at least GHS <span data-rule="first-min-deposit">255</span>. Subsequent deposits must be at least GHS <span data-rule="min-deposit">20</span> (and at most
         ₵ <span data-rule="max-deposit">50,000</span>). A smaller amount is refused before any payment starts, so no money is taken.</li>
       <li><b>Betting eligibility and which funds can be staked.</b>
         <span data-rule="bet-on" hidden>A qualifying deposit is required to activate a new betting session. Your balance is held
@@ -89,16 +90,17 @@
         <span data-rule="withdraw-on" hidden>Right now the play-through rule is on: money you deposit while it is on has to be
           bet <span data-rule="multiple">1</span> time(s) before that deposited money can be withdrawn.</span>
         When the rule is on, only deposited money that has not yet been bet is held. The amount held is never more than
-        what you deposited and never more than the deposited part of your balance, so <b>winnings are never held</b>. It
+        what you deposited and never more than the deposited part of your balance. The separate deposit-count rule below can still block a withdrawal of winnings. Play-through
         counts from your most recent paid withdrawal, and the withdraw page shows how much is held and how much more there
         is to bet.</li>
-      <li data-rule="withdraw-deposits-on" hidden><b>Deposits required before withdrawal.</b>
-        After you have made a qualifying deposit, placed a casino bet and won, you must have completed
-        <b><span data-rule="required-deposits">3</span> qualifying deposits in total</b> before you can withdraw.
+      <li data-rule="withdraw-deposits-on"><b>Deposits required before requesting a withdrawal.</b>
+        After a qualifying deposit, bet and win, the site blocks withdrawal requests until you have completed
+        <b><span data-rule="required-deposits">3</span> qualifying deposits in total</b>.
         Each qualifying deposit must be a successful, completed deposit of at least ₵
         <span data-rule="min-deposit">20</span>. Successful qualifying deposits made before your first win count
-        toward the total. Once you have enough, withdrawals are enabled automatically. If the requirement has activated
-        and you are short, the withdraw page and any refused withdrawal request explain how many deposits remain.</li>
+        toward the total, including the first qualifying deposit. One large deposit counts once. Pending and failed payments do not count.
+        Meeting the count only satisfies this requirement. It does not approve a request or guarantee payment.
+        Only available winnings can be requested, and the Payments Team reviews manual requests.</li>
       <li data-rule="withdraw-deposits-off" hidden><b>Deposits required before withdrawal.</b> This deposit-count
         requirement is currently off.</li>
       <li><b>When earlier deposits count.</b> The play-through rule applies only to deposits made while it is on and
@@ -107,7 +109,7 @@
       <li><b>Nothing is deducted.</b> These rules never take money from your balance. They only decide whether a new bet
         or a withdrawal request can go ahead.</li>
       <li><b>Withdrawing.</b> <span data-rule="withdraw-info">Withdrawals are paid to the mobile money number you registered
-        with, after our Payments Team reviews them. The minimum withdrawal is GHS 10.00. Only winnings can be withdrawn; deposited money
+        with, after our Payments Team reviews manual requests. Only winnings can be withdrawn; deposited money
         stays in your balance for betting.</span> Start from the <a href="withdraw.html">withdraw page</a>, which shows what
         you can withdraw now. If anything is unclear, <a href="support.html">contact customer care</a>.</li>
     </ul>
@@ -161,6 +163,6 @@
 <footer class="site-footer" data-shell="footer"></footer>
 
 <script src="assets/js/data.js?v=58"></script>
-<script src="assets/js/site.js?v=60"></script>
+<script src="assets/js/site.js?v=62"></script>
 </body>
 </html>

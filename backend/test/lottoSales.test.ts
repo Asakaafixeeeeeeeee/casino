@@ -17,7 +17,7 @@ test("Lotto: ticket sales are off by default, and opening them needs the licence
   assert.equal((await lottoState(env.db, NOON)).real_money, false);
   await assert.rejects(buyLottoTicket(env.db, env.userId, { picks: [5], stake: 1, idempotency_key: "lotto:sales-1" }, { now: NOON }), code("sales_closed"));
   await assert.rejects(saveLottoSettings(env.db, "admin", { real_money: true }, NOON), code("licence_required"));
-  assert.equal((await saveLottoSettings(env.db, "admin", { real_money: true, licence_confirmed: true }, NOON)).real_money, true);
+  assert.equal((await saveLottoSettings(env.db, "admin", { daily_enabled: true, real_money: true, licence_confirmed: true }, NOON)).real_money, true);
   const t = await buyLottoTicket(env.db, env.userId, { picks: [5], stake: 1, idempotency_key: "lotto:sales-2" }, { now: NOON });
   assert.equal(t.balance, 99);
   assert.equal((await saveLottoSettings(env.db, "admin", { real_money: false }, NOON)).real_money, false, "switching off needs no confirmation");

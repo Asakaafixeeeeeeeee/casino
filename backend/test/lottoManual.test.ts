@@ -9,6 +9,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 test("Lotto: a manual draw keeps exactly the numbers typed, is labelled apart from the automatic draw, and they can't change", async () => {
   const env = await setupWalletDb();
+  assert.equal((await env.db.query('SELECT daily_enabled FROM lotto_settings')).rows[0].daily_enabled,false);
+  await env.db.query('UPDATE lotto_settings SET daily_enabled=true');
   const manual = await createLottoDraw(env.db, "admin", { name: "Manual special", closes_at: iso(NOON + 3600e3), manual_numbers: [81, 4, 53, 18, 27] }, NOON);
   assert.deepEqual(manual.numbers?.map(Number), [4, 18, 27, 53, 81]);
   assert.equal(manual.number_source, "MANUAL");

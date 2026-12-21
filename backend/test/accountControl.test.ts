@@ -91,7 +91,7 @@ test("Lotto Key: closed draws show the locked numbers the seed gives, and openin
   await env.client.query("BEGIN");
   await deposit(env.client, env.userId, "GHS", 100, "deposit:key-seed");
   await env.client.query("COMMIT");
-  await env.db.query(`UPDATE lotto_settings SET real_money = true`);
+  await env.db.query(`UPDATE lotto_settings SET real_money = true, daily_enabled = true`);
   const draw = (await currentLottoDraw(env.db, NOON))!;
   await buyLottoTicket(env.db, env.userId, { picks: [1, 2], stake: 1, idempotency_key: "lotto:key-1" }, { now: NOON });
   assert.equal((await latestLottoResult(env.db)).result, null);

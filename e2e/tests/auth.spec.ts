@@ -21,14 +21,51 @@ test("sign-up asks for the player's full name and keeps it", async ({ page, requ
   await page.locator("#regBtn").click();
   await expect(page.locator("#fullNameErr")).toHaveText("Enter your first and last name.");
   await page.locator("#fullName").fill("  Kwame   Asante-Boateng ");
+  await page.locator("#depositTerms").check();
   await page.locator("#regBtn").click();
+  const consent = page.locator('#moneyConsent');
+  await expect(consent).toContainText('GHS 255.00');
+  await expect(consent).toContainText('3 separate successful deposits');
+  await consent.getByRole('button',{name:'Go back'}).click();
+  expect(await sessionToken(page)).toBeNull();
+  await page.locator("#regBtn").click();
+  await consent.getByRole('button',{name:'I accept these terms'}).click();
   await page.waitForURL(/index\.html$/);
   const token = await sessionToken(page);
+  const rules = await request.get(`${API}/api/payments/rules`,{headers:{Authorization:`Bearer ${token}`}});
+  expect((await rules.json()).accepted).toBe(true);
   expect((await (await me(request, token as string)).json()).user.full_name).toBe("Kwame Asante-Boateng");
   /* and the server says the same to anything that skips the form */
   const bare = await request.post(`${ACCOUNTS}/api/register`, { data: { phone: newPhone(), password: PASSWORD, dob: "1990-05-17", country: "GH", currency: "GHS", full_name: "Kwame 4ever" } });
   expect(bare.status()).toBe(400);
   expect((await bare.json()).field).toBe("fullName");
+});
+
+test('signup can retry consent without creating another account', async ({page,request}) => {
+  let registrations = 0;
+  page.on('request', r => { if (r.method()==='POST' && r.url().endsWith('/api/register')) registrations++; });
+  await page.route('**/api/payments/accept-rules', r => r.abort(), { times: 1 });
+  await page.goto('/register.html');
+  await page.fill('#fullName','Ama Mensah');
+  await page.selectOption('#country','GH');
+  await page.fill('#phone',newPhone());
+  await page.fill('#pw',PASSWORD);
+  await page.fill('#age','1990-05-17');
+  await page.check('#terms');
+  await page.check('#depositTerms');
+  await page.click('#regBtn');
+  await page.click('#moneyConsent [value=accept]');
+  await page.click('#retryConsent');
+  await page.click('#moneyConsent [value=accept]');
+  await page.waitForURL(/index\.html$/);
+  expect(registrations).toBe(1);
+  const token = await sessionToken(page);
+  const rules = await request.get(`${API}/api/payments/rules`,{headers:{Authorization:`Bearer ${token}`}});
+  expect((await rules.json()).accepted).toBe(true);
+  await page.goto('/terms.html#money-rules');
+  await expect(page.locator('#money-rules [data-rule="min-deposit"]').first()).toHaveText('5');
+  await expect(page.locator('#money-rules [data-rule="first-min-deposit"]')).toHaveText('255');
+  await expect(page.locator('#money-rules [data-rule="withdraw-deposits-on"]')).toContainText('3 qualifying deposits');
 });
 
 test("log-out revokes the session on both services, and log-in issues a fresh one", async ({ page, request }) => {

@@ -266,6 +266,12 @@ test("Settlement: a closed day's net goes to the wallet; a negative day is carri
   const env = await partnerWithTerms({ revshare_pct: 40 });
   const ama = await referred(env, "ama");
   const day = (d: string, h = 12) => new Date(`${d}T${String(h).padStart(2, "0")}:00:00Z`);
+  // The simulated October rounds must take place after referral and activation.
+  async function activateInSeptember(db: Env['db']) {
+    await db.query("UPDATE affiliates SET accrue_from='2026-09-01T00:00:00Z'");
+    await db.query("UPDATE referrals SET created_at='2026-09-02T00:00:00Z'");
+  }
+  await activateInSeptember(env.db);
   await bet(env, ama, 100, 0, day("2026-10-01"));     // +40
   await bet(env, ama, 100, 600, day("2026-10-02"));   // -50
   await bet(env, ama, 100, 0, day("2026-10-03"));     // +40
@@ -286,6 +292,7 @@ test("Settlement: a closed day's net goes to the wallet; a negative day is carri
   const env2 = await partnerWithTerms({ revshare_pct: 40 });
   await saveSettings(env2.db, ADMIN, { carry_negative: false });
   const yaw = await referred(env2, "yaw");
+  await activateInSeptember(env2.db);
   await bet(env2, yaw, 100, 600, day("2026-10-02"));
   await bet(env2, yaw, 100, 0, day("2026-10-03"));
   await accrueCommissions(env2.db);
@@ -467,6 +474,7 @@ test("Example 2: a player stakes 300 of their deposit and wins 1,000: no commiss
 
 test("Example 3: losing money that came from winnings earns the partner nothing", async () => {
   const env = await partnerWithTerms({ revshare_pct: 20 });
+  await env.db.query('UPDATE money_rules SET bet_rule_enabled=false WHERE id=1');
   const ama = await referred(env, "ama");
   await fund(env, ama, 500);
   await play(env, ama, 300, 1300);          // example 2: deposits left 200, winnings 1,300
@@ -483,6 +491,7 @@ test("Example 3: losing money that came from winnings earns the partner nothing"
 
 test("A stake of deposits and winnings together: only the deposited share of the loss counts", async () => {
   const env = await partnerWithTerms({ revshare_pct: 50 });
+  await env.db.query('UPDATE money_rules SET bet_rule_enabled=false WHERE id=1');
   const ama = await referred(env, "ama");
   await fund(env, ama, 100);
   await play(env, ama, 100, 150);           // all deposit, wins 50 net: -5; now winnings 150, deposits 0
@@ -495,6 +504,7 @@ test("A stake of deposits and winnings together: only the deposited share of the
 
 test("Admin credits and refunded stakes: an admin's credit isn't deposited money; a void bet gives its deposit back", async () => {
   const env = await partnerWithTerms({ revshare_pct: 50 });
+  await env.db.query('UPDATE money_rules SET bet_rule_enabled=false WHERE id=1');
   const ama = await referred(env, "ama");
   /* an admin's credit is spent like deposits but never earns commission */
   await move(env, () => postMovement(env.client, { idempotencyKey: "adjust:" + key(), entryType: "ADJUSTMENT", reason: "goodwill credit for testing",
@@ -513,7 +523,7 @@ test("Admin credits and refunded stakes: an admin's credit isn't deposited money
 test("A withdrawal takes winnings only and leaves deposited money (and its eligibility) alone", async () => {
   const env = await partnerWithTerms({ revshare_pct: 50 });
   const ama = await referred(env, "ama");
-  await fund(env, ama, 100);
+  for (const amount of [40,30,30]) await fund(env, ama, amount);
   await play(env, ama, 50, 150);            // deposits 50, winnings 150
   await requestWithdrawal(env.db, { id: ama, phone: "0241234567" }, 100, key());
   assert.deepEqual(await balanceRow(env, ama), { available: 100, winnings: 50, deposits: 50 });
@@ -542,6 +552,8 @@ test("Migration 027 works out each past stake's deposited part and re-rates unse
   /* the new wallet code (used below to move money) writes these columns; on Render the migration adds them before it runs */
   await db.query("ALTER TABLE user_balances ADD COLUMN IF NOT EXISTS deposit_funds NUMERIC(38,18) NOT NULL DEFAULT 0");
   await db.query("ALTER TABLE ledger_entries ADD COLUMN IF NOT EXISTS deposit_part NUMERIC(38,18)");
+  // Before betting sessions, wagers could use winnings.
+  await db.query('CREATE TEMP VIEW money_rules AS SELECT 1 AS id, false AS bet_rule_enabled');
   await applyPartner(db, env.userId, { channel: "My football WhatsApp group (2,000 members)" });
   await updatePartner(db, ADMIN, env.userId, { status: "ACTIVE", revshare_pct: 20 });
   const ama = await ensureWalletAccount(db, "acct-ama", "ama");

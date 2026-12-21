@@ -5,7 +5,7 @@ import { checkPendingMoolre, requestWithdrawal, rejectWithdrawal, withdrawalView
 import { deposit, postMovement, SystemAccount } from '../src/services/balanceService.js';
 import { payout } from '../src/services/moolre.js';
 
-test('first transfer is unique and manual minimum is GHS 10', async t => {
+test('GHS winnings cannot fund a stake; first transfer is unique and manual minimum is GHS 10', async t => {
   const {db,userId,client,balance}=await setupWalletDb();
   const user={id:userId,phone:'0241234194'};
   await db.query("UPDATE users SET full_name='Test Owner',phone=$1 WHERE id=$2",[user.phone,userId]);
@@ -13,7 +13,12 @@ test('first transfer is unique and manual minimum is GHS 10', async t => {
   await deposit(client,userId,'GHS',30,'deposit:seed');
   await client.query('COMMIT');
   await db.query('UPDATE user_balances SET withdrawable=available,deposit_funds=0 WHERE user_id=$1',[userId]);
-
+  await client.query('BEGIN');
+  await assert.rejects(postMovement(client,{entryType:'BET_PLACED',description:'Stake',idempotencyKey:'bet:blocked',legs:[
+    {userId,currencyCode:'GHS',direction:'DEBIT',amountMajor:1},
+    {userId:null,systemAccount:SystemAccount.House,currencyCode:'GHS',direction:'CREDIT',amountMajor:1}
+  ]}),{name:'InsufficientFundsError'});
+  await client.query('ROLLBACK');
   let transfers=0;
   t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
     assert.equal(new URL(url).hostname,'moolre.test');

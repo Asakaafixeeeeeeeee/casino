@@ -18,11 +18,11 @@ function returns(stake:number,prices:number[]){
   }
   return Number((numerator+denominator/2n)/denominator)/100;
 }
-type Kind="bet"|"win"|"cashout";
+type Kind="bet"|"win"|"cashout"|"void";
 async function movement(c:PoolClient,id:string,userId:string,amountMajor:number,kind:Kind){
   const credit=kind!=="bet";
   await postMovement(c,{
-    idempotencyKey:kind+":football:"+id,entryType:credit?"BET_SETTLED":"BET_PLACED",
+    idempotencyKey:kind+":football:"+id,entryType:kind==="void"?"BET_VOID":credit?"BET_SETTLED":"BET_PLACED",
     description:"Football "+(kind==="cashout"?"cash out ":credit?"return ":"stake ")+id,
     legs:[
       {userId,currencyCode:"GHS",direction:credit?"CREDIT":"DEBIT",amountMajor},
@@ -132,7 +132,7 @@ export async function settleSports(db:Pool){
     }));
     const status=results.every(r=>r==="VOID")?"VOID":payout>Number(s.stake)?"WIN":"LOST";
     await c.query("UPDATE sports_slips SET status=$2,payout=$3,settled_at=now() WHERE id=$1",[s.id,status,payout]);
-    if(payout>0)await movement(c,s.id,s.user_id,payout,"win");
+    if(payout>0)await movement(c,s.id,s.user_id,payout,status==="VOID"?"void":"win");
     if(status==="WIN")won.push({user:s.user_id,payout});
   });
   for(const w of won)await notifyPlayer(db,w.user,{title:"You won "+ghs(w.payout)+"!",body:"Your football bet won. Tap to collect your trophy.",url:"/sports.html#open",tag:"football-win"});

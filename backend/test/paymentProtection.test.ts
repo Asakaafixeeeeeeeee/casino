@@ -33,7 +33,7 @@ async function call(db: Pool, userId: string, key: string, options: { path?: str
   } as unknown as Response;
   await handler({
     user: { id: userId, accountId: "account-1", phone: options.phone ?? phone, status: "ACTIVE" },
-    body: { amount: options.amount ?? 150, currency: "GHS", idempotency_key: key, network: "MTN", account_number: "233241234567" },
+    body: { amount: options.amount ?? 255, currency: "GHS", idempotency_key: key, network: "MTN", account_number: "233241234567" },
     params: { id: options.txId }, ip: "127.0.0.1",
     headers: { "user-agent": "offline-regression", origin: "https://site.test" },
   } as unknown as Request, res, (error) => { if (error) throw error; });
@@ -56,7 +56,7 @@ async function mocked(run: (requests: { method: string; body: Record<string, unk
     const reference = body.reference ?? String(input).split("/").at(-1);
     return new Response(JSON.stringify(mode.status >= 400 ? { error: "Mocked creation failure" } : {
       reference, status: init?.method === "POST" ? "pending" : "successful",
-      currency: "GHS", environment: "live", amount: body.amount ?? "150.00", checkout_url: "https://gateway.test/checkout/private",
+      currency: "GHS", environment: "live", amount: body.amount ?? "255.00", checkout_url: "https://gateway.test/checkout/private",
     }), { status: mode.status });
   };
   try { await run(requests, mode); }
@@ -85,7 +85,7 @@ test("Incident hold blocks both initiation paths for account 1937, but permits s
       const status = await call(db, userId, "", { path: "/teller/status/:id", txId: String(allowed.body.transaction_id) });
       assert.equal(status.body.status, "approved");
     }
-    assert.equal(await balance(), 150, "existing payment credited exactly once while held");
+    assert.equal(await balance(), 255, "existing payment credited exactly once while held");
     assert.equal((await db.query(`SELECT count(*)::int AS n FROM payment_intents`)).rows[0].n, 1);
   });
 });
@@ -95,7 +95,7 @@ test("Saved checkout replay never dispatches again; keys bind amount and dispatc
   await mocked(async (requests) => {
     assert.equal((await call(db, userId, "same-key")).status, 201);
     assert.equal((await call(db, userId, "same-key")).status, 200);
-    assert.equal((await call(db, userId, "same-key", { amount: 151 })).status, 409);
+    assert.equal((await call(db, userId, "same-key", { amount: 256 })).status, 409);
     assert.equal(requests.length, 1);
     const row = (await db.query(`SELECT dispatch_started_at, initiation_context FROM payment_intents WHERE idempotency_key = 'same-key'`)).rows[0];
     assert.ok(row.dispatch_started_at);
@@ -113,7 +113,7 @@ test("Uncertain creation is sent once across router restart; fresh and old keys 
     assert.equal((await call(db, userId, "uncertain")).status, 409);
     assert.equal(requests.length, 1);
     await db.query(`INSERT INTO payment_intents (user_id, amount, currency, idempotency_key, status, redirect_url, gateway)
-      VALUES ($1, 150, 'GHS', 'old-unsent', 'PENDING', 'https://site.test', 'payteller')`, [userId]);
+      VALUES ($1, 255, 'GHS', 'old-unsent', 'PENDING', 'https://site.test', 'payteller')`, [userId]);
     const tx = (await db.query(`SELECT transaction_id FROM payment_intents WHERE idempotency_key = 'uncertain'`)).rows[0].transaction_id;
     await settleIntent(db, tx, "declined", null, "Authenticated final provider failure");
     for (const key of ["new", "old-unsent"]) {
@@ -140,7 +140,7 @@ test("Creation errors receive a five-minute cooldown, minute dispatch limit pers
     mode.status = 201;
     const second = await call(db, userId, "failure-2");
     assert.equal(second.status, 201, "unsent rate-limited key remains usable after cooldown");
-    await settleIntent(db, String(second.body.transaction_id), "approved", 15000);
+    await settleIntent(db, String(second.body.transaction_id), "approved", 25500);
     const minute = await call(db, userId, "minute-limit");
     assert.deepEqual([minute.status, minute.body.error], [429, "deposit_rate_limited"]);
     assert.equal(minute.headers["Retry-After"], "60");

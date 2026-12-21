@@ -332,6 +332,7 @@
       if (!rules) return;
       const days = String(rules.bet_rule.days);
       const set = {
+        "first-min-deposit": cedis(rules.first_min_deposit ?? Math.max(255, rules.min_deposit)),
         "min-deposit": cedis(rules.min_deposit), "max-deposit": cedis(rules.max_deposit), "bet-days": days,
         "multiple": cedis(rules.withdraw_rule.multiple), "withdraw-info": rules.withdraw_info,
         "required-deposits": String(rules.withdrawal_deposit_rule.required),

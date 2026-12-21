@@ -248,8 +248,35 @@
   const EMAIL_RE = /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/;
 
   /* ---------------- register ---------------- */
+  async function reviewRules(rules) {
+    const dialog = $("moneyConsent"), copy = $("consentRules");
+    const deposit = rules.withdrawal_deposit_rule;
+    const amount = value => "GHS " + Number(value).toFixed(2);
+    copy.replaceChildren();
+    const paragraph = text => {
+      const p = document.createElement("p");
+      p.style.marginTop = "12px";
+      p.textContent = text;
+      copy.append(p);
+    };
+    paragraph(`Standard first deposit: ${amount(rules.first_min_deposit ?? Math.max(255,rules.min_deposit))} minimum. Later deposits: ${amount(rules.min_deposit)} minimum.`);
+    if (deposit.enabled) {
+      paragraph(`After a qualifying deposit, bet and win, withdrawal requests are blocked until you have made ${deposit.required} separate successful deposits of at least ${amount(rules.min_deposit)} each. Your first qualifying deposit and other qualifying deposits before the win count.`);
+      paragraph("Meeting the count does not guarantee payment. Manual requests still require approval.");
+    }
+    paragraph("Only winnings can be withdrawn. Deposited money stays in your betting balance." + (rules.bet_rule.enabled ? " You cannot stake winnings." : ""));
+    if (rules.withdraw_rule.enabled) paragraph(`A separate play-through rule applies to deposits: ${rules.withdraw_rule.multiple} times the qualifying amount.`);
+    dialog.returnValue = "";
+    return new Promise(resolve => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "accept"), {once:true});
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    });
+  }
+
   forms.register.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if ($("regBtn").disabled || $("moneyConsent").open) return;
     formMsg.innerHTML = "";
     const fullName = tidyName($("fullName").value);
     const phone = phoneForCountry(country(), $("phone").value);
@@ -285,6 +312,14 @@
       busy($("regBtn"), false);
       if (!setError("promo", "promoErr", problem)) return $("promo").focus();
     }
+    busy($("regBtn"), true, "Loading terms...");
+    const config = await U.paymentApi("/api/payments/config", {timeout:20000});
+    busy($("regBtn"), false);
+    const rules = config.data?.rules;
+    if (!config.ok || !rules?.withdrawal_deposit_rule || !Number.isInteger(rules.rules_version)) {
+      return say("err", "We couldn't load the current terms. Please try again before registering.");
+    }
+    if (!await reviewRules(rules)) return;
     const r = await call($("regBtn"), "Creating account…", "/api/register", { full_name: fullName, phone, email, password: pw, dob, currency: $("currency").value, country: country().code, accept_deposit_terms: true });
     if (!r.ok) return fieldError(r);
     /* the promo code goes with the account to the partner it belongs to (credited in leave()) */
@@ -292,9 +327,33 @@
     U.session.set({ phone: r.data.user.phone, name: r.data.user.username, token: r.data.token, currency: r.data.user.currency }, { remember: true });
     forms.register.reset();
     $("phoneNet").hidden = true;
+    await saveConsent(rules.rules_version);
+  });
+
+  async function saveConsent(version) {
+    say("info", "Saving acceptance...");
+    const saved = await U.paymentApi("/api/payments/accept-rules", {
+      body: { rules_version: version, idempotency_key: "accept-rules:" + crypto.randomUUID() }
+    });
+    if (!saved.ok || !saved.data?.accepted) {
+      say("err", 'Your account was created, but we could not confirm acceptance. <button type="button" id="retryConsent" class="btn btn-primary">Review terms again</button> <a href="support.html">Contact support</a>');
+      $("retryConsent").onclick = async function () {
+        this.disabled = true;
+        const current = await U.paymentApi("/api/payments/rules");
+        this.disabled = false;
+        if (current.ok && current.data?.accepted) return leave();
+        const rules = current.data?.rules;
+        if (!current.ok || !rules?.withdrawal_deposit_rule || !Number.isInteger(rules.rules_version)) {
+          this.textContent = "Could not load terms. Retry";
+          return;
+        }
+        if (await reviewRules(rules)) await saveConsent(rules.rules_version);
+      };
+      return;
+    }
     say("ok", "Welcome to WIN B casino! Your account is ready.");
     leave();
-  });
+  }
 
   /* ---------------- log in ---------------- */
   forms.login.addEventListener("submit", async (e) => {
