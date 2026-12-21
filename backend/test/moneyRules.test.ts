@@ -94,7 +94,7 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
   assert.equal(r.withdrawal_required_deposits, 3);
   assert.equal(r.withdrawal_deposit_message, DEFAULT_RULES.withdrawal_deposit_message);
   assert.equal(r.policy_deposit_withdrawal, DEFAULT_RULES.policy_deposit_withdrawal);
-  assert.equal(r.rules_version, 5, "the changed settings are versioned for historical acceptance records");
+  assert.equal(r.rules_version, 6, "the changed settings are versioned for historical acceptance records");
   for (const k of ["bet_rule_message", "withdraw_rule_message", "withdraw_info", "policy_heading", "policy_min_deposit", "policy_betting",
     "policy_funds", "policy_withdrawal", "policy_min_withdrawal", "policy_deposit_withdrawal", "policy_notice", "policy_accept"] as const) {
     assert.equal(r[k], DEFAULT_RULES[k], "the migration and the code agree on " + k);
@@ -109,7 +109,7 @@ test("As migrated: minimum deposit GHS 20, casino staking and withdrawal deposit
   assert.equal(items.items[5]!.text, DEFAULT_RULES.policy_min_withdrawal);
   assert.ok(!/admin/i.test(JSON.stringify(items)), "no reference to administrators on the customer page");
   assert.equal(items.accept, "I Accept Terms & Conditions");
-  assert.equal((await moneyRulesHistory(db)).changes.length, 4, "all migration changes are in the history");
+  assert.equal((await moneyRulesHistory(db)).changes.length, 5, "all migration changes are in the history");
 });
 
 test("Migration 053 restores GHS 20 when the saved minimum has drifted", async () => {
@@ -148,7 +148,8 @@ test("First deposit starts at GHS 255 on both routes without changing the recurr
     assert.ok(valid.failed instanceof PaytellerConfigurationError, `${path} passed validation and reached the gateway without ticking a box`);
   }
   await env.runMigration("052_minimum_deposit_20.sql");
-  assert.equal((await getMoneyRules(env.db, true)).rules_version, 5, "reapplying the migration changes nothing");
+  await env.runMigration("062_manual_pesewa.sql");
+  assert.equal((await getMoneyRules(env.db, true)).rules_version, 6, "reapplying the migration changes nothing");
 });
 
 test("Settings are validated; a refused save changes nothing and leaves no history", async () => {

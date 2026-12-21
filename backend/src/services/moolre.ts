@@ -9,7 +9,7 @@ export function payoutConfig(forStatusOnly = false) {
 }
 
 type Config = NonNullable<ReturnType<typeof payoutConfig>>;
-type Reply = { status: number; code: string; data: string | {
+type Reply = { status: number | string; code: string; data: string | {
   txstatus?: number | string; externalref?: string; transactionid?: string;
   amount?: string; receiver?: string; payee?: string; currency?: string; accountnumber?: string;
 } };
@@ -38,7 +38,7 @@ export async function matchesReceiver(config: Config, phone: string, name: strin
   if (!name?.trim()) return false;
   const who = await request(config, 'validate', destination(phone));
   const normalize = (s: string) => s.trim().replace(/\s+/g,' ').toUpperCase();
-  return who.status === 1 && typeof who.data === 'string' && normalize(who.data) === normalize(name);
+  return String(who.status) === "1" && typeof who.data === 'string' && normalize(who.data) === normalize(name);
 }
 
 // Only the request which committed the hold may initiate. Recovery always checks status.
@@ -53,6 +53,6 @@ export async function payout(config: Config, ref: string, phone: string, initiat
   if ((d.currency && d.currency !== 'GHS') || (d.amount != null && Number(d.amount) !== 10) ||
       [d.receiver,d.payee].some(n => n && String(n).replace(/\D/g,'').slice(-9) !== phone.slice(-9))) return null;
   if (String(d.txstatus) === '2') return 'declined';
-  if (reply.status === 1 && String(d.txstatus) === '1' && d.transactionid) return 'paid';
+  if (String(reply.status) === "1" && String(d.txstatus) === '1' && d.transactionid) return 'paid';
   return null;
 }

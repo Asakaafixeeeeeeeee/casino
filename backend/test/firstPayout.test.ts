@@ -5,7 +5,7 @@ import { checkPendingMoolre, requestWithdrawal, rejectWithdrawal, withdrawalView
 import { deposit, postMovement, SystemAccount } from '../src/services/balanceService.js';
 import { payout } from '../src/services/moolre.js';
 
-test('GHS winnings cannot fund a stake; first transfer is unique and manual minimum is GHS 10', async t => {
+test('GHS winnings cannot fund a stake; first transfer is unique and manual minimum is one pesewa', async t => {
   const {db,userId,client,balance}=await setupWalletDb();
   const user={id:userId,phone:'0241234194'};
   await db.query("UPDATE users SET full_name='Test Owner',phone=$1 WHERE id=$2",[user.phone,userId]);
@@ -22,12 +22,12 @@ test('GHS winnings cannot fund a stake; first transfer is unique and manual mini
   let transfers=0;
   t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
     assert.equal(new URL(url).hostname,'moolre.test');
-    if(url.endsWith('/validate')) return Response.json({status:1,data:'TEST OWNER'});
+    if(url.endsWith('/validate')) return Response.json({status:'1',data:'TEST OWNER'});
     const body=JSON.parse(String(init.body));
     assert.equal(body.externalref,new Headers(init.headers).get('Idempotency-Key'));
     assert.equal(body.amount,'10.00');
     transfers++;
-    return Response.json({status:1,data:{txstatus:1,transactionid:'tx1',externalref:body.externalref}});
+    return Response.json({status:'1',data:{txstatus:1,transactionid:'tx1',externalref:body.externalref}});
   });
   const original=process.env;
   process.env={...original,MOOLRE_USER:'test',MOOLRE_KEY:'test',MOOLRE_ACCOUNT:'test',MOOLRE_PAYOUTS_ENABLED:'false'};
@@ -43,9 +43,10 @@ test('GHS winnings cannot fund a stake; first transfer is unique and manual mini
   assert.deepEqual(await requestWithdrawal(db,user,10,'first',false,true),{id:first.id,status:'paid'});
   assert.equal(transfers,1);
   await assert.rejects(requestWithdrawal(db,user,10,'second',false,true),/unavailable/);
-  await assert.rejects(requestWithdrawal(db,user,9.99,'below-minimum'),/Minimum withdrawal/);
-  const manual=await requestWithdrawal(db,user,10,'manual');
-  assert.equal(await balance(),10);
+  await assert.rejects(requestWithdrawal(db,user,0,'below-minimum'),/Minimum withdrawal/);
+  await assert.rejects(requestWithdrawal(db,user,0.001,'fraction'),/Minimum withdrawal/);
+  const manual=await requestWithdrawal(db,user,0.01,'manual');
+  assert.equal(await balance(),19.99);
   await rejectWithdrawal(db,manual.id,'test','0200000001');
   assert.equal(await balance(),20);
 });

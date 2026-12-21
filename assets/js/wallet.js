@@ -9,7 +9,7 @@
   /* Match the page's GHS 20 fallback until the live server rule arrives; a cached value can be stale. */
   let DEPOSIT_MIN = 20;
   let DEPOSIT_MAX = 50000;
-  const WITHDRAW_MIN = 10;
+  const WITHDRAW_MIN = 0.01;
 
   const $ = (id) => document.getElementById(id);
   const msg = $("msg");

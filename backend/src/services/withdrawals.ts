@@ -92,7 +92,7 @@ export async function requestWithdrawal(
   exemptDepositRequirement = false,
   instant = false
 ): Promise<{ id: string; status?: string }> {
-  if (amountMajor < 10) throw new WithdrawalError('invalid_request', 'Minimum withdrawal is GHS 10.00.');
+  if (amountMajor < 0.01) throw new WithdrawalError('invalid_request', 'Minimum withdrawal is GHS 0.01.');
   if (!Number.isFinite(amountMajor) || Math.round(amountMajor*100)/100 !== amountMajor ||
       !idempotencyKey || idempotencyKey === 'undefined' || idempotencyKey.length > 128) {
     throw new WithdrawalError('invalid_request', 'Check the amount and request ID.');
