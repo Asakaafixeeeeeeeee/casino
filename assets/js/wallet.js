@@ -127,7 +127,7 @@
       const usual = MOMO.find((m) => m.prefixes.includes(p.slice(0, 3)));
       $("depPhoneHint").textContent = !U.isGhanaMobile(p) ? "Your registered number isn't a Ghanaian mobile money number, so mobile money deposits aren't available. Contact support."
         : usual && net && usual !== net ? "Numbers starting " + p.slice(0, 3) + " are usually " + usual.name + ". Keep " + net.name + " only if your number moved there."
-        : "Use your registered number at checkout. It is not prefilled, so check it before paying.";
+        : "Payment requests go to your registered mobile money number.";
     }
     $("provMenu").addEventListener("click", () => setTimeout(phoneHint, 0));
     phoneHint();
@@ -448,7 +448,42 @@
       location.assign(result.data.checkout_url);
     }
 
-    /* Payteller collects the selected payment method in its secure hosted checkout. */
+    function askMoolreCode(amt, local, retry) {
+      return new Promise((resolve) => {
+        const close = openDialog("Verify your deposit",
+          '<p>Enter the SMS code from Moolre for your <b>GHS ' + fixed(amt) +
+          '</b> deposit using the number ending in <b>' + U.esc(local.slice(-4)) + '</b>.</p>' +
+          '<label for="depSmsCode">Moolre SMS code</label>' +
+          '<input id="depSmsCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" ' +
+          'style="display:block;width:100%;box-sizing:border-box;font-size:1.35rem;letter-spacing:.3em;text-align:center;padding:12px;margin:8px 0 14px;border-radius:10px;border:1px solid #8796ac;color:var(--text);background:transparent">' +
+          '<p>Approve the payment on your phone. Never enter your MoMo PIN here.</p>',
+          [{ label: "Verify and send prompt", primary: true, onClick: () => {
+            if (!/^\d{4,8}$/.test(input.value)) {
+              error.textContent = "Enter the numeric code from the SMS.";
+              error.hidden = false;
+              input.focus();
+              return;
+            }
+            resolve(input.value);
+            input.value = "";
+            close();
+          } }, { label: "Cancel", onClick: () => close() }], () => resolve(null));
+        const input = $("depSmsCode");
+        const dialog = input.closest(".dep-modal");
+        const error = dialog.querySelector(".dep-modal-err");
+        if (retry) {
+          error.hidden = false;
+          error.textContent = "That code was not accepted. Check the latest Moolre SMS.";
+        }
+        input.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            dialog.querySelector("button").click();
+          }
+        });
+        input.focus();
+      });
+    }
     const depAmount = $("depAmount");
     restoreAmountAfterLogin();
     let waiting = false;
@@ -512,17 +547,25 @@
       waiting = true;
       sync();
       msg.innerHTML = "";
-      PayFX.waiting({ title: "Opening secure checkout", text: "Connecting to checkout…", amount: amt });
-      const result = await U.paymentApi("/api/payments/teller/momo", {
-        body: {
-          amount: amt,
-          currency: "GHS",
-          network: NETWORK_CODE[net.id],
-          account_number: "233" + local.slice(1),
-          idempotency_key: newKey()
-        },
-        timeout: 45000
-      });
+      const body = {
+        amount: amt, currency: "GHS", network: NETWORK_CODE[net.id],
+        account_number: "233" + local.slice(1), idempotency_key: newKey()
+      };
+      const collect = payload => U.paymentApi("/api/payments/teller/momo", { body: payload, timeout: 45000 });
+      PayFX.waiting({ title: "Starting deposit", text: "Requesting payment from " + U.esc(net.name) + ".", amount: amt });
+      let result = await collect(body);
+      while (result.ok && result.data.otp_required) {
+        PayFX.close();
+        const otpcode = await askMoolreCode(amt, local, result.data.invalid_code);
+        if (!otpcode) {
+          waiting = false;
+          sync();
+          showMsg("info", "SMS verification cancelled. No payment prompt was requested.");
+          return;
+        }
+        PayFX.waiting({ title: "Verifying SMS code", text: "Please wait for the prompt on your phone.", amount: amt });
+        result = await collect({ ...body, transaction_id: result.data.transaction_id, otpcode });
+      }
       if (expiredSession(result, amt)) return;
       if (guardRefusal(result.data)) {
         waiting = false;
@@ -555,16 +598,12 @@
       }
       PayFX.waiting({
         amount: amt,
-        text: result.data.checkout_url
-          ? "Continue in secure checkout to complete your " + U.esc(net.name) + " payment."
-          : "Payment pending verification. We’re checking the transaction status; please check your deposit history before trying again.",
-        onHide: () => showMsg("info", "Waiting for you to complete the payment at checkout…")
+        title: result.data.prompt_sent ? "Approve on your phone" : "Checking payment",
+        text: result.data.prompt_sent
+          ? "Confirm the amount on your " + U.esc(net.name) + " prompt. Enter your PIN only on your phone."
+          : "A prompt may still arrive. Check your deposit history before retrying.",
+        onHide: () => showMsg("info", "Waiting for payment confirmation from your network.")
       });
-      if (result.data.checkout_url) {
-        PayFX.close();
-        location.assign(result.data.checkout_url);
-        return;
-      }
       loadHistory(false);
       const outcome = await waitForPayment(result.data.transaction_id);
       await reportResult(outcome, amt);

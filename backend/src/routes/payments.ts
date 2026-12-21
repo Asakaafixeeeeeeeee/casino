@@ -1,3 +1,4 @@
+import { promptMoolre } from "../services/moolrePrompt.js";
 import { checkMoolreCollection, createMoolreLink, collectionConfig } from "../services/moolreDeposits.js";
 import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
@@ -246,7 +247,7 @@ export function paymentsRouter(db: Pool): Router {
     throw new Error("Could not allocate a unique TheTeller transaction ID");
   }
 
-  async function startHostedCheckout(
+  async function startDeposit(
     userId: string, accountId: string, amount: number, key: string, res: Response, attempt: DepositAttempt
   ): Promise<void> {
     const site = siteUrl();
@@ -258,6 +259,10 @@ export function paymentsRouter(db: Pool): Router {
     if (!intent) return;
     if (intent.gateway !== provider) {
       return reject(res, 409, "payment_provider_changed", "This payment was already started with another provider. Check your deposit history.", attempt);
+    }
+    if (provider === "moolre" && attempt.method === "momo" && intent.transactionId) {
+      res.status(409).json({ error: "payment_pending", message: "This payment has already started. Check deposit history." });
+      return;
     }
     if (intent.transactionId && intent.checkoutUrl && intent.status === "PENDING") {
       res.json({
@@ -278,6 +283,11 @@ export function paymentsRouter(db: Pool): Router {
     const txId = await claimTxId(intent.id, userId, res, attempt);
     if (!txId) return;
     const reference = depositReference(txId);
+    if (provider === "moolre" && attempt.method === "momo") {
+      const result = await promptMoolre(db, { txId, amount, phone: String(attempt.phone), network: network as MomoNetwork });
+      res.status("error" in result ? 422 : 201).json(result);
+      return;
+    }
     console.log("[payment/security] %s", JSON.stringify({ event: "gateway_creation_claimed", user_id: userId, amount, reference, ...attempt.context }));
 
     try {
@@ -336,7 +346,7 @@ export function paymentsRouter(db: Pool): Router {
     const sw = { paymentsOn: on, ...(on ? {} : { message: PAYMENTS_OFF_MESSAGE }), minDeposit: rules.min_deposit, maxDeposit: rules.max_deposit, rules };
     try {
       if (provider === "moolre") {
-        res.json({ ...sw, provider, enabled: !!collectionConfig() });
+        res.json({ ...sw, provider, collectionMode: "direct_momo", enabled: !!collectionConfig() });
         return;
       }
       const config = loadPaytellerConfig(process.env);
@@ -437,13 +447,13 @@ export function paymentsRouter(db: Pool): Router {
         return reject(res, 409, "phone_not_confirmed", PHONE_NOT_CONFIRMED_MESSAGE, attempt);
       }
 
-      await startHostedCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
+      await startDeposit(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
     } catch (error) {
       next(error);
     }
   });
 
-  /* Legacy route for the deposit page. Payteller handles payment-method selection in hosted checkout. */
+  /* The wallet uses direct MoMo collection for Moolre and hosted checkout for Payteller. */
   router.post("/teller/momo", authenticate, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);
@@ -480,8 +490,36 @@ export function paymentsRouter(db: Pool): Router {
         return reject(res, e.status, e.code, e.message, attempt, e.extra);
       }
       attempt.phone = target.local;
-      attempt.network = network ?? target.network;
-      await startHostedCheckout(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
+      const selected = (network || target.network) as MomoNetwork;
+      attempt.network = selected;
+      if (req.body.otpcode !== undefined || req.body.transaction_id !== undefined) {
+        const { otpcode, transaction_id } = req.body;
+        if (typeof otpcode !== "string" || !/^\d{4,8}$/.test(otpcode) ||
+            typeof transaction_id !== "string" || !/^\d{12}$/.test(transaction_id)) {
+          res.status(400).json({ error: "invalid_code", message: "Enter the SMS verification code." });
+          return;
+        }
+        const claimed = await db.query<{ moolre_verify_attempts: number }>(
+          `UPDATE payment_intents SET moolre_verify_phone = NULL,
+             moolre_verify_attempts = moolre_verify_attempts + 1
+           WHERE transaction_id = $1 AND user_id = $2 AND idempotency_key = $3
+             AND amount = $4 AND currency = 'GHS' AND network = $5 AND moolre_verify_phone = $6
+             AND gateway = 'moolre' AND status = 'PENDING' AND moolre_verify_attempts < 5
+             AND dispatch_started_at > now() - interval '5 minutes'
+             AND EXISTS (SELECT 1 FROM payment_settings WHERE id = 1 AND payments_enabled
+               AND coalesce(deposit_provider, 'moolre') = 'moolre')
+           RETURNING moolre_verify_attempts`,
+          [transaction_id, user.id, idempotency_key.trim(), amt, selected, target.local]);
+        if (!claimed.rows[0]) {
+          res.status(409).json({ error: "challenge_unavailable", message: "Verification is no longer available. Check deposit history before retrying." });
+          return;
+        }
+        const result = await promptMoolre(db, { txId: transaction_id, phone: target.local, amount: amt, network: selected },
+          otpcode, claimed.rows[0].moolre_verify_attempts);
+        res.status("error" in result ? 422 : 200).json(result);
+        return;
+      }
+      await startDeposit(user.id, user.accountId, amt, idempotency_key.trim(), res, attempt);
     } catch (error) {
       next(error);
     }
@@ -592,9 +630,14 @@ export function paymentsRouter(db: Pool): Router {
 export function startPendingRecheck(db: Pool): void {
   const run = async () => {
     try {
+      // Verification was requested but no prompt was sent before the challenge expired.
+      await db.query(`UPDATE payment_intents SET status='FAILED', moolre_verify_phone=NULL,
+          gateway_note='SMS verification expired', updated_at=now()
+        WHERE gateway='moolre' AND status='PENDING' AND moolre_verify_phone IS NOT NULL
+          AND dispatch_started_at <= now() - interval '5 minutes'`);
       const { rows } = await db.query<{ transaction_id: string; gateway: "teller" | "payteller" | "moolre"; status: "PENDING" | "FAILED" }>(
         `SELECT transaction_id, gateway, status FROM payment_intents
-          WHERE transaction_id IS NOT NULL
+          WHERE transaction_id IS NOT NULL AND moolre_verify_phone IS NULL
             AND (status = 'PENDING' OR (status = 'FAILED' AND updated_at > now() - interval '6 hours'))
             AND created_at < now() - interval '20 seconds'
             AND created_at > now() - interval '24 hours'

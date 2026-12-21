@@ -17,7 +17,7 @@ async function ready() {
   return env;
 }
 
-async function call(db: Pool, userId: string, key: string, options: { path?: string; amount?: number; phone?: string; txId?: string } = {}) {
+async function call(db: Pool, userId: string, key: string, options: { path?: string; amount?: number; phone?: string; txId?: string; transaction_id?: string; otpcode?: string } = {}) {
   const router = paymentsRouter(db);
   const path = options.path ?? "/teller/checkout";
   const method = options.txId || path === "/deposit-status" ? "get" : "post";
@@ -33,7 +33,7 @@ async function call(db: Pool, userId: string, key: string, options: { path?: str
   } as unknown as Response;
   await handler({
     user: { id: userId, accountId: "account-1", phone: options.phone ?? phone, status: "ACTIVE" },
-    body: { amount: options.amount ?? 255, currency: "GHS", idempotency_key: key, network: "MTN", account_number: "233241234567" },
+    body: { amount: options.amount ?? 255, currency: "GHS", idempotency_key: key, network: "MTN", account_number: "233241234567", transaction_id: options.transaction_id, otpcode: options.otpcode },
     params: { id: options.txId }, ip: "127.0.0.1",
     headers: { "user-agent": "offline-regression", origin: "https://site.test" },
   } as unknown as Request, res, (error) => { if (error) throw error; });
@@ -232,6 +232,60 @@ test("Moolre checkout uses the public key and settles once after switching back 
     await check();
     await check();
     assert.equal(await balance(), 255);
+  } finally {
+    globalThis.fetch = original;
+    for (const [k,v] of saved) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
+
+test("Direct Moolre collection binds SMS to the registered payer and sends one prompt", async () => {
+  const { db, userId, balance } = await ready();
+  const original = globalThis.fetch;
+  const env = { MOOLRE_USER: "merchant", MOOLRE_PUBLIC_KEY: "public", MOOLRE_ACCOUNT: "123" };
+  const saved = Object.keys(env).map(k => [k, process.env[k]] as const);
+  Object.assign(process.env, env);
+  const calls: { url: string; body: Record<string, string>; key: string | null }[] = [];
+  const replies = ["TP14", "TP15", "TP17", "TR099", "TR099", "TP18"];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(String(init?.body)), key: new Headers(init?.headers).get("Idempotency-Key") });
+    const code = replies.shift();
+    return Response.json({ code, status: code === "TP15" ? 0 : 1 }, { status: code === "TP15" ? 400 : 200 });
+  };
+  try {
+    const path = "/teller/momo";
+    const first = await call(db, userId, "direct", { path });
+    assert.equal(first.body.otp_required, true);
+    assert.equal(first.body.checkout_url, undefined);
+    const transaction_id = String(first.body.transaction_id);
+    const verify = (otpcode: string, amount = 255) => call(db, userId, "direct", { path, amount, transaction_id, otpcode });
+    assert.equal((await verify("123456", 300)).status, 409);
+    assert.equal((await verify("000000")).body.invalid_code, true);
+    assert.equal((await verify("123456")).body.prompt_sent, true);
+    assert.equal((await verify("123456")).status, 409);
+    assert.equal(calls.length, 4);
+    for (const c of calls) {
+      assert.equal(c.url, "https://moolre.test/open/transact/payment");
+      assert.equal(c.body.payer, phone);
+      assert.equal(c.body.channel, "13");
+      assert.equal(c.body.externalref, first.body.reference);
+    }
+    assert.deepEqual(calls.map(c => c.body.otpcode), [undefined, "000000", "123456", undefined]);
+    assert.deepEqual(calls.map(c => c.key), [null, null, null, first.body.reference]);
+    const row = (await db.query("SELECT * FROM payment_intents WHERE transaction_id=$1", [transaction_id])).rows[0];
+    assert.equal(row.moolre_verify_phone, null);
+    assert.equal(row.moolre_verify_attempts, 2);
+    assert.equal(await balance(), 0);
+    const { promptMoolre } = await import("../src/services/moolrePrompt.js");
+    const order = { txId: "123456789123", phone, amount: 255, network: "VDF" as const };
+    const sent = await promptMoolre(db, order);
+    assert.ok("prompt_sent" in sent && sent.prompt_sent);
+    assert.equal(calls[4]?.body.channel, "6");
+    const timeout = await promptMoolre(db, { ...order, network: "ATL" });
+    assert.ok("prompt_sent" in timeout && !timeout.prompt_sent);
+    assert.equal(calls[5]?.body.channel, "7");
+    assert.equal(calls.length, 6);
   } finally {
     globalThis.fetch = original;
     for (const [k,v] of saved) {
