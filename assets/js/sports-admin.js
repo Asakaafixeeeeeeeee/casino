@@ -78,7 +78,20 @@
   const status=m=>m.status==="LIVE"&&!m.running?"PAUSED":m.status;
   const badge=m=>`<span class="fixtureState" data-state="${esc(status(m))}">${esc(status(m).replaceAll("_"," "))}</span>`;
   const kickoff=m=>esc(new Date(m.starts_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}));
-  const editing=()=>draft||busy||root.contains(document.activeElement)||root.querySelector("details[open]");
+  const editing=()=>draft||busy||root.contains(document.activeElement)||root.querySelector("details[open]:not(.marketReview details)");
+  function preview(lines){
+    if(!lines?.length)return '<p>Market preview unavailable. Refresh before publishing.</p>';
+    const groups=new Map();
+    lines.forEach(({key,name,odds},i)=>{
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(`<label>${esc(name)}<input type="number" inputmode="decimal" required min="1.0001" max="99999.9999" step="0.0001" data-price="${i}" value="${Number(odds).toFixed(2)}"></label>`);
+    });
+    return `<section class="marketReview"><h4>Review ${groups.size} markets &middot; ${lines.length} selections</h4>
+      <p>These are generated starting prices. Check or edit them before publishing. Correct Score sets prices only.</p>
+      <button type="button" class="btn" data-fold>Collapse all</button>
+      ${[...groups].map(([key,inputs])=>`<details open><summary>${esc(key)} (${inputs.length})</summary><div class="reviewGrid">${inputs.join("")}</div></details>`).join("")}
+      </section>`;
+  }
   async function load(background=false){
     const request=++revision;
     const response=await api(path);
@@ -92,12 +105,9 @@
       <details class="creator"><summary>Create pending match</summary>${form("create",
         '<h4>Fixture</h4>'+field("country","Country","Ghana")+field("league","Competition")+field("home","Home team")+field("away","Away team")+
         field("start","Kickoff (local time)","","datetime-local")+'<h4>Timing &middot; Kickoff starts at 0 : 0</h4>'+scores()+
-        '<h4>Correct Score odds (optional)</h4><label>Score selection<select name="correct_pick">'+options(catalog["Correct Score"])+'</select></label>'+
-        field("correct_price","Decimal odds","","number",'min="1.0001" max="99999" step="0.0001" placeholder="e.g. 18.50"')+
-        '<p>Sets a price only. Add goals during play. Edit more prices in Markets &amp; odds.</p>'+
         '<h4>Optional limits (GHS)</h4>'+field("max_stake","Max stake per bet","","number",'min="1" step="0.01"')+
         field("max_payout","Max payout per bet","","number",'min="1" step="0.01"')+
-        '<h4>Logos</h4>'+logos()+check("generate","Generate all markets with random odds",true)+btn("Publish match"))}</details></section>
+        '<h4>Logos</h4>'+logos()+check("generate","Include markets",true)+preview(store.preview)+btn("Publish match"))}</details></section>
       <section class="deskCard"><div class="deskBar"><h3>Matches</h3><b>${store.matches.length}</b></div>
       <div class="fixtureList">${store.matches.map(m=>`<button type="button" data-fixture="${esc(m.id)}" aria-pressed="${m.id===current}">
         <span>${esc(m.league)} &middot; ${kickoff(m)}</span>${badge(m)}
@@ -114,6 +124,21 @@
       }
       root.querySelector("#sportsTools").scrollIntoView({block:"start"});
     });
+    const creator=root.querySelector('form[data-action=create]');
+    const review=creator.querySelector(".marketReview");
+    if(review){
+      const fold=review.querySelector("[data-fold]");
+      fold.onclick=()=>{
+        const expand=!review.querySelector("details[open]");
+        review.querySelectorAll("details").forEach(el=>el.open=expand);
+        fold.textContent=expand?"Collapse all":"Expand all";
+      };
+      creator.elements.generate.onchange=()=>{
+        review.hidden=!creator.elements.generate.checked;
+        review.querySelectorAll("input").forEach(input=>input.disabled=review.hidden);
+      };
+      review.addEventListener("invalid",e=>e.target.closest("details").open=true,true);
+    }
     draw();
   }
   function exposureOf(lineId){return store.exposure.find(e=>e.line===lineId);}
@@ -197,12 +222,17 @@
     e.preventDefault();e.stopPropagation();
     const f=e.target,b={id:current,market:selected,action:f.dataset.action,...Object.fromEntries(new FormData(f))};
     for(const box of f.querySelectorAll("[type=checkbox]"))b[box.name]=box.checked;
+    if(b.action==="create"&&b.generate){
+      if(!store.preview?.length)return flash("error","Refresh to load the markets.");
+      b.review=store.preview.map((line,i)=>({...line,odds:f.querySelector('[data-price="'+i+'"]').valueAsNumber}));
+    }
     if(f.dataset.confirm&&!confirm(f.dataset.confirm))return;
     if(b.action==="wagering"&&b.enabled&&!confirm("Enable real-money bets for published football markets?"))return;
     if(busy)return;
     busy=true;revision++;
-    const panels=[...root.querySelectorAll("details[open]")].map(x=>x.querySelector("summary").textContent);
-    f.querySelector("button").disabled=true;
+    const panels=[...root.querySelectorAll("details[open]:not(.marketReview details)")].map(x=>x.querySelector("summary").textContent);
+    const submit=e.submitter||f.querySelector("button:not([type=button])");
+    submit.disabled=true;
     try{
       if(b.start)b.start=new Date(b.start).toISOString();
       for(const k of ["logo","home_logo","away_logo"]){
@@ -222,7 +252,7 @@
         for(const x of root.querySelectorAll("details"))if(panels.includes(x.querySelector("summary").textContent))x.open=true;
       }
     }catch(error){flash("error",esc(error.message));}
-    finally{busy=false;if(f.isConnected)f.querySelector("button").disabled=false;}
+    finally{busy=false;if(f.isConnected)submit.disabled=false;}
   };
   const timer=setInterval(()=>{
     if(!root.isConnected)return clearInterval(timer);

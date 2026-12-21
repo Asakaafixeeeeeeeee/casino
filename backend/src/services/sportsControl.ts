@@ -40,8 +40,18 @@ async function match(c:PoolClient,id:string){
   return m;
 }
 const line=(m:Record<string,any>)=>`${m.home} ${m.home_score??0}-${m.away_score??0} ${m.away}`;
-async function seed(c:PoolClient,id:string){
-  for(const l of generateMarkets())
+async function seed(c:PoolClient,id:string,review?:unknown){
+  const lines=generateMarkets();
+  if(review!==undefined){
+    check(Array.isArray(review)&&review.length===lines.length,"Reload the full market list before publishing.");
+    for(const [i,line] of lines.entries()){
+      const item=(review as any[])[i];
+      check(item?.key===line.key&&item.name===line.name&&Number.isFinite(item.odds)&&item.odds>1&&item.odds<100000
+        && Number(item.odds.toFixed(4))===item.odds,"Check all market selections and decimal odds.");
+      line.odds=item.odds;
+    }
+  }
+  for(const l of lines)
     await c.query(`INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended)
       VALUES($1,$2,$3,$4,'custom',false) ON CONFLICT(fixture_id,market_key,selection) DO NOTHING`,[id,l.key,l.name,l.odds]);
 }
@@ -62,7 +72,7 @@ export async function controls(db:Pool){
     WHERE f.starts_at>now()-interval '14 days' OR f.status IN ('LIVE','HALF_TIME','SCHEDULED') ORDER BY m.market_key,m.selection`);
   const events=await db.query(`SELECT e.* FROM sports_events e JOIN football_fixtures f ON f.id=e.fixture_id
     WHERE f.starts_at>now()-interval '14 days' ORDER BY e.id`);
-  return {matches:matches.rows,lines:lines.rows,events:events.rows,exposure:await exposure(db),
+  return {preview:generateMarkets(),matches:matches.rows,lines:lines.rows,events:events.rows,exposure:await exposure(db),
     rules:(await db.query("SELECT * FROM sports_rules")).rows};
 }
 export async function control(db:Pool,admin:string,b:Record<string,any>){
@@ -92,7 +102,7 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
           VALUES($1,$2,$3,$4,'custom',true,true,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
           [league,h,a,start,integer(b.extra,60,4),integer(b.extra1,30,2),integer(b.ht_minutes,60,15),0,0,
            money(b.max_stake),money(b.max_payout)])).rows[0].id;
-        if(b.generate!==false)await seed(c,id);
+        if(b.generate!==false)await seed(c,id,b.review);
         if(b.correct_price!=null && b.correct_price!==""){
           const price=Number(b.correct_price);
           check(price>1 && price<100000 && /^(?:[0-4]-[0-4]|Other)$/.test(b.correct_pick),"Choose a correct score and enter decimal odds above 1.");

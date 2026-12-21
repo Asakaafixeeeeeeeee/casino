@@ -129,7 +129,14 @@ test("football feed, clock, markets, wallet and trophy",async()=>{
   await admin({action:"delete",id:c.id});
   assert.ok(!(await controls(db)).matches.some(m=>m.id===c.id));
   // cash out pays the offer
-  const h=await admin({action:"create",country:"Ghana",league:"Cup",home:"G",away:"H",start});
+  const review=(await controls(db)).preview;
+  const draft={action:"create",country:"Ghana",league:"Cup",home:"G",away:"H",start};
+  await assert.rejects(admin({...draft,review:review.slice(1)}),/full market list/);
+  review.find(p=>p.key==="Correct Score"&&p.name==="3-2")!.odds=24.75;
+  const h=await admin({...draft,review});
+  const saved=(await controls(db)).lines.filter(l=>l.fixture_id===h.id);
+  assert.equal(saved.length,review.length);
+  for(const p of review)assert.equal(Number(saved.find(l=>l.market_key===p.key&&l.selection===p.name)?.odds),p.odds);
   const hl=(await controls(db)).lines.find(l=>l.fixture_id===h.id&&l.market_key==="1X2"&&l.selection==="1")!;
   const b3=await placeSports(db,userId,{stake:10,key:randomUUID(),picks:[{id:hl.id,odds:Number(hl.odds)}]});
   assert.ok((await controls(db)).exposure.some(e=>e.line===hl.id));
