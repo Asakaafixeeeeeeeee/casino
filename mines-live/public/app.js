@@ -2,7 +2,7 @@
    a bet, and the board is only revealed — to everyone at once — when the 3-minute clock runs out.
    The server holds the board and decides everything; this page shows the round, sends the bet, and follows the clock.
    With fun credits each browser keeps a random player id (localStorage) so a refresh or a second tab is the same
-   player. With real money the player is their MoolreBet sign-in, handed over by the lobby. */
+   player. With real money the player is their WINBCASINO sign-in, handed over by the lobby. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -24,7 +24,7 @@
     } catch (e) { /* storage unavailable */ }
   }
 
-  /* real money: the MoolreBet lobby passes the player's sign-in in the address's #fragment (which never leaves the
+  /* real money: the WINBCASINO lobby passes the player's sign-in in the address's #fragment (which never leaves the
      browser); it's kept in this tab's session storage and taken out of the address at once */
   const params = new URLSearchParams(location.search);
   let token = null;
@@ -43,7 +43,7 @@
   const realMode = params.get("mode") === "real" && !!token;
   const socket = io({ auth: realMode ? { mode: "real", token } : { playerId } });
 
-  /* the admin can turn Live Mines' free play off (MoolreBet Admin -> Games). Real money needs the sign-in the lobby
+  /* the admin can turn Live Mines' free play off (WINBCASINO Admin -> Games). Real money needs the sign-in the lobby
      hands over, so a fun-credits visitor is sent back to the lobby to open it with their wallet. */
   if (!realMode) {
     fetch((/^(localhost|127.0.0.1)$/.test(location.hostname) ? "http://localhost:8781" : "https://asakaa-balance.onrender.com") + "/api/games/visibility", { cache: "no-store" }).then((r) => r.json()).then((v) => {
@@ -54,7 +54,7 @@
       gate.setAttribute("role", "dialog");
       gate.setAttribute("aria-modal", "true");
       gate.innerHTML = '<div class="free-gate-card"><h2>Play with your wallet</h2>' +
-        "<p>Free play isn't available on Live Mines right now. Open it from the MoolreBet lobby to play with your wallet.</p>" +
+        "<p>Free play isn't available on Live Mines right now. Open it from the WINBCASINO lobby to play with your wallet.</p>" +
         '<a class="free-gate-btn" href="https://winbcasino.com/game.html?game=mines-live">Open from the lobby</a></div>';
       document.body.appendChild(gate);
       gate.querySelector("a").focus();
@@ -190,7 +190,7 @@
     if (!S) return;
     $("balance").textContent = money(S.balance);
     $("balLabel").textContent = S.real ? "Wallet" : "Fun credits";
-    $("modeNote").textContent = S.real ? "Real money · bets come from your MoolreBet wallet · 18+ · play responsibly · " : "Fun credits · no real money · ";
+    $("modeNote").textContent = S.real ? "Real money · bets come from your WINBCASINO wallet · 18+ · play responsibly · " : "Fun credits · no real money · ";
     $("roundId").textContent = S.round.id;
     $("hash").textContent = S.round.hash.slice(0, 20) + "…";
     $("minesSelect").options[0].textContent = "Mines: " + S.round.mines;
@@ -456,7 +456,7 @@
   socket.on("fatal", (m) => {
     toast(m, "err", 8000);
     $("statusTitle").textContent = m;
-    $("statusSub").textContent = realMode ? "Open Live Mines again from the MoolreBet lobby, or play with fun credits." : "";
+    $("statusSub").textContent = realMode ? "Open Live Mines again from the WINBCASINO lobby, or play with fun credits." : "";
   });
 
   /* the menu: the hamburger slides it in; it closes on the X, the dimmed page, Esc, or after a shortcut is used */

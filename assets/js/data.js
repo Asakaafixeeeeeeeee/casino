@@ -1,4 +1,4 @@
-/* MoolreBet — invented catalogue data. No third-party game or provider names are used. */
+/* WINBCASINO — invented catalogue data. No third-party game or provider names are used. */
 (function (global) {
   "use strict";
 
@@ -31,7 +31,7 @@
     if (a && a.playing && typeof a.playing === "object") playing = a.playing;
   } catch (e) { /* storage unavailable */ }
 
-  /* the lobby: MoolreBet's own games, each played on its own full-screen page */
+  /* the lobby: WINBCASINO's own games, each played on its own full-screen page */
   const games = [
     /* the player's own race, green against red (backend games/bncWin.ts, page bncwin.html): drawn from a seed at GO,
        every step balanced, cash-out value = stake × 97% × race score */
@@ -43,7 +43,7 @@
       volatility: "Medium", minBet: "₵ 1", tags: ["LIVE", "NEW", "HOT"], real: true, page: "aviator.html", thumb: "assets/img/thumbs/sky-rush.webp" },
     /* 5/90 draws (backend games/lotto.ts, page lotto.html): Direct, Perm and Banker tickets at fixed odds. How the
        winning numbers are decided is set per draw and disclosed on the page (players accept the Lotto notice first) */
-    { id: "lotto", name: "MoolreBet Lotto", category: "Live Casino", providerId: "accra", icon: "MB", rtp: 90, maxWin: "₵ 100,000",
+    { id: "lotto", name: "WINBCASINO Lotto", category: "Live Casino", providerId: "accra", icon: "WI", rtp: 90, maxWin: "₵ 100,000",
       volatility: "High", minBet: "₵ 1", tags: ["NEW"], real: true, page: "lotto.html", thumb: "assets/img/thumbs/lotto.webp" },
     /* the crash maths runs at this RTP (crash.js for credits, backend games/flights.ts for real money) */
     { name: "Crash", category: "Live Casino", providerId: "bonwire", icon: "CR", rtp: 99.23, maxWin: "₵ 250,000",

@@ -8,11 +8,11 @@
   const byPlayers = (a, b) => b.players - a.players;
 
   /* ---------------- hero banners ---------------- */
-  /* MoolreBet's own banners: black, gold and red, each with a different game's artwork. Every amount is the
+  /* WINBCASINO's own banners: black, gold and red, each with a different game's artwork. Every amount is the
      game's real top prize (data.js maxWin). Slides change by themselves every 5 seconds (or by swiping, or the arrows
      on a desktop); no pause button and no dots. */
   const HERO = [
-    { game: "roulette", kicker: "MoolreBet", title: "Ghana's <span>premium</span> casino", sub: "Crash games, live tables, slots and instant wins, all in one place.", cta: "Play now", href: "games.html", tone: "gold" },
+    { game: "roulette", kicker: "WINBCASINO", title: "Ghana's <span>premium</span> casino", sub: "Crash games, live tables, slots and instant wins, all in one place.", cta: "Play now", href: "games.html", tone: "gold" },
     { game: "crash", kicker: "Crash", title: "Fly up to <span>₵ 250,000</span>", sub: "Cash out before the plane goes down. A new round every few seconds.", cta: "Play Crash", tone: "red" },
     { game: "olympus", kicker: "Slots", title: "Win up to <span>15,000x</span>", sub: "Olympus: tumbling wins and multipliers from the gods.", cta: "Spin Olympus", tone: "gold" },
     { game: "knockout", kicker: "Fight night", title: "Knock out <span>₵ 250,000</span>", sub: "Mad Punch: cash out before the knockout, or call the colour of the round.", cta: "Play Knockout", tone: "red" },

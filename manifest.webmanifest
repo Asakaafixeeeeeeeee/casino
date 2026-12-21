@@ -1,6 +1,6 @@
 {
-  "name": "MoolreBet",
-  "short_name": "MoolreBet",
+  "name": "WINBCASINO",
+  "short_name": "WINBCASINO",
   "id": "/",
   "start_url": "/index.html",
   "scope": "/",
@@ -8,9 +8,9 @@
   "background_color": "#000000",
   "theme_color": "#0d0e10",
   "icons": [
-    { "src": "assets/img/app/moolrebet-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/img/app/moolrebet-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/img/app/moolrebet-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "assets/img/app/moolrebet-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/img/app/w-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/app/w-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/app/w-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/img/app/w-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -58,7 +58,7 @@ export async function latestLottoResult(db: Pool) {
       ORDER BY released_at DESC NULLS LAST, id DESC LIMIT 1`)).rows[0];
   return {
     result: d ? {
-      id: Number(d.id), name: d.name || "MoolreBet Lotto", numbers: d.numbers!.map(Number),
+      id: Number(d.id), name: d.name || "WINBCASINO Lotto", numbers: d.numbers!.map(Number),
       published_at: new Date(d.released_at ?? d.draw_at).toISOString(), draw_at: new Date(d.draw_at).toISOString(),
     } : null,
   };

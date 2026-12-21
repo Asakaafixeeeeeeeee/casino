@@ -1,4 +1,4 @@
-/* MoolreBet Lotto named draws end to end, on phone-sized screens: the admin fills the "Schedule a named draw" form with
+/* WINBCASINO Lotto named draws end to end, on phone-sized screens: the admin fills the "Schedule a named draw" form with
    Fill Example, enters the five manual winning numbers one per box (bad and repeated numbers are refused there), sets
    betting to close in a couple of minutes, confirms, and sees the draw created with its Draw ID. The live Lotto page
    shows that draw first, with its own times and countdown, without the numbers; a player buys a ticket on it; betting

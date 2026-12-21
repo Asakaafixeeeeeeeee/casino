@@ -63,8 +63,8 @@ export async function notifyPlayer(db: Pool, userId: string, payload: { title: s
 }
 
 export const SUPPORT_PUSH = {
-  title: "MoolreBet",
-  body: "You have received a new message from MoolreBet Support. Tap to view your conversation.",
+  title: "WINBCASINO",
+  body: "You have received a new message from WINBCASINO Support. Tap to view your conversation.",
   url: "/support.html?chat=1",
   tag: "support-reply",
 };

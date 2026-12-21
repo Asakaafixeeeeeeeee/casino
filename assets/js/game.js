@@ -9,7 +9,7 @@
 
   /* unknown or missing ?game= — say so instead of silently showing another title */
   if (!game) {
-    document.title = "Game not found — MoolreBet";
+    document.title = "Game not found — WINBCASINO";
     document.querySelector("main").innerHTML =
       '<div class="empty" style="margin:40px 0">' +
       "<div style='font-size:2rem;margin-bottom:8px'>W</div>" +
@@ -18,7 +18,7 @@
       '<a class="btn btn-primary btn-sm" href="games.html">Browse all games</a></div>';
     return;
   }
-  document.title = game.name + " — MoolreBet";
+  document.title = game.name + " — WINBCASINO";
   /* switched off by an admin: say so plainly rather than offering a game that won't take bets */
   if (window.VB.isHidden && window.VB.isHidden(game)) {
     document.querySelector("main").innerHTML =
@@ -66,9 +66,9 @@
   document.getElementById("rtpBar").style.width = Math.min(100, game.rtp) + "%";
 
   document.getElementById("about").textContent =
-    game.name + " is an original MoolreBet game in our " +
+    game.name + " is an original WINBCASINO game in our " +
     game.category.toLowerCase() + " range. It supports an adjustable bet size, autoplay and a " +
-    "round history you can reopen at any time. All titles in this lobby are original works created for MoolreBet.";
+    "round history you can reopen at any time. All titles in this lobby are original works created for WINBCASINO.";
 
   /* ---- related (the section is hidden when no other game is similar) ---- */
   const related = document.getElementById("related");

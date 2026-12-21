@@ -1,4 +1,4 @@
-/* MoolreBet partner setup: the page a new partner opens from the secret link an admin sent them
+/* WINBCASINO partner setup: the page a new partner opens from the secret link an admin sent them
    (partner-setup.html#<secret>). It shows their invitation (number and commission), then they register their own
    account (name, username, password, date of birth; email and promo code optional) and land on their partner
    dashboard. A number that already has an account logs in to that account and accepts instead. The balance service
@@ -20,13 +20,13 @@
   const errText = (r, fallback) => esc((r.data && (r.data.message || r.data.error)) || fallback);
 
   const head = (title, lead) =>
-    '<img class="auth-logo" src="assets/img/moolrebet-mark.svg" alt="" width="56" height="56">' +
+    '<img class="auth-logo" src="assets/img/winb-mark.svg" alt="" width="56" height="56">' +
     '<h1 class="auth-title">' + title + '</h1><p class="auth-lead">' + lead + "</p>";
 
   function stopped(title, text) {
     view.innerHTML = head(title, text) +
       '<a class="btn btn-primary btn-lg btn-block" href="register.html#login">Log in</a>' +
-      '<a class="btn btn-ghost btn-lg btn-block" href="index.html">Go to MoolreBet</a>';
+      '<a class="btn btn-ghost btn-lg btn-block" href="index.html">Go to WINBCASINO</a>';
   }
 
   /* the terms the admin set, so the partner knows what they're joining */
@@ -56,7 +56,7 @@
   function drawRegister() {
     const i = info;
     const signedIn = U.session.get();
-    view.innerHTML = head("Set up your partner account", "You've been invited to join MoolreBet Partners. Create your account to get your link and dashboard.") +
+    view.innerHTML = head("Set up your partner account", "You've been invited to join WINBCASINO Partners. Create your account to get your link and dashboard.") +
       offer(i) +
       (signedIn ? '<div class="alert alert-info">You\'re signed in as <b>' + esc(signedIn.name || signedIn.phone || "") + "</b>. Creating this partner account signs you into it instead.</div>" : "") +
       '<form id="psForm" novalidate>' +
@@ -71,7 +71,7 @@
         field("psEmail", 'Email <span class="opt">(optional)</span>', '<input id="psEmail" type="email" maxlength="254" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="you@example.com">') +
         promoField() +
         '<label class="checkbox auth-terms"><input type="checkbox" id="psTerms"><span>I\'m 18 or older, I accept the <a href="terms.html" target="_blank" rel="noopener">terms</a>, ' +
-          "and I'll promote MoolreBet honestly: to adults only, with no promises of winning.</span></label>" +
+          "and I'll promote WINBCASINO honestly: to adults only, with no promises of winning.</span></label>" +
         '<span class="err" id="psTermsErr"></span>' +
         '<button class="btn btn-primary btn-lg btn-block" type="submit" id="psBtn">Create partner account</button>' +
       "</form>" +
@@ -84,7 +84,7 @@
   function drawLogin() {
     const i = info;
     const s = U.session.get();
-    view.innerHTML = head("Become a partner", "The number " + esc(i.phone_masked) + " already has a MoolreBet account. " +
+    view.innerHTML = head("Become a partner", "The number " + esc(i.phone_masked) + " already has a WINBCASINO account. " +
         (s ? "Accept the invitation to make it a partner account." : "Log in to it to accept the invitation.")) +
       offer(i) +
       '<form id="psAccept" novalidate>' +
@@ -238,12 +238,12 @@
   });
 
   async function start() {
-    if (!token) return stopped("Partner setup link needed", "Open the full link the MoolreBet team sent you. If it doesn't work, ask them for a new one.");
+    if (!token) return stopped("Partner setup link needed", "Open the full link the WINBCASINO team sent you. If it doesn't work, ask them for a new one.");
     const r = await U.paymentApi("/api/partners/invite/info", { body: { token }, timeout: 20000 });
     if (!r.ok) {
       const code = r.data && r.data.error;
       const title = code === "invite_used" ? "This link has been used" : code === "invite_expired" ? "This link has expired"
-        : code === "invite_cancelled" ? "This link was cancelled" : r.status === 429 ? "Too many tries" : r.status === 0 || r.status >= 500 ? "Can't reach MoolreBet" : "Link not valid";
+        : code === "invite_cancelled" ? "This link was cancelled" : r.status === 429 ? "Too many tries" : r.status === 0 || r.status >= 500 ? "Can't reach WINBCASINO" : "Link not valid";
       return stopped(title, errText(r, "Check your connection and try again."));
     }
     info = r.data;

@@ -94,7 +94,7 @@ test("admin game management: Knockout timing, pause and resume, bet limits, live
     await prof.locator("#adjWhy").fill("Weekend promotion winner");
     await prof.locator('form[data-act="adjust"] button[type=submit]').click();
     await a.locator(".me-dialog-card [data-yes]").click();
-    await expect(prof).toContainText("Promotional reward from MoolreBet");
+    await expect(prof).toContainText("Promotional reward from WINBCASINO");
     await expect(prof).toContainText("Weekend promotion winner");
     const after = (await (await request.get(`${API}/api/admin/users/${await prof.locator(".adm-id").textContent()}`, { headers: auth(adminToken) })).json()).profile.balance;
     expect(Math.round((after - before) * 100) / 100).toBe(15);

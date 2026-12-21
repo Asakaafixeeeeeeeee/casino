@@ -162,14 +162,14 @@ test("revenue share: link + promo code sign-up, commission from real bets, partn
 
 test("the installed app icon: manifest and Apple touch icons on every page", async ({ page, request }) => {
   const m = await (await request.get("/manifest.webmanifest")).json();
-  expect([m.name, m.display]).toEqual(["MoolreBet", "standalone"]);
+  expect([m.name, m.display]).toEqual(["WINBCASINO", "standalone"]);
   for (const icon of m.icons) expect((await request.get("/" + icon.src)).status(), icon.src).toBe(200);
   expect((await request.get("/apple-touch-icon.png")).status()).toBe(200);
   for (const path of ["/index.html", "/register.html", "/partners.html", "/admin.html", "/mines.html"]) {
     await page.goto(path);
     await expect(page.locator('link[rel="apple-touch-icon"]').first()).toHaveAttribute("href", /apple-touch-icon-180\.png$/);
-    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "MoolreBet");
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "assets/img/moolrebet-mark.svg");
+    await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "WINBCASINO");
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "assets/img/winb-mark.svg");
   }
 });
 
@@ -290,19 +290,19 @@ test("the whole flow on screen: apply, admin approves, dashboard opens, link tra
   expect(errors, "no uncaught errors on the partner page").toEqual([]);
 });
 
-test("the new name: MoolreBet in the tab, MoolreBet on the pages, no RendoWin left", async ({ page }) => {
+test("the new name: WINBCASINO in the tab, WINBCASINO on the pages, no RendoWin left", async ({ page }) => {
   for (const path of ["/index.html", "/register.html", "/partners.html", "/admin.html", "/me.html", "/terms.html", "/games.html"]) {
     await page.goto(path);
-    await expect(page).toHaveTitle(/MoolreBet/);
+    await expect(page).toHaveTitle(/WINBCASINO/);
     await page.waitForTimeout(300);
     expect(await page.locator("body").innerText(), path).not.toMatch(/RendoWin/i);
   }
   await page.goto("/index.html");
   await settle(page);
-  await expect(page.locator(".brand-word").first()).toHaveAttribute("src", "assets/img/moolrebet-wordmark.svg");
-  await expect(page.locator(".brand-mark").first()).toHaveAttribute("src", "assets/img/moolrebet-mark.svg");
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "assets/img/moolrebet-mark.svg");
-  await expect(page.locator("footer")).toContainText("MoolreBet");
+  await expect(page.locator(".brand-word").first()).toHaveAttribute("src", "assets/img/winb-wordmark.svg");
+  await expect(page.locator(".brand-mark").first()).toHaveAttribute("src", "assets/img/winb-mark.svg");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "assets/img/winb-mark.svg");
+  await expect(page.locator("footer")).toContainText("WINBCASINO");
 });
 
 test("only lost deposited money earns: an admin credit never does, a real deposit does, and every record shows its working", async ({ browser, page, request }) => {

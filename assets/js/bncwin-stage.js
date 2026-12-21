@@ -164,7 +164,7 @@ async function start() {
   strip.position.set((X0 + X1) / 2, roofY - 0.35, -TRACK_W / 2 - 2.6); scene.add(strip);
   const ledTex = canvasTex(2048, 128, (x, w, h) => {
     x.fillStyle = "#050505"; x.fillRect(0, 0, w, h);
-    const items = [["MoolreBet", "#ffd34d"], ["BNC WIN RACING", "#6ff0a4"], ["VIRTUAL RACE", "#ffffff"], ["PLAY RESPONSIBLY · 18+", "#ff8a84"]];
+    const items = [["WINBCASINO", "#ffd34d"], ["BNC WIN RACING", "#6ff0a4"], ["VIRTUAL RACE", "#ffffff"], ["PLAY RESPONSIBLY · 18+", "#ff8a84"]];
     x.font = "900 70px Arial Black, Arial, sans-serif"; x.textBaseline = "middle";
     let px = 30; let i = 0;
     for (;;) { const [t, c] = items[i++ % items.length]; const tw = x.measureText(t).width; if (px + tw > w - 20) break; x.fillStyle = c; x.fillText(t, px, h / 2 + 4); px += tw + 90; x.fillStyle = "#333"; x.fillRect(px - 50, 30, 8, 68); }

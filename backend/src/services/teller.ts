@@ -117,7 +117,7 @@ export function tellerAmountMajor(amountMajor: number): string {
 }
 
 /** TheTeller transaction ids are exactly 12 digits and unique per transaction. Ours always start with 1111 (so TheTeller
- *  can spot MoolreBet payments) followed by 8 random digits. The leading 1 also keeps the id from losing a zero if
+ *  can spot WINBCASINO payments) followed by 8 random digits. The leading 1 also keeps the id from losing a zero if
  *  anything reads it as a number. */
 export const TX_PREFIX = "1111";
 export function newTxId(): string {

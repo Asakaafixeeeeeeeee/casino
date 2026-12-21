@@ -1,4 +1,4 @@
-/* Log in, register and reset a password against the MoolreBet accounts server (accounts-api/).
+/* Log in, register and reset a password against the WINBCASINO accounts server (accounts-api/).
    Sign-up asks for the player's full name, a mobile number, a password and a date of birth (the 18+ check, also used
    to reset a forgotten password); the server picks a username. Sessions are kept until the player logs out. */
 (function () {
@@ -342,7 +342,7 @@
       };
       return;
     }
-    say("ok", "Welcome to MoolreBet! Your account is ready.");
+    say("ok", "Welcome to WINBCASINO! Your account is ready.");
     leave();
   }
 

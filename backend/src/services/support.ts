@@ -3,9 +3,9 @@ import { logAction } from "./admin.js";
 import { notifyPlayer, SUPPORT_PUSH } from "./push.js";
 
 /*
- * Live support chat. Each player has one conversation with the MoolreBet team; a player's message (re)opens it, an
+ * Live support chat. Each player has one conversation with the WINBCASINO team; a player's message (re)opens it, an
  * admin replies from the dashboard, and either side's read position is the id of the last message they've seen.
- * Players see replies as "MoolreBet Support" — which admin wrote is kept for the dashboard only.
+ * Players see replies as "WINBCASINO Support" — which admin wrote is kept for the dashboard only.
  */
 
 export class SupportError extends Error {

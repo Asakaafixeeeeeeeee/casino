@@ -58,7 +58,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     sheet.innerHTML=`<header><button data-back>‹ Back</button><strong>Ticket Details</strong><div><a href="support.html" aria-label="Support">?</a><a href="sports.html" aria-label="Home">⌂</a></div></header>
       <section class="ticketSummary"><div><small>Ticket ID · ${esc(t.id)}</small><small>${esc(stamp(t.created_at))}</small></div>
       <div>${t.legs.length===1?"Singles":"Multiple"}<strong>${title[t.status]||esc(t.status)}</strong></div>
-      <div>${t.status==="VOID"?"Stake returned":"Total MoolreBet return"}<strong class="${t.status==="LOST"?"":"credit"}">${ghs(t.payout)}</strong></div>
+      <div>${t.status==="VOID"?"Stake returned":"Total WINBCASINO return"}<strong class="${t.status==="LOST"?"":"credit"}">${ghs(t.payout)}</strong></div>
       <hr><div>Total stake <b>${ghs(t.stake)}</b></div><div>Total odds <b>${total}</b></div>
       ${t.bonus?`<div>Total bonus <b>${ghs(t.bonus)}</b></div>`:""}
       <div class="ticketActions">${t.status==="WIN"?'<button data-copy-win>Copy win summary</button>':""}<button data-remix>Preview remix</button></div>
@@ -72,7 +72,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       if(b.hasAttribute("data-back"))sheet.close();
       if(b.hasAttribute("data-hide")){hiddenTickets.add(t.id);sheet.close();paint();}
       if(b.hasAttribute("data-copy-win")){
-        const text=(preview?"DEMO · ":"")+"MoolreBet · "+t.legs.length+" selections · Return "+ghs(t.payout);
+        const text=(preview?"DEMO · ":"")+"WINBCASINO · "+t.legs.length+" selections · Return "+ghs(t.payout);
         try{await navigator.clipboard.writeText(text);b.textContent="Copied";}catch{sheet.querySelector("[role=status]").textContent=text;}
       }
       if(b.hasAttribute("data-remix")){

@@ -4,7 +4,7 @@ import { getMoneyRules, MAX_DEPOSIT } from "./moneyRules.js";
 import { notifyPlayer, SUPPORT_PUSH } from "./push.js";
 
 /*
- * The MoolreBet Support assistant. It answers common questions from the site's real settings (minimum deposit, Lotto
+ * The WINBCASINO Support assistant. It answers common questions from the site's real settings (minimum deposit, Lotto
  * stakes and closing time, the deposit rules) and hands anything it can't answer, or that is about someone's money
  * or account, to the human team. It never states a balance, a payment status or a transaction result: it has no
  * way to look those up for the player, so it never claims to know them.
@@ -14,13 +14,13 @@ import { notifyPlayer, SUPPORT_PUSH } from "./push.js";
  */
 
 export const AI_SENDER = "ai-assistant";
-const FOOTER = "\n\n— MoolreBet Support Assistant (automated). Type “agent” any time and our team will take over.";
+const FOOTER = "\n\n— WINBCASINO Support Assistant (automated). Type “agent” any time and our team will take over.";
 const cedis = (n: number) => "₵" + n.toLocaleString("en-GH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const accra = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Africa/Accra", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " (Ghana time)";
 
 export type Reply = { kind: "answer" | "handoff"; sensitive: boolean; body: string };
 
-const HANDOFF = "Thanks for contacting MoolreBet Support. I've passed your message to our support team and they will review it and reply in this chat. " +
+const HANDOFF = "Thanks for contacting WINBCASINO Support. I've passed your message to our support team and they will review it and reply in this chat. " +
   "If it's about a payment, please include the amount, the date and the reference shown on your deposit or withdrawal. " +
   "I can't see or confirm payment statuses or balances from here, so I won't guess.";
 
@@ -54,19 +54,19 @@ const rules: Rule[] = [
       const { rows } = await db.query<{ name: string; closes_at: Date }>(
         `SELECT name, closes_at FROM lotto_draws WHERE status = 'OPEN' AND NOT paused AND closes_at > now() AND (opens_at IS NULL OR opens_at <= now()) ORDER BY closes_at LIMIT 3`);
       if (!rows.length) return "No Lotto draw is taking bets right now. The Lotto page lists the next draw and its countdown as soon as it opens.";
-      return "Betting closes on the Lotto page countdown. Right now: " + rows.map((d) => `${d.name || "MoolreBet Lotto"} closes ${accra(new Date(d.closes_at))}`).join("; ") + ". No new tickets can be bought after the closing time.";
+      return "Betting closes on the Lotto page countdown. Right now: " + rows.map((d) => `${d.name || "WINBCASINO Lotto"} closes ${accra(new Date(d.closes_at))}`).join("; ") + ". No new tickets can be bought after the closing time.";
     } },
   { re: /(lotto|lottery).{0,30}(result|winning number|numbers)|(result|winning number).{0,30}(lotto|draw)|who won/i,
     run: () => "Winning numbers are published on the Lotto page under Recent results once a draw has been completed and released. The 5 winning numbers are drawn from 1 to 90." },
   { re: /(lotto|lottery).{0,30}(how|play|work|rule|bet|ticket|win|payout|odds|stake|perm|banker|direct)|how.{0,20}(play|win).{0,20}(lotto|lottery)|\b(perm|banker|direct)\b/i,
     run: async (db) => {
       const s = await getLottoSettings(db);
-      return `MoolreBet Lotto is a 5/90 draw: 5 winning numbers are drawn from 1 to 90. Pick your numbers, choose a bet type (Direct, Perm or Banker), set your stake and confirm to get a ticket. Stakes are ${cedis(s.min_bet)} to ${cedis(s.max_bet)} per ticket. Winning tickets are paid to your balance automatically after the results are published. The Lotto page lists the payout for each bet.`;
+      return `WINBCASINO Lotto is a 5/90 draw: 5 winning numbers are drawn from 1 to 90. Pick your numbers, choose a bet type (Direct, Perm or Banker), set your stake and confirm to get a ticket. Stakes are ${cedis(s.min_bet)} to ${cedis(s.max_bet)} per ticket. Winning tickets are paid to your balance automatically after the results are published. The Lotto page lists the payout for each bet.`;
     } },
   { re: /\blotto\b|lottery/i,
-    run: () => "MoolreBet Lotto is a 5/90 draw. You can see the current draw, its closing countdown, the bet types and recent results on the Lotto page. Ask me how to play, when betting closes or about results and I'll help." },
+    run: () => "WINBCASINO Lotto is a 5/90 draw. You can see the current draw, its closing countdown, the bet types and recent results on the Lotto page. Ask me how to play, when betting closes or about results and I'll help." },
   { re: /(forgot|reset|lost|change).{0,20}password|password.{0,20}(forgot|reset|lost|change)/i,
-    run: () => "Use “Forgot password” on the log-in page to set a new password. Never share your password, a MoMo PIN or an OTP with anyone. MoolreBet will never ask for them." },
+    run: () => "Use “Forgot password” on the log-in page to set a new password. Never share your password, a MoMo PIN or an OTP with anyone. WINBCASINO will never ask for them." },
   { re: /(how|where).{0,25}(register|sign ?up|create).{0,20}account|open an account|new account|register/i,
     run: () => "To create an account, open the Register page, enter your full name, your Mobile Money number, date of birth and a password, accept the terms and the deposit phone number rule, and submit. You must be 18 or older. The number you register with becomes your only deposit number." },
   { re: /bonus|promo|cashback|cash back|reward|free spin/i,
@@ -74,7 +74,7 @@ const rules: Rule[] = [
   { re: /addict|stop gambling|self.?exclu|responsib|gambling problem|too much/i,
     run: () => "Please play responsibly and only with money you can afford to lose. If gambling is becoming a problem, tell us in this chat and our team will help you set limits or take a break." },
   { re: /\b(hi|hello|hey|good (morning|afternoon|evening))\b/i,
-    run: () => "Hello, and welcome to MoolreBet Support. I can help with deposits, withdrawals, Lotto and your account. What would you like to know?" },
+    run: () => "Hello, and welcome to WINBCASINO Support. I can help with deposits, withdrawals, Lotto and your account. What would you like to know?" },
   { re: /thank|thanks|ok(ay)?\b|great|nice one/i,
     run: () => "You're welcome. If you need anything else, just send a message here." },
 ];

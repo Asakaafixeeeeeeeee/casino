@@ -149,7 +149,7 @@ export function gamesRouter(db: Pool): Router {
   r.post(`/${SKY_ID}/live/cashout`, arrived, authenticate, handle((req, userId) => cashOutSkyBet(db, userId, req.body ?? {}, at(req))));
 
 
-  /* MoolreBet Lotto: one 5/90 draw a day. The draw (its hash, and once released its numbers and seed), the payouts and
+  /* WINBCASINO Lotto: one 5/90 draw a day. The draw (its hash, and once released its numbers and seed), the payouts and
      the latest results are public; buying a ticket and the player's own tickets need their sign-in. */
   r.get(`/${LOTTO_ID}/state`, open(() => lottoState(db)));
   /* real winning tickets from released draws only (masked numbers), for the page's winners slides */

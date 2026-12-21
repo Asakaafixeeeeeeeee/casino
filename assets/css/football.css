@@ -470,7 +470,7 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .sports .teams img{width:22px;height:22px}
 .sports .game .odd,#pendingDetails .prices .odd{font-size:16px;min-height:48px}
 #pendingDetails .prices .odd{min-height:54px}
-#pendingDetails .prices .odd[title="MoolreBet estimate only"]{opacity:1;color:var(--yellow)}
+#pendingDetails .prices .odd[title="WINBCASINO estimate only"]{opacity:1;color:var(--yellow)}
 #pendingDetails .prices .odd span,.sports .game .odd span{font-size:12px;color:#e3e5eb}
 #pendingDetails .prices .odd.selected span,.sports .game .odd.selected span{color:inherit}
 #pendingDetails .marketBody summary{font-size:16px}

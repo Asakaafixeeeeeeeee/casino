@@ -104,7 +104,7 @@
 .bn-result b { font-size: clamp(1.7rem, 5vw, 2.6rem); font-weight: 900; line-height: 1.05; }
 .bn-result span { color: #e6e9ee; font-size: .95rem; font-weight: 700; }
 .bn-result.win { border-top-color: var(--bn-green); }
-.bn-result.MoolreBet { color: var(--bn-green-hi); text-shadow: 0 0 18px rgba(52, 215, 122, .6); }
+.bn-result.WINBCASINO { color: var(--bn-green-hi); text-shadow: 0 0 18px rgba(52, 215, 122, .6); }
 .bn-result.lose { border-top-color: var(--bn-red); }
 .bn-result.lose b { color: var(--bn-red-hi); }
 @keyframes bn-res { from { transform: translate(-50%, -40%) scale(.85); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }

@@ -145,9 +145,9 @@ test("Rewards and bonuses: recorded with their kind, who gave them and why; only
   await playRound(env.db, env.userId, "volta-coin", { stake: 1, choice: { pick: "HEADS" }, idempotency_key: key() });
   const u = await userDetail(env.db, env.userId);
   assert.deepEqual(u.rewards.map((r) => [r.amount, r.description, r.by]), [
-    [-2, "Balance debited by MoolreBet", ADMIN],
-    [5, "Bonus from MoolreBet", ADMIN],
-    [20, "Promotional reward from MoolreBet", ADMIN],
+    [-2, "Balance debited by WINBCASINO", ADMIN],
+    [5, "Bonus from WINBCASINO", ADMIN],
+    [20, "Promotional reward from WINBCASINO", ADMIN],
   ]);
   assert.equal(u.rewards[2]!.reason, "Weekend promotion winner");
   assert.equal(u.profile.balance, 33 + u.games[0]!.net, "10 + 20 + 5 − 2, plus the coin result");

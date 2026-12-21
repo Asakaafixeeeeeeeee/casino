@@ -1,7 +1,7 @@
-/* MoolreBet — partner flyer generator.
+/* WINBCASINO — partner flyer generator.
    window.VBFlyers.render(canvas, opts) draws one promotional flyer (20 built-in layouts, custom templates on top of them)
    into a canvas; window.VBFlyers.mount(el, opts) builds the whole generator UI for the partner portal / admin preview.
-   Every flyer carries the MoolreBet logo, the partner's own promo code (or partner code), a QR code of the partner's
+   Every flyer carries the WINBCASINO logo, the partner's own promo code (or partner code), a QR code of the partner's
    referral link, the site address and "18+ · Play responsibly". Offers and bonus wording only ever come from a campaign;
    without one each layout uses neutral copy. QR codes: qrcode-generator (MIT, assets/js/vendor/qrcode.js). */
 (function () {
@@ -24,7 +24,7 @@
     live: "thumbs/magic-ball-live.webp", hilo: "thumbs/volta-hilo.webp", knockout: "thumbs/volta-knockout.webp",
     goal: "thumbs/volta-goal.webp", coin: "thumbs/volta-coin.webp", wings: "thumbs/volta-wings.webp",
     jet: "thumbs/volta-jet.webp", crossing: "thumbs/volta-crossing.webp", redblack: "thumbs/red-black.webp",
-    plane: "sky-rush-plane.svg", logo: "moolrebet-wordmark.svg", mark: "moolrebet-mark.svg"
+    plane: "sky-rush-plane.svg", logo: "winb-wordmark.svg", mark: "winb-mark.svg"
   };
   var LOGO_RATIO = 346 / 50;
 
@@ -297,7 +297,7 @@
       c.restore();
     }
     if (im) c.drawImage(im, x, y, lw, lh);
-    else { fitLine(K, "MoolreBet", R(x, y, lw, lh), { c: "gold", i: true }); }
+    else { fitLine(K, "WINBCASINO", R(x, y, lw, lh), { c: "gold", i: true }); }
   }
   function codeBlock(K, r, st) {
     var c = K.c, lab = K.code.label + ":", val = K.code.value;
@@ -704,7 +704,7 @@
   /* 1. centred hero, light rays, fan of games */
   T.welcome = {
     pal: { bg: "#16030a", primary: GOLD, accent: RED }, img: ["olympus", "mines", "skyrush"],
-    copy: { kicker: "Welcome to MoolreBet", headline: "Your new home of instant games", sub: "Slots, crash games, Mines and live games · Deposit & withdraw with mobile money", cta: "Join now" },
+    copy: { kicker: "Welcome to WINBCASINO", headline: "Your new home of instant games", sub: "Slots, crash games, Mines and live games · Deposit & withdraw with mobile money", cta: "Join now" },
     draw: function (K) {
       var S = skel(K, { art: 0.5, wideArt: 0.4 }), c = K.c, P = K.P, al = K.wide ? "left" : "center";
       var cx = S.art.x + S.art.w / 2, cy = S.art.y + S.art.h / 2;
@@ -795,7 +795,7 @@
   /* 4. live: spotlight cone, circular framed live game with pulse rings */
   T.live = {
     pal: { bg: "#060608", primary: GOLD, accent: RED }, img: ["live"],
-    copy: { kicker: "Live games", headline: "Live games, real moments", sub: "Watch every draw happen live on MoolreBet", cta: "Watch live" },
+    copy: { kicker: "Live games", headline: "Live games, real moments", sub: "Watch every draw happen live on WINBCASINO", cta: "Watch live" },
     draw: function (K) {
       var S = skel(K, { art: 0.55, artFirst: true, wideArt: 0.42, wideArtLeft: true }), c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       var cx = S.art.x + S.art.w / 2, cy = S.art.y + S.art.h / 2, rr0 = Math.min(S.art.w, S.art.h) * 0.4;
@@ -867,7 +867,7 @@
   /* 6. mines: a 5x5 board of tiles with gems and one mine, Mines art as a sticker */
   T.mines = {
     pal: { bg: "#0c0d12", primary: GOLD, accent: ORANGE }, img: ["mines"],
-    copy: { kicker: "Mines", headline: "Play Mines on MoolreBet", sub: "Pick your tiles. Cash out when you choose.", cta: "Play Mines" },
+    copy: { kicker: "Mines", headline: "Play Mines on WINBCASINO", sub: "Pick your tiles. Cash out when you choose.", cta: "Play Mines" },
     draw: function (K) {
       var S = skel(K, { art: 0.56, artFirst: true, wideArt: 0.42, wideArtLeft: true }), c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       var cx = S.art.x + S.art.w / 2, cy = S.art.y + S.art.h / 2;
@@ -1072,7 +1072,7 @@
   /* 11. vip: black art-deco poster, double gold frame with corner fans, crown */
   T.vip = {
     pal: { bg: "#070707", primary: GOLD, accent: RED }, img: [],
-    copy: { kicker: "VIP", headline: "Play in style", sub: "Premium casino games for players who know what they like", cta: "Join MoolreBet" },
+    copy: { kicker: "VIP", headline: "Play in style", sub: "Premium casino games for players who know what they like", cta: "Join WINBCASINO" },
     draw: function (K) {
       var S = skel(K, { art: 0.32, artFirst: true, pad: 9.5, wideArt: 0.3 }), c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       backdrop(K, function () {
@@ -1134,7 +1134,7 @@
   /* 13. jackpot: rays and coins around a big circular starburst badge with the headline inside */
   T.jackpot = {
     pal: { bg: "#4a0006", primary: GOLD, accent: RED }, img: [],
-    copy: { kicker: "Instant games", headline: "Chase the thrill", sub: "Slots, crash games and more on MoolreBet", cta: "Play now" },
+    copy: { kicker: "Instant games", headline: "Chase the thrill", sub: "Slots, crash games and more on WINBCASINO", cta: "Play now" },
     draw: function (K) {
       var S = skel(K, { art: 0.62, artFirst: true, wideArt: 0.5, wideArtLeft: true }), c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       var bx = S.art.x + S.art.w / 2, by = S.art.y + S.art.h / 2, br = Math.min(S.art.w, S.art.h) / 2 * 0.98;
@@ -1243,7 +1243,7 @@
   /* 16. referral: a big white perforated ticket; the QR stub is the hero */
   T.referral = {
     pal: { bg: "#0b0b0c", primary: GOLD, accent: RED }, img: [],
-    copy: { kicker: "Personal invitation", headline: "Join with my link", sub: "Scan the code to sign up on MoolreBet", cta: "Scan to join" },
+    copy: { kicker: "Personal invitation", headline: "Join with my link", sub: "Scan the code to sign up on WINBCASINO", cta: "Scan to join" },
     draw: function (K) {
       var c = K.c, P = K.P, w = K.w, h = K.h, u = K.u, p = 5.5 * u;
       backdrop(K, function () {
@@ -1314,7 +1314,7 @@
   /* 18. special: synthwave floor grid, neon tube frame, glowing type */
   T.special = {
     pal: { bg: "#050508", primary: GOLD, accent: RED2 }, img: ["olympus"],
-    copy: { kicker: "Something new", headline: "Try something new today", sub: "Fresh instant games on MoolreBet", cta: "Play now" },
+    copy: { kicker: "Something new", headline: "Try something new today", sub: "Fresh instant games on WINBCASINO", cta: "Play now" },
     draw: function (K) {
       var S = skel(K, { art: 0.45, artFirst: true, pad: 8, wideArt: 0.36, wideArtLeft: true }), c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       backdrop(K, function () {
@@ -1349,7 +1349,7 @@
   /* 19. partner ad: a magazine cover — full-bleed art, big masthead, marker-highlighted cover lines */
   T["partner-ad"] = {
     pal: { bg: "#0b0b0c", primary: GOLD, accent: RED }, img: ["olympus"],
-    copy: { kicker: "Partner pick", headline: "Recommended by your MoolreBet partner", sub: "Use my code when you sign up", cta: "Join now" },
+    copy: { kicker: "Partner pick", headline: "Recommended by your WINBCASINO partner", sub: "Use my code when you sign up", cta: "Join now" },
     draw: function (K) {
       var c = K.c, P = K.P, w = K.w, h = K.h, u = K.u;
       var S = skel(K, { art: 0, pad: 5.5, logoH: 11, essW: 0.32 });
@@ -1379,7 +1379,7 @@
     }
   };
 
-  /* 20. premium: gold chevron border around a black card, the MoolreBet emblem as the hero */
+  /* 20. premium: gold chevron border around a black card, the WINBCASINO emblem as the hero */
   T.premium = {
     pal: { bg: "#0b0b0c", primary: GOLD, accent: RED }, img: [],
     copy: { kicker: "Premium", headline: "Premium casino experience", sub: "Slots, live games and crash games — all in one place", cta: "Join now" },
@@ -1610,11 +1610,11 @@
       blob("image/png").then(function (b) {
         var file = null;
         try { if (b && typeof File === "function") file = new File([b], fileName("png"), { type: "image/png" }); } catch (e) { file = null; }
-        var text = "Join me on MoolreBet" + (promo ? " — promo code " + promo : "") + ": " + link;
+        var text = "Join me on WINBCASINO" + (promo ? " — promo code " + promo : "") + ": " + link;
         if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-          navigator.share({ files: [file], title: "MoolreBet", text: text }).catch(function (e) { if (!e || e.name !== "AbortError") copyLink(); });
+          navigator.share({ files: [file], title: "WINBCASINO", text: text }).catch(function (e) { if (!e || e.name !== "AbortError") copyLink(); });
         } else if (navigator.share && !file) {
-          navigator.share({ title: "MoolreBet", text: text, url: link }).catch(function () {});
+          navigator.share({ title: "WINBCASINO", text: text, url: link }).catch(function () {});
         } else copyLink();
       });
     }

@@ -160,7 +160,7 @@
     const list = filtered();
     const [label, icon, tone] = heading();
     titleEl.innerHTML = U.icon(icon, tone) + label;
-    document.title = label + " — MoolreBet";
+    document.title = label + " — WINBCASINO";
 
     const narrowed = state.volatility || state.q;
     countEl.textContent =

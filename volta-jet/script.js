@@ -54,7 +54,7 @@
   const API = window.VB_PAYMENT_API ||
     (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://localhost:8781" : "https://asakaa-balance.onrender.com");
   $("playTag").textContent = real ? "Real money" : "Free credits";
-  $("playTag").title = real ? "Bets come from your MoolreBet wallet" : "Every session starts with GHS 3,000 of free credits";
+  $("playTag").title = real ? "Bets come from your WINBCASINO wallet" : "Every session starts with GHS 3,000 of free credits";
   $("playTag").classList.toggle("is-real", real);
 
   /* the admin can turn Jet's free play off (Admin -> Games): then a signed-in player plays from the wallet and anyone

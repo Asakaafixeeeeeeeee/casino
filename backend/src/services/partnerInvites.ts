@@ -150,12 +150,12 @@ export async function cancelInvite(db: Pool, admin: string, id: unknown) {
 const masked = (p: string) => (p.length > 7 ? p.slice(0, p.startsWith("+") ? 4 : 3) + "•••" + p.slice(-4) : p);
 
 function openInviteError(i: Invite | undefined, now = new Date()) {
-  if (!i) return new PartnerError("invite_invalid", "This partner setup link isn't valid. Check you copied the whole link, or ask the MoolreBet team for a new one.", 404);
+  if (!i) return new PartnerError("invite_invalid", "This partner setup link isn't valid. Check you copied the whole link, or ask the WINBCASINO team for a new one.", 404);
   const st = stateOf(i, now);
   if (st === "busy") return new PartnerError("invite_busy", "This link is being used right now. Try again in a moment.", 409);
   if (st === "used") return new PartnerError("invite_used", "This partner setup link has already been used. Log in with the account you made.", 410);
-  if (st === "cancelled") return new PartnerError("invite_cancelled", "This partner setup link was cancelled. Ask the MoolreBet team for a new one.", 410);
-  if (st === "expired") return new PartnerError("invite_expired", "This partner setup link has expired. Ask the MoolreBet team for a new one.", 410);
+  if (st === "cancelled") return new PartnerError("invite_cancelled", "This partner setup link was cancelled. Ask the WINBCASINO team for a new one.", 410);
+  if (st === "expired") return new PartnerError("invite_expired", "This partner setup link has expired. Ask the WINBCASINO team for a new one.", 410);
   return null;
 }
 
@@ -246,7 +246,7 @@ export async function registerWithInvite(
       }, env);
     } catch (e) {
       if (e instanceof PartnerError && e.code === "already_registered") {
-        throw new PartnerError("already_registered", "This number already has a MoolreBet account. Log in with it to accept this invitation.", 409);
+        throw new PartnerError("already_registered", "This number already has a WINBCASINO account. Log in with it to accept this invitation.", 409);
       }
       throw e;
     }
