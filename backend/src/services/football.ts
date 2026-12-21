@@ -12,7 +12,7 @@ function dataDate(date: Date) {
 }
 
 export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.env) {
-  const [settings, custom] = await Promise.all([
+  const [settings, custom, replays] = await Promise.all([
     db.query<{ enabled: boolean; wagering_enabled: boolean }>(
       `SELECT enabled, wagering_enabled FROM football_settings WHERE id = 1`
     ),
@@ -31,6 +31,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
         WHERE f.published AND l.enabled AND (f.starts_at>now()-interval '2 days' OR f.status IN ('LIVE','HALF_TIME'))
         ORDER BY (f.status='LIVE') DESC,(f.status='SCHEDULED') DESC,f.starts_at LIMIT 500`
     ),
+    db.query(`SELECT schedule FROM scripted_replays WHERE starts_at > now()-interval '24 hours'
+              ORDER BY starts_at LIMIT 100`),
   ]);
   const active = settings.rows[0]?.enabled === true;
   const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
@@ -49,6 +51,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     };
   return {
     enabled: active,
+    replays: active ? replays.rows.map(r=>r.schedule) : [],
     wagering_enabled: active && !!settings.rows[0]?.wagering_enabled,
     provider: primary && !sm ? {id:"SportyBet", status:"available",message:null} : { id: sm ? "Sportmonks" : "football-data.org", status: feed.status, message: feed.message ?? null },
     leagues: active ? feed.fixtures.map((f) => ({ id: f.competitionId, name: f.league, country: f.country, source: "provider" })) : [],

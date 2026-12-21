@@ -3,11 +3,12 @@
   const root=document.createElement("section");
   root.className="matchDesk";
   panel.firstElementChild.after(root);
-  // This editor never submits to the fixture control API or participates in its refresh cycle.
+  // Keep replay inputs outside the form that publishes fixtures.
   const replay=document.createElement('details');
-  replay.className='deskCard';
-  replay.innerHTML=`<summary>Scripted Match Replay</summary>
-    <p>Scheduled goals only. No betting or payouts. Each link plays its own schedule.</p>
+  replay.className='replayEditor';
+  replay.innerHTML=`<summary>Scripted Match Replay (no betting)</summary>
+    <p>Publish to Sports for everyone. Goals are scripted. No betting or payouts. Listings expire 24 hours after kickoff.</p>
+    <button type="button" class="btn btn-sm">Use teams and kickoff from fixture</button>
     <form class="fb-admin-form">
       <label>Home<input name="home" maxlength="48" required></label>
       <label>Away<input name="away" maxlength="48" required></label>
@@ -15,10 +16,10 @@
       <label>Added minutes<input name="extra" type="number" min="0" max="60" value="4" required></label>
       <label>Half-time break (minutes)<input name="pause" type="number" min="0" max="60" value="15" required></label>
       <div style="grid-column:1/-1" class="replayGoals"></div>
-      <button type="button">Add goal</button><button type="submit">Create replay link</button>
+      <button type="button">Add goal</button><button type="submit" class="btn btn-primary">Publish</button>
       <output role="status"></output><a hidden target="_blank" rel="noopener noreferrer">Open scripted replay</a>
       <button type="button" hidden>Copy replay link</button>
-    </form>`;
+    </form><div class="publishedReplays"></div>`;
   const editor=replay.querySelector('form'), rows=editor.querySelector('.replayGoals');
   const link=editor.querySelector('a'), copy=editor.lastElementChild, message=editor.querySelector('output');
   function changed(){link.hidden=copy.hidden=true;message.textContent='';}
@@ -37,7 +38,7 @@
   }
   editor.addEventListener('input',changed);
   editor.querySelector('button').onclick=()=>addGoal();
-  editor.onsubmit=e=>{
+  editor.onsubmit=async e=>{
     e.preventDefault();e.stopPropagation();changed();
     const fields=editor.elements;
     const home=fields.home.value.trim(),away=fields.away.value.trim();
@@ -47,13 +48,46 @@
     const goals=Array.from(rows.children,row=>[row.querySelector('input').valueAsNumber,row.querySelector('select').value]);
     if(goals.some(([minute])=>minute>90+extra))return message.textContent='A goal is later than full time. Check added minutes.';
     goals.sort((a,b)=>a[0]-b[0]);
-    const schedule=JSON.stringify({home,away,start,pause,extra,goals});
+    if(busy)return;
+    const payload={home,away,start,pause,extra,goals};
+    const schedule=JSON.stringify(payload);
+    busy=true;revision++;
+    const publish=editor.querySelector('[type=submit]');
+    publish.disabled=true;
+    try{
+      const res=await api(path,{action:'publish_replay',...payload});
+      if(!res.ok)return message.textContent=res.data?.message||'Replay was not published.';
+      store.replays.push({id:res.data.id,schedule:payload});
+      showReplays();
+    }catch{return message.textContent='Could not confirm publication. Refresh before retrying.';}
+    finally{busy=false;publish.disabled=false;}
     link.href='replay.html#'+encodeURIComponent(schedule);
     link.hidden=copy.hidden=false;
     const h=goals.filter(g=>g[1]==='home').length;
-    message.textContent=`Final score: ${h} : ${goals.length-h}`;
+    message.textContent=`Published on Sports. Final score: ${h} : ${goals.length-h}`;
     try{localStorage.setItem('football.replayDraft',schedule);}catch{}
   };
+  function showReplays(){
+    const host=replay.querySelector('.publishedReplays');
+    host.replaceChildren();
+    for(const {id,schedule:s} of store.replays){
+      const row=document.createElement('div'),remove=document.createElement('button');
+      row.className='matchActions';
+      remove.type='button';remove.textContent='Remove from Sports';
+      remove.onclick=async()=>{
+        if(busy||!confirm('Remove this replay from the public Sports page?'))return;
+        busy=true;revision++;
+        try{
+          const response=await api(path,{action:'remove_replay',id});
+          if(!response.ok)return flash('error','Could not remove replay.');
+          store.replays=store.replays.filter(r=>r.id!==id);
+          row.remove();changed();message.textContent='Removed from Sports.';
+        }finally{busy=false;}
+      };
+      row.append(`${s.home} v ${s.away} · ${new Date(s.start).toLocaleString()}`,remove);
+      host.append(row);
+    }
+  }
   copy.onclick=async()=>{
     try{await navigator.clipboard.writeText(link.href);message.textContent='Replay link copied.';}
     catch{message.textContent='Open the replay and copy its address.';}
@@ -66,8 +100,16 @@
     if(Number.isFinite(+date))editor.elements.start.value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
     saved.goals.slice(0,50).forEach(g=>addGoal(g[0],g[1]));
   }else{addGoal(20);addGoal(70,'away');addGoal(89);}
-  root.after(replay);
-  replay.classList.add('matchDesk');
+  replay.querySelector('button').onclick=()=>{
+    const fixture=root.querySelector('form[data-action=create]').elements;
+    if(!fixture.home.value.trim()||!fixture.away.value.trim()||!fixture.start.value){
+      message.textContent='Enter both teams and kickoff in the fixture below first.';
+      return;
+    }
+    changed();
+    for(const key of ['home','away','start','extra'])editor.elements[key].value=fixture[key].value;
+    editor.elements.pause.value=fixture.ht_minutes.value;
+  };
   const coverage=d.provider?.coverage;
   if(coverage){
     const card=panel.firstElementChild;
@@ -190,6 +232,10 @@
       root.querySelector("#sportsTools").scrollIntoView({block:"start"});
     });
     const creator=root.querySelector('form[data-action=create]');
+    creator.before(replay);
+    store.replays??=[];
+    showReplays();
+    editor.oninput=e=>e.stopPropagation();
     const review=creator.querySelector(".marketReview");
     if(review){
       const fold=review.querySelector("[data-fold]");

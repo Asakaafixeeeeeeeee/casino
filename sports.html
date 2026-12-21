@@ -11,7 +11,14 @@
 <title>Football — MoolreBet</title>
 <meta name="description" content="MoolreBet Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=44">
-<link rel="stylesheet" href="assets/css/football.css?v=25">
+<link rel="stylesheet" href="assets/css/football.css?v=26">
+<style>
+  #scriptedReplays{margin:12px;padding:12px;background:#191e26;color:#d7dde7;border-left:3px solid #ffca49;font-size:13px}
+  #scriptedReplays strong,#scriptedReplays b{color:#ffca49}
+  #scriptedReplays div{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
+  #scriptedReplays a{display:grid;flex:0 0 min(100%,360px);grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;overflow-wrap:anywhere;background:#272d37;color:white;padding:10px;border-radius:8px;font-size:15px}
+  #scriptedReplays small{grid-column:1/-1;color:#ced6e2}
+</style>
 <link rel="icon" href="assets/img/moolrebet-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest?v=moolrebet">
 <link rel="apple-touch-icon" href="assets/img/app/moolrebet-apple-touch-icon-180.png">
@@ -63,6 +70,10 @@
 <aside id="filters"><h2>Football</h2><input type="search" id="search" placeholder="Search team or league" aria-label="Search team or league"><div id="leagues"></div></aside>
 <section id="board">
 <div class="strip" id="views"><button data-view="live">LIVE <span id="liveCount"></span></button><button data-view="all">Football</button><button data-view="pending">Upcoming <span id="soonCount"></span></button><button data-view="hours">Next 3h</button><button data-view="today">Today</button><button data-view="results">Results</button></div>
+<section id="scriptedReplays" hidden>
+  <strong>Scripted replays</strong> · Scheduled goals, no betting or payouts
+  <div></div>
+</section>
 <button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
 </section>
 <button id="desktopSim" hidden></button>
@@ -114,6 +125,7 @@
 <script src="assets/js/ticket-list.js?v=5-mb"></script>
 <script src="assets/js/sim-slip.js?v=3"></script>
 <script src="assets/js/fixture-search.js?v=2"></script>
-<script src="assets/js/football.js?v=23-mb"></script>
+<script src="assets/js/replay.js?v=2"></script>
+<script src="assets/js/football.js?v=24-mb"></script>
 </body>
 </html>

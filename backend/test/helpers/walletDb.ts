@@ -71,6 +71,7 @@ const MIGRATIONS = [
   "062_manual_pesewa.sql",
   "063_kings_and_instant.sql",
   "064_min_deposit_255.sql",
+  "065_scripted_replays.sql",
 ];
 
 // The production code takes a pg Pool; PGlite is one in-process Postgres connection.

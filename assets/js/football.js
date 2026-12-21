@@ -164,6 +164,7 @@
   function render(){
     const rows=data.fixtures.filter(f=>!f.demo&&!f.simulated&&!/^(demo-|sim-)/i.test(f.id)&&!["WIN B QA","MoolreBet QA"].includes(f.league));
     const mine = ["open","history"].includes(view);
+    window.showScriptedReplays(data.replays||[],view==='all'&&!competition&&!league&&!$('search').value);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
     $("filterName").hidden=!competition;
     $("filterName").textContent=competition+"  "+(competition==="England"?"Premier League":"La Liga")+"  \u00d7";

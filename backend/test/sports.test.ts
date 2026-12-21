@@ -27,6 +27,25 @@ test("generated markets are complete and grade from score, half time and events"
   assert.equal(grade({...base,status:"POSTPONED",market_key:"1X2",selection:"1"}),"VOID");
 });
 
+test('scripted replays publish separately and cannot be staked on',async()=>{
+  const {db,userId}=await setupWalletDb();
+  const admin=(b:Record<string,unknown>)=>control(db,'tester',b);
+  await saveFootballSettings(db,'tester',{enabled:true});
+  await admin({action:'wagering',enabled:true});
+  const schedule={home:'Stars',away:'Lions',start:Date.now()+60000,pause:15,extra:4,goals:[[20,'home'],[70,'away'],[89,'home']]};
+  const publish={action:'publish_replay',...schedule};
+  await assert.rejects(admin({...publish,goals:[[95,'away']]}),/goal times/);
+  const {id}=await admin(publish);
+  await assert.rejects(admin(publish),/already exists/);
+  const board=await footballPage(db,{});
+  assert.deepEqual(board.replays,[schedule]);
+  assert.equal(board.fixtures.length,0);
+  assert.equal((await controls(db)).lines.length,0);
+  await assert.rejects(placeSports(db,userId,{stake:1,key:randomUUID(),picks:[{id,odds:2}]}),/Market closed/);
+  await admin({action:'remove_replay',id});
+  assert.deepEqual((await footballPage(db,{})).replays,[]);
+});
+
 test("football feed, clock, markets, wallet and trophy",async()=>{
   const {db,userId,client,balance}=await setupWalletDb();
   const admin=(b:Record<string,unknown>)=>control(db,"tester",b);

@@ -73,6 +73,7 @@ export async function controls(db:Pool){
   const events=await db.query(`SELECT e.* FROM sports_events e JOIN football_fixtures f ON f.id=e.fixture_id
     WHERE f.starts_at>now()-interval '14 days' ORDER BY e.id`);
   return {preview:generateMarkets(),matches:matches.rows,lines:lines.rows,events:events.rows,exposure:await exposure(db),
+    replays:(await db.query(`SELECT id,schedule FROM scripted_replays WHERE starts_at > now()-interval '24 hours' ORDER BY starts_at`)).rows,
     rules:(await db.query("SELECT * FROM sports_rules")).rows};
 }
 export async function control(db:Pool,admin:string,b:Record<string,any>){
@@ -81,6 +82,23 @@ export async function control(db:Pool,admin:string,b:Record<string,any>){
     let id=b.id;
     const custom=async()=>{const m=await match(c,id);check(m.source==="custom","Only custom matches are controlled here");return m;};
     switch(b.action){
+      case "publish_replay":{
+        const home=label(b.home),away=label(b.away),{start,extra,pause,goals}=b;
+        check(home!==away&&home.length<=48&&away.length<=48,"Enter two different teams.");
+        check(Number.isSafeInteger(start)&&start>Date.now()-86400000&&start<=8640000000000000,"Check the replay kickoff.");
+        check(Number.isInteger(extra)&&Number.isInteger(pause)&&extra>=0&&extra<=60&&pause>=0&&pause<=60);
+        check(Array.isArray(goals)&&goals.length<=50&&goals.every(g=>Array.isArray(g)&&g.length===2&&
+          Number.isInteger(g[0])&&g[0]>=1&&g[0]<=90+extra&&["home","away"].includes(g[1])),"Check goal times and teams.");
+        check((await c.query('SELECT enabled FROM football_settings WHERE id=1')).rows[0]?.enabled,"Enable Football before publishing.");
+        const published=await c.query(`INSERT INTO scripted_replays(starts_at,schedule) VALUES ($1,$2)
+          ON CONFLICT DO NOTHING RETURNING id`,[new Date(start),JSON.stringify({home,away,start,extra,pause,goals})]);
+        check(published.rows.length,"A replay already exists for these teams at this kickoff.");
+        id=published.rows[0].id;
+        break;
+      }
+      case "remove_replay":
+        check((await c.query('DELETE FROM scripted_replays WHERE id=$1 RETURNING id',[id])).rows.length,"Replay not found.");
+        break;
       case "wagering":
         check(typeof b.enabled==="boolean");
         await c.query("UPDATE football_settings SET wagering_enabled=$1,updated_by=$2,updated_at=now() WHERE id=1",[b.enabled,admin]);
