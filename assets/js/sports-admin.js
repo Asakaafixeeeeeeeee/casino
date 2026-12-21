@@ -3,6 +3,20 @@
   const root=document.createElement("section");
   root.className="matchDesk";
   panel.firstElementChild.after(root);
+  const coverage=d.provider?.coverage;
+  if(coverage){
+    const card=panel.firstElementChild;
+    const status=code=>code===200?"Connected":code===403?"Access denied":code?"HTTP "+code:"Unavailable";
+    const observed=p=>p.http===200?((p.names||p.observed).join(", ")||"No records returned")+(p.more?" (first page)":""):status(p.http);
+    const rows=[
+      ["Fixture provider","Sportmonks V3"],["Fixtures",status(coverage.fixtures)],
+      ["Live scores",status(coverage.liveScores)],["Leagues",observed(coverage.leagues)],
+      ["Pre-match markets",observed(coverage.preMatch)],["In-play markets",observed(coverage.inPlay)]
+    ];
+    card.querySelector(".adm-mines-meta").innerHTML=rows.map(([label,value])=>
+      '<div><b>'+label+'</b><span>'+esc(value)+'</span></div>').join("");
+    card.querySelector(".adm-note").textContent="Markets reflect sampled provider records. An empty response does not establish plan exclusions. Sportmonks odds are not enabled for wagering.";
+  }
   const path="/football/control";
   let current="",store,selected="1X2";
   const catalog={
