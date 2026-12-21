@@ -27,7 +27,7 @@
     ? `<img loading="lazy" alt="" src="${esc(src.startsWith("/")?U.paymentBase+src:src)}">` : "";
   function odds(f,key) {
     return `<div class="prices">${(f.markets||[]).filter(m=>m.key===key).map(m=>
-      `<button ${f.simulated?"":`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${f.simulated||m.locked||!data.wagering_enabled?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"🔒":Number(m.odds).toFixed(2)}</button>`
+      `<button ${f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?"🔒":Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
@@ -72,9 +72,10 @@
   let scheduleTab="Highlights",line="1X2",country="";
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
   const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
-  const details=pendingDetails({esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length});
+  const sim=simulationSlip({esc,go});
+  const details=pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length+sim.tickets().length});
   function sampleRow(f){
-    const cells=k=>f.lines[k].map((v,i)=>`<span title="${labels[k][i]}">${v.toFixed(2)}</span>`).join("");
+    const cells=k=>f.lines[k].map((v,i)=>`<button ${sim.attr(f,k,labels[k][i],v)} title="${labels[k][i]}">${v.toFixed(2)}</button>`).join("");
 
     return `<article class="sample" data-details="${esc(f.id)}">
       <div class="meta"><strong>HOT 🔥</strong><time>${localTime(f,{hour:"numeric",minute:"2-digit"})}</time>
@@ -96,7 +97,7 @@
       content+=f.demo?sampleRow(f):`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
     }
     return `<section class="schedule">
-      <div class="sportTitle">Sports <b>Football</b>${demo?"<small>DEMO · No betting</small>":""}</div>
+      <div class="sportTitle">Sports <b>Football</b>${demo?"<small>SIM · Test credits</small>":""}</div>
       <div class="strip period">${tabs(["Highlights","Today","Countries"],"period",scheduleTab)}</div>
       ${scheduleTab==="Countries"?'<div class="strip">'+tabs(["",...choices],"nation",country).replace('></button>','>All</button>')+'</div>':""}
       ${demo?`<div class="strip">${tabs(Object.keys(labels),"line",line)}</div>
@@ -159,6 +160,7 @@
     $("markets").style.display = mine?"none":"flex";
     const demo=data.wagering_enabled===false&&!rows.some(f=>f.status==="SCHEDULED")&&data.enabled===true;
     const feed=demo?rows.concat(samples):rows;
+    sim.update(feed,data.enabled===true&&data.wagering_enabled===false);
     details.update(feed);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -166,8 +168,8 @@
     document.body.classList.toggle("ticketMode",mine);
     $("ticketList").hidden=!mine;
     const openButton=document.querySelector('.dock [data-view="open"]');
-    openButton.dataset.total=tickets.open.length||"";
-    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,demo,visible:mine,signed:!!U.session.get(),error:ticketError});
+    openButton.dataset.total=tickets.open.length+sim.tickets().length||"";
+    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:sim.tickets(),demo,visible:mine,signed:!!U.session.get(),error:ticketError});
     if(mine)return;
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
@@ -255,7 +257,7 @@
   let key;
   function resetKey(){key=crypto.randomUUID();$("notice").textContent="";}
   function slip(){
-    document.querySelectorAll(".count").forEach(b=>b.textContent=picks.length);
+    document.querySelectorAll(".count").forEach(b=>b.textContent=sim.count()||picks.length);
     $("showSlip").hidden=!picks.length;
     $("checkout").hidden=!picks.length;
     $("picks").innerHTML=picks.length?`<div class="comp">${picks.length===1?"Single":"Multiple"}</div>`+picks.map(p=>

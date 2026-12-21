@@ -99,7 +99,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       ${state.signed?"Your active tickets will appear here.":'<a href="register.html#login">Log in to see your tickets</a>'}</div>${state.demo?recommendations():""}`;
     const shown=rows.filter(s=>filter==="All"||(preview&&filter==="Cashout Available")||(filter==="Live Games"&&s.legs.some(live)));
     return `<div class="ticketFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}</div>
-      ${shown.map(s=>`<article class="activeTicket"><header><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${s.legs.some(live)?"● Live":"Upcoming"}</span></header>
+      ${shown.map(s=>`<article class="activeTicket"><header>${s.practice?"<b>SIM</b>":""}<strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${s.legs.some(live)?"● Live":"Upcoming"}</span></header>
         ${s.legs.map(l=>`<div class="ticketLeg">${esc(l.match)}<small>${esc(l.key)} · ${esc(l.name)} @${Number(l.odds).toFixed(2)} · ${esc(clock(l))} ${live(l)?esc(l.home_score)+"–"+esc(l.away_score):""}</small></div>`).join("")}
         <footer><div>Stake <b>${ghs(s.stake)}</b><br>Potential return <b>${ghs(s.potential)}</b></div>
         ${preview?"<strong>Demo cashout<br>GHS 1.00</strong>":"<small>Cashout unavailable</small>"}</footer></article>`).join("")||'<p class="empty">No matching open bets.</p>'}`;
@@ -122,15 +122,16 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       }).join("")||'<p class="empty">'+(state.signed||preview?"No matching settled bets.":'<a href="register.html#login">Log in to see your bet history</a>')+'</p>'}`;
   }
   function paint(){
-    const {view,tickets,demo,error}=state;
+    const {view,tickets,demo,error,simRows=[]}=state;
     if(!demo)preview=false;
     const open=view==="open";
-    const active=preview?[{stake:1,potential:2.93,legs:[{...practice[1],match:practice[1].home_team+" vs "+practice[1].away_team,key:"1X2",name:"Home",odds:2.93}]}]:tickets.open;
+    const active=preview?[{stake:1,potential:2.93,legs:[{...practice[1],match:practice[1].home_team+" vs "+practice[1].away_team,key:"1X2",name:"Home",odds:2.93}]}]:[...simRows,...tickets.open];
     const html=`<div class="ticketTop"><button data-return>‹ Sports</button>
       ${demo?`<button data-preview>${preview?"Exit preview":"Preview demo tickets"}</button>`:""}</div>
       <div class="ticketTabs"><button data-tab="open" class="${open?"active":""}">Open Bets${active.length?" ("+active.length+")":""}</button><button data-tab="history" class="${!open?"active":""}">Bet History</button></div>
       ${preview?'<div class="previewLabel">DEMO · Sample tickets only · No real stake or payout</div>':""}
-      ${error&&!preview?'<p class="empty">Could not load your tickets. Retrying…</p>':open?openList(active):historyList(preview?examples:tickets.history)}`;
+      ${open&&!preview&&simRows.length?'<div class="previewLabel">SIM tickets use test credits only.</div>':""}
+      ${error&&!preview&&!simRows.length?'<p class="empty">Could not load your tickets. Retrying…</p>':open?openList(active):historyList(preview?examples:tickets.history)}`;
     if(html===previous)return;
     previous=html;root.innerHTML=html;
   }

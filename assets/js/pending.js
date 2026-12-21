@@ -1,18 +1,19 @@
 // Demo prices are presentation data only. Provider markets use the sportsbook's own renderer.
-function pendingDetails({esc,photo,odds,localTime,live,clock,openCount}){
+function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   const box=document.getElementById("pendingDetails");
   const get=q=>box.querySelector(q);
   let fixtures=[],current,category="All",panel="Markets",signature="";
   const stars=new Set();
   let lastPrices=new Map();
   const categories=["All","Main","Goals","Half","Bookings","Corners","Handicap","Score"];
-  const cell=(label,v)=>`<div class="priceCell">${esc(label)}<b>${v==null?"🔒":Number(v).toFixed(2)}</b></div>`;
+  const cell=(label,v,choice=label,line="")=>v==null?`<div class="priceCell">${esc(label)}<b>🔒</b></div>`:
+    `<button class="priceCell" data-sel="${esc(choice)}" data-line="${esc(line)}">${esc(label)}<b>${Number(v).toFixed(2)}</b></button>`;
   const grid=(n,body)=>`<div class="priceGrid" style="--cols:${n}">${body}</div>`;
   const heads=names=>names.map(x=>`<small>${esc(x)}</small>`).join("");
   const pair=(values,names=["Yes","No"])=>grid(names.length,names.map((x,i)=>cell(x,values[i])).join(""));
   const triple=(values,names=["Home","Draw","Away"])=>pair(values,names);
   const table=(rows,labels=["Over","Under"])=>grid(labels.length+1,heads(["",...labels])+rows.map(([key,...values])=>
-    `<small>${key}</small>`+values.map(v=>cell("",v)).join("")).join(""));
+    `<small>${key}</small>`+values.map((v,i)=>cell("",v,labels[i],key)).join("")).join(""));
   function preview(f){
     const list=[];
     const add=(name,cat,body)=>list.push({name,cat,body});
@@ -83,7 +84,7 @@ function pendingDetails({esc,photo,odds,localTime,live,clock,openCount}){
     current=f;category="All";panel="Markets";
     signature=JSON.stringify(f);
     box.innerHTML=`<header><button data-action="back" aria-label="Back">‹</button><strong>${esc(f.home_team)} vs ${esc(f.away_team)}</strong><a href="sports.html" aria-label="Sports home">⌂</a></header>
-      <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"DEMO · No betting":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
+      <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"SIM · Test credits":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
       <div>${esc([f.country,f.league].filter(Boolean).join(" · "))}</div>
       <div class="versus">${badge(f,"home")}<div>${esc(localTime(f,{weekday:"short",month:"short",day:"numeric"}))}<strong>${esc(localTime(f,{hour:"numeric",minute:"2-digit"}))}</strong></div>${badge(f,"away")}</div>
       <small>ID ${esc(f.id)} · Ghana time</small></div>
@@ -115,6 +116,11 @@ function pendingDetails({esc,photo,odds,localTime,live,clock,openCount}){
     root.innerHTML=markets(f).filter(m=>(category==="All"||m.cat===category||category==="Saved"&&stars.has(m.name))&&m.name.toLowerCase().includes(query)).map(m=>
       `<section><button class="star" aria-label="Save ${esc(m.name)}" aria-pressed="${stars.has(m.name)}" data-star="${esc(m.name)}">★</button><details data-name="${esc(m.name)}" ${closed.has(m.name)?"":"open"}><summary>${esc(m.name)}</summary>${m.body}</details></section>`
     ).join("")||"<p>No markets in this view.</p>";
+    if(f.demo||f.simulated)root.querySelectorAll("[data-sel]").forEach(b=>{
+      const market=b.closest("details").dataset.name+(b.dataset.line?" "+b.dataset.line:"");
+      b.outerHTML=`<button class="priceCell" ${sim.attr(f,market,b.dataset.sel,Number(b.querySelector("b").textContent))}>${b.innerHTML}</button>`;
+    });
+    sim.mini();
   }
   box.addEventListener("click",e=>{
     const b=e.target.closest("button");
@@ -140,7 +146,7 @@ function pendingDetails({esc,photo,odds,localTime,live,clock,openCount}){
   return {
     simulating:()=>!!current?.simulated,
     count:f=>markets(f).length,
-    open(id){const f=fixtures.find(x=>String(x.id)===id);if(!f)return;display(f);document.body.classList.add("viewingMatch");box.showModal();box.scrollTop=0;},
+    open(id){const f=fixtures.find(x=>String(x.id)===id);if(!f)return;display(f);document.body.classList.add("viewingMatch");box.showModal();sim.mini();box.scrollTop=0;},
     update(rows){
       fixtures=rows.filter(f=>f.status==="SCHEDULED"||live(f));
       if(!current)return;

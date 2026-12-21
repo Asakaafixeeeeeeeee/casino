@@ -11,7 +11,7 @@
 <title>Football — WIN B WIN</title>
 <meta name="description" content="WIN B Football — fixtures, live markets and bet history.">
 <link rel="stylesheet" href="assets/css/styles.css?v=44">
-<link rel="stylesheet" href="assets/css/football.css?v=16">
+<link rel="stylesheet" href="assets/css/football.css?v=17">
 <link rel="icon" href="assets/img/winb-mark.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/img/app/w-apple-touch-icon-180.png">
@@ -76,13 +76,25 @@
 <a href="me.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0Z"/></svg>Me</a>
 </nav>
 <button id="showSlip" aria-controls="slip">Betslip <span class="count">0</span></button>
+<button class="simLauncher" aria-label="Open simulation betslip" hidden></button>
+<dialog id="simSheet" aria-label="Simulation betslip">
+<header><b>SIM · Betslip (<span id="simCount"></span>)</b><button id="simClose" aria-label="Collapse betslip">⌄</button><button id="simClear">Clear</button></header>
+<div id="simModes"><button data-mode="Singles">Single</button><button data-mode="Multiple">Multiple</button><button data-mode="System">System · 2</button></div>
+<div id="simLegs"></div>
+<footer>
+<label><span id="simUnit">Stake</span><span>Demo GHS <input id="simAmount" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" placeholder="0.00"></span></label>
+<div><span>Total stake</span><b id="simTotal"></b></div><div><span id="simOddsLabel"></span><b id="simOdds"></b></div>
+<div class="simPayout">Potential win <b id="simWin"></b></div>
+<small id="simHint"></small><button id="simSubmit">Place demo bet</button>
+</footer></dialog>
 <dialog id="cup" aria-labelledby="winTitle"><div class="trophy">&#127942;</div><h2 id="winTitle">You won!</h2><div id="win"></div><button id="ack">View in Bet History</button></dialog>
 <script src="assets/js/data.js?v=58"></script>
 <script src="assets/js/site.js?v=61"></script>
 <dialog id="pendingDetails" aria-label="Football match details"></dialog>
-<script src="assets/js/pending.js?v=3"></script>
+<script src="assets/js/pending.js?v=4"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
-<script src="assets/js/ticket-list.js?v=3"></script>
-<script src="assets/js/football.js?v=13"></script>
+<script src="assets/js/ticket-list.js?v=4"></script>
+<script src="assets/js/sim-slip.js?v=1"></script>
+<script src="assets/js/football.js?v=14"></script>
 </body>
 </html>
