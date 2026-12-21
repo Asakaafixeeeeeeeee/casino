@@ -71,7 +71,7 @@ async function offer(c:Pool|PoolClient,slipId:string){
 }
 export async function sportsTickets(db:Pool,userId:string){
   const {rows}=await db.query(`SELECT s.id,s.status,s.stake,s.potential,s.payout,s.created_at,s.settled_at,s.acknowledged,
-    json_agg(json_build_object('match',h.name||' v '||a.name,'key',m.market_key,'name',m.selection,'odds',b.odds,'result',b.result,
+    json_agg(json_build_object('game_id',f.id,'match',h.name||' v '||a.name,'key',m.market_key,'name',m.selection,'odds',b.odds,'result',b.result,
     'home_score',f.home_score,'away_score',f.away_score,'status',f.status,'starts_at',f.starts_at,'half',f.half,'extra',f.extra,'extra1',f.extra1,
     'running',f.clock_at IS NOT NULL,'seconds',sports_seconds(f)) ORDER BY f.starts_at) AS legs
     FROM sports_slips s JOIN sports_legs b ON s.id=b.slip JOIN football_markets m ON m.id=b.line

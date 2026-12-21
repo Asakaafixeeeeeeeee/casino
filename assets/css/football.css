@@ -478,3 +478,16 @@ body:has(#fixtureSearch[open]){overflow:hidden}
 .sports .timeline{display:flex;flex-wrap:wrap;gap:4px 10px;padding:2px 0 4px;font-size:11px;color:#5d6470}.sports .timeline .away{margin-left:auto}
 .sports .cashout{background:var(--green);color:#fff;border:0;border-radius:4px;padding:6px 10px;font-weight:700;line-height:1.2;cursor:pointer}.sports .cashout:disabled{opacity:.6}
 .sports .alerts{display:block;width:100%;margin:8px 0;padding:10px;border:0;border-radius:4px;background:var(--bright);color:#1b1e25;font-weight:700;cursor:pointer}
+
+/* Active tickets in Open Bets and Bet History */
+#ticketList header.result-PENDING,#ticketList header.result-RUNNING{background:#493716;color:var(--yellow)}
+#ticketList header.result-LIVE{background:#124438;color:#96f6c3}
+.nowPlaying{color:#80eabb;font-weight:700}
+#ticketList .legNames small,.activeTicket .ticketLeg{display:block;line-height:1.6}
+#ticketList .expandMatch{display:block;width:100%;text-align:left;color:inherit;background:transparent;padding:0;overflow-wrap:anywhere}
+.expandMatch strong,.ticketLeg b,.scoreLabel b{color:var(--text)}
+.expandMatch .toggleLabel,#ticketList .viewTicket{display:block;text-align:right;padding:10px 12px;font-size:13px;color:var(--yellow)}
+#ticketList .viewTicket{width:100%;text-align:left;background:var(--surface-3);font-weight:700}
+.activeTicket footer{flex-wrap:wrap}
+.activeTicket .cashout{flex:1 0 100%;min-height:44px}
+.grade-PENDING .legMark{color:var(--yellow);background:none}

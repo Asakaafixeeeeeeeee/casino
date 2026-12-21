@@ -2,7 +2,10 @@
 function ticketList({esc,ghs,live,clock,samples,practice,go}){
   const root=document.getElementById("ticketList");
   let preview=false,filter="All",result="",date="",selected=null,previous="",state;
-  const title={WIN:"Won",LOST:"Lost",VOID:"Void"};
+  const expanded=new Set();
+  let current=null,lastTicket=null;
+  const phase=t=>t.status!=="OPEN"?t.status:t.legs.some(live)?"LIVE":t.legs.some(l=>l.status==="SCHEDULED")?"PENDING":"RUNNING";
+  const title={PENDING:"Pending",LIVE:"Live",RUNNING:"Running",WIN:"Won",LOST:"Lost",VOID:"Void"};
   const codes=["WB24GH","WB38FC","WB72PL"].map((code,i)=>{
     const legs=samples.slice(4*i,4*i+4).map((f,j)=>{
       const pick=[0,2,0,1][j];
@@ -33,7 +36,23 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   let shownTickets=[];
   const sheet=document.getElementById("ticketDetails");
   const stamp=t=>new Date(t).toLocaleString("en-GB",{timeZone:"Africa/Accra",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  function progress(l){
+    if(live(l)){
+      const score=l.home_score!=null&&l.away_score!=null?esc(l.home_score)+" : "+esc(l.away_score):"?";
+      return '<span class="nowPlaying">'+esc(clock(l))+'</span> &middot; Live score <b>'+score+'</b>';
+    }
+    if(l.status==="SCHEDULED")return "Pending &middot; "+esc(stamp(l.starts_at));
+    if(l.status==="FINISHED"&&l.home_score!=null&&l.away_score!=null)return "FT "+esc(l.home_score)+" : "+esc(l.away_score);
+    return esc(clock(l));
+  }
   function legCard(l){
+    if(live(l)||l.status==="SCHEDULED"){
+      return `<article class="settledLeg grade-PENDING">
+        <span class="legMark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="${live(l)?"M10 8L16 12L10 16Z":"M12 5V12L16 15"}"/></svg></span>
+        <small>${l.game_id?"Game ID "+esc(l.game_id)+" &middot; ":""}${live(l)?"Live":"Pending"}</small>
+        <h4>${esc(l.match)}</h4><div class="scoreLabel">${progress(l)}</div>
+        <dl><dt>Pick</dt><dd>${esc(l.name)} @${Number(l.odds).toFixed(2)}</dd><dt>Market</dt><dd>${esc(l.key)}</dd></dl></article>`;
+    }
     const grade=l.result||"PENDING";
     const labels={WIN:"Won",LOSS:"Lost",VOID:"Void",HALF_WIN:"Half won",HALF_LOSS:"Half lost",PENDING:"Pending"};
     const h=l.home_score,a=l.away_score,final=l.status==="FINISHED"&&h!=null&&a!=null;
@@ -53,13 +72,18 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       <dl><dt>Pick</dt><dd>${esc(pick)} @${Number(l.odds).toFixed(2)}</dd>
       <dt>Market</dt><dd>${esc(l.key)}</dd><dt>Outcome</dt><dd>${esc(outcome)}</dd></dl></article>`;
   }
-  function showTicket(t){
+  function showTicket(t,refresh=false){
+    const running=t.status==="OPEN";
+    const offset=refresh?sheet.scrollTop:0;
+    const unfolded=refresh&&sheet.querySelector("details")?.open;
+    current=t.id;lastTicket=t;
     const total=t.legs.reduce((v,l)=>v*Number(l.odds),1).toFixed(2);
     sheet.innerHTML=`<header><button data-back>‹ Back</button><strong>Ticket Details</strong><div><a href="support.html" aria-label="Support">?</a><a href="sports.html" aria-label="Home">⌂</a></div></header>
       <section class="ticketSummary"><div><small>Ticket ID · ${esc(t.id)}</small><small>${esc(stamp(t.created_at))}</small></div>
-      <div>${t.legs.length===1?"Singles":"Multiple"}<strong>${title[t.status]||esc(t.status)}</strong></div>
-      <div>${t.status==="VOID"?"Stake returned":"Total WINBCASINO return"}<strong class="${t.status==="LOST"?"":"credit"}">${ghs(t.payout)}</strong></div>
+      <div>${t.legs.length===1?"Singles":"Multiple"}<strong>${running?"Running &middot; "+title[phase(t)].replace("Running","Awaiting result"):title[t.status]||esc(t.status)}</strong></div>
+      <div>${t.status==="VOID"?"Stake returned":"Total WINBCASINO return"}<strong class="${t.status==="LOST"?"":"credit"}">${running?"?":ghs(t.payout)}</strong></div>
       <hr><div>Total stake <b>${ghs(t.stake)}</b></div><div>Total odds <b>${total}</b></div>
+      ${running?"<div>Total potential win <b>"+ghs(t.potential)+"</b></div>":""}
       ${t.bonus?`<div>Total bonus <b>${ghs(t.bonus)}</b></div>`:""}
       <div class="ticketActions">${t.status==="WIN"?'<button data-copy-win>Copy win summary</button>':""}<button data-remix>Preview remix</button></div>
       <small role="status">${preview?"DEMO · Sample ticket only":""}</small></section>
@@ -82,7 +106,9 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
         slip.onchange();slip.showModal();
       }
     };
-    sheet.showModal();sheet.scrollTop=0;
+    if(!refresh)sheet.showModal();
+    if(unfolded)sheet.querySelector("details").open=true;
+    sheet.scrollTop=offset;
   }
   function recommendations(){
     return `<details class="recs" open><summary>★ Recommended Football Codes</summary>
@@ -97,29 +123,34 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   function openList(rows){
     if(!rows.length)return `<div class="noTickets"><span aria-hidden="true"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 5h6"/></svg></span><strong>No open bets</strong>
       ${state.signed?"Your active tickets will appear here.":'<a href="register.html#login">Log in to see your tickets</a>'}</div>${state.demo?recommendations():""}`;
-    const shown=rows.filter(s=>filter==="All"||(filter==="Cashout Available"&&(preview||s.cashout>0))||(filter==="Live Games"&&s.legs.some(live)));
+    const shown=shownTickets=rows.filter(s=>filter==="All"||(filter==="Cashout Available"&&(preview||s.cashout>0))||(filter==="Live Games"&&s.legs.some(live)));
     return `<div class="ticketFilters">${["All","Cashout Available","Live Games"].map(name=>`<button data-filter="${name}" class="${filter===name?"active":""}">${name}</button>`).join("")}</div>
-      ${shown.map(s=>`<article class="activeTicket"><header>${s.practice?"<b>SIM</b>":""}<strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${s.legs.some(live)?"● Live":"Upcoming"}</span></header>
-        ${s.legs.map(l=>`<div class="ticketLeg">${esc(l.match)}<small>${esc(l.key)} · ${esc(l.name)} @${Number(l.odds).toFixed(2)} · ${esc(clock(l))} ${live(l)?esc(l.home_score)+"–"+esc(l.away_score):""}</small></div>`).join("")}
+      ${shown.map((s,index)=>`<article class="activeTicket">
+        <header>${s.practice?"<b>SIM</b>":""}<strong>${s.legs.length===1?"Singles":"Multiple"}</strong><span>${title[phase(s)]||"Pending"}</span></header>
+        <button class="expandMatch" data-expand="${esc(s.id)}" aria-expanded="${expanded.has(String(s.id))}">
+          ${s.legs.map(l=>`<span class="ticketLeg">${expanded.has(String(s.id))?`<strong>${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</strong> &middot; ${esc(l.key)}<br>`:""}${esc(l.match)}<small>${progress(l)}</small></span>`).join("")}
+          <span class="toggleLabel">${expanded.has(String(s.id))?"Hide":"Show"} match details</span>
+        </button>
+        ${!preview?`<button class="viewTicket" data-history="${index}">Ticket Details &rsaquo;</button>`:""}
         <footer><div>Stake <b>${ghs(s.stake)}</b><br>Potential return <b>${ghs(s.potential)}</b></div>
         ${preview?"<strong>Demo cashout<br>GHS 1.00</strong>":s.cashout>0&&!s.practice?`<button class="cashout" data-cashout="${esc(s.id)}" data-amount="${s.cashout}">Cashout<br>${ghs(s.cashout)}</button>`:"<small>Cashout unavailable</small>"}</footer></article>`).join("")||'<p class="empty">No matching open bets.</p>'}`;
   }
   function historyList(rows){
     let last="";
-    const shown=shownTickets=rows.filter(s=>!hiddenTickets.has(s.id)&&(!result||s.status===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
-    return `<div class="ticketFilters"><span>Settled</span>
-      <select aria-label="Bet result" id="betResult">${["","WIN","LOST","VOID"].map(k=>`<option value="${k}" ${result===k?"selected":""}>${title[k]||"Bet result"}</option>`).join("")}</select>
+    const shown=shownTickets=rows.filter(s=>!hiddenTickets.has(s.id)&&(!result||phase(s)===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
+    return `<div class="ticketFilters">
+      <select aria-label="Bet result" id="betResult">${["","PENDING","LIVE","RUNNING","WIN","LOST","VOID"].map(k=>`<option value="${k}" ${result===k?"selected":""}>${title[k]||"All bets"}</option>`).join("")}</select>
       <input aria-label="Date placed" type="date" value="${date}" id="betDate">
       <button aria-label="Reset filters" data-reset>↺</button></div>
       ${shown.map((s,index)=>{
         const day=new Date(s.created_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",timeZone:"Africa/Accra"});
         const stamp=last===day?"":day;last=day;
         return `<div class="historyRow"><time>${stamp}</time><article data-history="${index}" tabindex="0" role="button">
-          <header class="result-${esc(s.status)}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${title[s.status]||esc(s.status)} ›</strong></header>
+          <header class="result-${esc(phase(s))}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${title[phase(s)]||esc(s.status)} ›</strong></header>
           <div class="amount">Total stake (GHS)<b>${Number(s.stake).toFixed(2)}</b></div>
-          <div class="amount">Total return<b class="${s.status==="LOST"?"zero":"paid"}">${Number(s.payout).toFixed(2)}</b></div>
-          <div class="legNames">${s.legs.slice(0,3).map(l=>esc(l.match)).join("<br>")}${s.legs.length>3?`<br>+${s.legs.length-3} more`:""}</div></article></div>`;
-      }).join("")||'<p class="empty">'+(state.signed||preview?"No matching settled bets.":'<a href="register.html#login">Log in to see your bet history</a>')+'</p>'}`;
+          <div class="amount">${s.status==="OPEN"?"Potential win":"Total return"}<b class="${s.status==="LOST"?"zero":"paid"}">${Number(s.status==="OPEN"?s.potential:s.payout).toFixed(2)}</b></div>
+          <div class="legNames">${s.legs.slice(0,3).map(l=>esc(l.match)+(s.status==="OPEN"?"<small>"+progress(l)+"</small>":"")).join("<br>")}${s.legs.length>3?`<br>+${s.legs.length-3} more`:""}</div></article></div>`;
+      }).join("")||'<p class="empty">'+(state.signed||preview?"No matching bets.":'<a href="register.html#login">Log in to see your bet history</a>')+'</p>'}`;
   }
   function paint(){
     const {view,tickets,demo,error,simRows=[]}=state;
@@ -131,7 +162,12 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
       <div class="ticketTabs"><button data-tab="open" class="${open?"active":""}">Open Bets${active.length?" ("+active.length+")":""}</button><button data-tab="history" class="${!open?"active":""}">Bet History</button></div>
       ${preview?'<div class="previewLabel">DEMO · Sample tickets only · No real stake or payout</div>':""}
       ${open&&!preview&&simRows.length?'<div class="previewLabel">SIM tickets use test credits only.</div>':""}
-      ${error&&!preview&&!simRows.length?'<p class="empty">Could not load your tickets. Retrying…</p>':open?openList(active):historyList(preview?examples:tickets.history)}`;
+      ${error&&!preview&&!simRows.length?'<p class="empty">Could not load your tickets. Retrying…</p>':open?openList(active):historyList(preview?examples:[...active,...tickets.history].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)))}`;
+    if(sheet.open&&!preview){
+      const ticket=[...active,...tickets.history].find(t=>t.id===current);
+      if(!ticket)sheet.close();
+      else if(ticket!==lastTicket&&lastTicket?.status==="OPEN")showTicket(ticket,true);
+    }
     if(html===previous)return;
     previous=html;root.innerHTML=html;
   }
@@ -146,6 +182,9 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     if(card)return showTicket(shownTickets[Number(card.dataset.history)]);
     const b=e.target.closest("button");if(!b)return;
     const d=b.dataset;
+    if(d.expand!==undefined){
+      if(expanded.has(d.expand))expanded.delete(d.expand);else expanded.add(d.expand);
+    }
     if("return" in d)return go("all");
     if(d.tab)return go(d.tab);
     if("preview" in d){preview=!preview;filter="All";date=result="";}
@@ -167,7 +206,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   };
   return next=>{
     state=next;
-    if(!next.visible){preview=false;filter="All";result=date=previous="";root.replaceChildren();return;}
+    if(!next.visible){if(sheet.open)sheet.close();preview=false;filter="All";result=date=previous="";root.replaceChildren();return;}
     paint();
   };
 }
