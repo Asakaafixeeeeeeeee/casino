@@ -1668,7 +1668,7 @@
   const endpoint="/api/football/bets";
   const fmt=n=>Number(n).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
   const link=document.createElement("link");
-  link.rel="stylesheet";link.href="/assets/css/win-cup.css?v=1";
+  link.rel="stylesheet";link.href="/assets/css/win-cup.css?v=2";
   const shown=new Set();
   function seen(id){
     try{return shown.has(id)||!!localStorage.getItem("wb.cup."+id);}catch{return shown.has(id);}
