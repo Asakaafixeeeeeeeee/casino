@@ -321,3 +321,36 @@ body.sports{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 #demoSlip b,#demoSlip strong{color:var(--yellow)}
 .dock [data-total]{position:relative}
 .dock [data-total]:not([data-total=""])::after{content:attr(data-total);position:absolute;top:3px;left:56%;background:#d5282e;color:white;border-radius:14px;padding:1px 5px}
+
+[data-history],#ticketDetails summary{cursor:pointer}
+[data-history]:focus-visible{outline:2px solid var(--yellow)}
+body:has(#ticketDetails[open]){overflow:hidden}
+#ticketDetails{margin:auto;width:min(100%,720px);max-width:100%;height:100dvh;max-height:none;padding:0 0 calc(24px + env(safe-area-inset-bottom));background:var(--surface);color:var(--text);border:0;overscroll-behavior:contain;overflow-y:auto}
+#ticketDetails::backdrop{background:#08090bef}
+#ticketDetails>header,.ticketSummary>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ticketDetails>header{position:sticky;top:0;z-index:2;background:#151619;border-bottom:2px solid var(--orange);padding:calc(5px + env(safe-area-inset-top)) 6px 5px}
+#ticketDetails>header :is(button,a){color:var(--yellow);font-size:15px}
+#ticketDetails>header button:focus{outline:none;text-decoration:underline}
+#ticketDetails>header a{font-size:20px}
+.ticketSummary{padding:12px 16px;background:#20232a}
+.ticketSummary>div{margin-bottom:8px;color:var(--muted)}
+.ticketSummary b,.ticketSummary strong{color:white}
+.ticketSummary .credit{color:#60e3ab;font-size:19px}
+.ticketSummary small{overflow-wrap:anywhere;color:var(--muted)}
+.ticketSummary hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.ticketActions{margin-top:18px}
+.sports .ticketActions button{flex:1;padding:12px 4px;background:var(--yellow);color:#191919;border-radius:5px;font-weight:700}
+.sports .ticketActions button[data-remix]{background:#13734c;color:white}
+.settledLeg{position:relative;padding:17px 12px 17px 48px;border-bottom:1px solid var(--line);--tone:#b9bec8;--fill:#262b33}
+.grade-WIN,.grade-HALF_WIN{--tone:#5ce0a6;--fill:#15362c}
+.grade-LOSS,.grade-HALF_LOSS{--tone:#ff8993;--fill:#36242b}
+.grade-VOID{--tone:#ffcd54;--fill:#393122}
+.legMark{position:absolute;top:50%;left:12px;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:var(--tone);color:#111;font-weight:bold;font-size:16px}
+.settledLeg small,.settledLeg dt{color:var(--muted);overflow-wrap:anywhere}
+.settledLeg h4{font-size:15px;margin:4px 0}
+.scoreLabel{color:var(--tone);font-size:13px}
+.settledLeg dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:9px 0 0;background:var(--fill);border-radius:5px;padding:10px 12px;font-size:13px}
+.settledLeg dd{margin:0;overflow-wrap:anywhere}
+#ticketDetails details,#ticketDetails .txLink,#ticketDetails [data-hide]{display:block;width:100%;padding:15px 18px;border-bottom:6px solid var(--bg);color:var(--yellow)}
+#ticketDetails [data-hide]{color:#ff9099}
+.remixLine{display:block;margin:12px 0}

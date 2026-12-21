@@ -10,10 +10,80 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     });
     return {code,legs,total:legs.reduce((v,l)=>v*l.odds,1).toFixed(2)};
   });
-  const examples=["WIN","LOST","LOST","VOID","WIN"].map((status,i)=>({
-    status,created_at:new Date(Date.now()-86400000*[1,1,3,3,5][i]).toISOString(),
-    stake:[1,1,100,100,2][i],payout:[2.14,0,0,100,5.2][i],legs:codes[i%3].legs.slice(0,[3,2,1,1,2][i])
-  }));
+  const examples=["WIN","LOST","LOST","VOID","WIN","WIN"].map((status,i)=>{
+    const placed=Date.now()-86400000*[1,1,3,3,5,6][i];
+    const stake=[1,1,100,100,50,2][i];
+    const legs=Array.from({length:[3,10,1,1,1,12][i]},(_,j)=>{
+      const f=samples[(i*4+j)%samples.length],voided=status==="VOID";
+      const lost=status==="LOST"&&(i===2||j===1||j===6);
+      const single=i===2||i===4;
+      const [home_score,away_score]=voided?[null,null]:single?(lost?[4,0]:[1,2]):j%3===1?[0,2]:j%3===2?[2,2]:[2,0];
+      const winner=["Home","Away","Draw"][j%3];
+      return {match:f.home_team+" v "+f.away_team,game_id:f.id,home_score,away_score,
+        starts_at:new Date(placed+(j+1)*3600000).toISOString(),status:voided?"CANCELLED":"FINISHED",
+        result:voided?"VOID":lost?"LOSS":"WIN",key:single?"Over/Under 3.5":"1X2",
+        name:single?"Under":lost?(winner==="Home"?"Away":"Home"):winner,
+        odds:i===0?[1.27,1.21,1.36][j]:single?(lost?2:2.05):1.2+(j%4)*.09};
+    });
+    const bonus=i===0?.05:0;
+    return {id:"DEMO-"+(952701-i),created_at:new Date(placed).toISOString(),status,stake,bonus,legs,
+      payout:status==="VOID"?stake:status==="LOST"?0:+(legs.reduce((t,l)=>t*l.odds,stake)+bonus).toFixed(2)};
+  });
+  const hiddenTickets=new Set();
+  let shownTickets=[];
+  const sheet=document.getElementById("ticketDetails");
+  const stamp=t=>new Date(t).toLocaleString("en-GB",{timeZone:"Africa/Accra",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  function legCard(l){
+    const grade=l.result||"PENDING";
+    const labels={WIN:"Won",LOSS:"Lost",VOID:"Void",HALF_WIN:"Half won",HALF_LOSS:"Half lost",PENDING:"Pending"};
+    const h=l.home_score,a=l.away_score,final=l.status==="FINISHED"&&h!=null&&a!=null;
+    let outcome=labels[grade]||grade;
+    const pick=l.key.startsWith("Over/Under ")?l.name+" "+l.key.slice(11):l.name;
+    if(final&&grade!=="VOID"){
+      if(l.key==="1X2")outcome=h>a?"Home":h<a?"Away":"Draw";
+      if(l.key.startsWith("Over/Under "))outcome=(h+a>Number(l.key.slice(11))?"Over ":"Under ")+l.key.slice(11);
+      if(l.key==="BTTS")outcome=h&&a?"Yes":"No";
+      if(l.key==="Correct Score")outcome=h+":"+a;
+    }
+    return `<article class="settledLeg grade-${esc(grade)}">
+      <span class="legMark" aria-label="${esc(labels[grade]||grade)}">${grade==="WIN"?"✓":grade==="LOSS"?"×":grade==="VOID"?"↺":"·"}</span>
+      <small>${l.game_id?"Game ID "+esc(l.game_id)+" · ":""}${esc(stamp(l.starts_at))}</small>
+      <h4>${esc(l.match)}</h4>
+      <div class="scoreLabel">${final?"FT score <b>"+esc(h)+" : "+esc(a)+"</b>":esc(l.status==="CANCELLED"?"Cancelled":clock(l))} · ${esc(labels[grade]||grade)}</div>
+      <dl><dt>Pick</dt><dd>${esc(pick)} @${Number(l.odds).toFixed(2)}</dd>
+      <dt>Market</dt><dd>${esc(l.key)}</dd><dt>Outcome</dt><dd>${esc(outcome)}</dd></dl></article>`;
+  }
+  function showTicket(t){
+    const total=t.legs.reduce((v,l)=>v*Number(l.odds),1).toFixed(2);
+    sheet.innerHTML=`<header><button data-back>‹ Back</button><strong>Ticket Details</strong><div><a href="support.html" aria-label="Support">?</a><a href="sports.html" aria-label="Home">⌂</a></div></header>
+      <section class="ticketSummary"><div><small>Ticket ID · ${esc(t.id)}</small><small>${esc(stamp(t.created_at))}</small></div>
+      <div>${t.legs.length===1?"Singles":"Multiple"}<strong>${title[t.status]||esc(t.status)}</strong></div>
+      <div>${t.status==="VOID"?"Stake returned":"Total WIN B return"}<strong class="${t.status==="LOST"?"":"credit"}">${ghs(t.payout)}</strong></div>
+      <hr><div>Total stake <b>${ghs(t.stake)}</b></div><div>Total odds <b>${total}</b></div>
+      ${t.bonus?`<div>Total bonus <b>${ghs(t.bonus)}</b></div>`:""}
+      <div class="ticketActions">${t.status==="WIN"?'<button data-copy-win>Copy win summary</button>':""}<button data-remix>Preview remix</button></div>
+      <small role="status">${preview?"DEMO · Sample ticket only":""}</small></section>
+      ${t.legs.map(legCard).join("")}
+      <details><summary>Bet details · 1 bet</summary>${t.legs.length} selection(s) · ${ghs(t.stake)} stake · ${total} odds</details>
+      <a class="txLink" href="transactions.html">Check transaction history ›</a>
+      <button data-hide>Hide ticket for this visit</button>`;
+    sheet.onclick=async e=>{
+      const b=e.target.closest("button");if(!b)return;
+      if(b.hasAttribute("data-back"))sheet.close();
+      if(b.hasAttribute("data-hide")){hiddenTickets.add(t.id);sheet.close();paint();}
+      if(b.hasAttribute("data-copy-win")){
+        const text=(preview?"DEMO · ":"")+"WIN B · "+t.legs.length+" selections · Return "+ghs(t.payout);
+        try{await navigator.clipboard.writeText(text);b.textContent="Copied";}catch{sheet.querySelector("[role=status]").textContent=text;}
+      }
+      if(b.hasAttribute("data-remix")){
+        const slip=document.getElementById("demoSlip");
+        slip.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form><h3>Remix preview</h3><p>Historical odds · No bet will be placed.</p>${t.legs.map(l=>`<label class="remixLine"><input type="checkbox" checked value="${Number(l.odds)}"> ${esc(l.match)} · ${esc(l.name)} @${Number(l.odds).toFixed(2)}</label>`).join("")}<strong></strong>`;
+        slip.onchange=()=>{const lines=[...slip.querySelectorAll(":checked")];slip.querySelector("strong").textContent=lines.length+" picks · Odds "+(lines.length?lines.reduce((v,l)=>v*Number(l.value),1):0).toFixed(2);};
+        slip.onchange();slip.showModal();
+      }
+    };
+    sheet.showModal();sheet.scrollTop=0;
+  }
   function recommendations(){
     return `<details class="recs" open><summary>★ Recommended Football Codes</summary>
       <small>Demo selections from upcoming matches</small>
@@ -36,19 +106,19 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
   }
   function historyList(rows){
     let last="";
-    const shown=rows.filter(s=>(!result||s.status===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
+    const shown=shownTickets=rows.filter(s=>!hiddenTickets.has(s.id)&&(!result||s.status===result)&&(!date||new Date(s.created_at).toISOString().slice(0,10)===date));
     return `<div class="ticketFilters"><span>Settled</span>
       <select aria-label="Bet result" id="betResult">${["","WIN","LOST","VOID"].map(k=>`<option value="${k}" ${result===k?"selected":""}>${title[k]||"Bet result"}</option>`).join("")}</select>
       <input aria-label="Date placed" type="date" value="${date}" id="betDate">
       <button aria-label="Reset filters" data-reset>↺</button></div>
-      ${shown.map(s=>{
+      ${shown.map((s,index)=>{
         const day=new Date(s.created_at).toLocaleDateString("en-GB",{day:"2-digit",month:"short",timeZone:"Africa/Accra"});
         const stamp=last===day?"":day;last=day;
-        return `<div class="historyRow"><time>${stamp}</time><article>
-          <header class="result-${esc(s.status)}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${title[s.status]||esc(s.status)}</strong></header>
+        return `<div class="historyRow"><time>${stamp}</time><article data-history="${index}" tabindex="0" role="button">
+          <header class="result-${esc(s.status)}"><strong>${s.legs.length===1?"Singles":"Multiple"}</strong><strong>${title[s.status]||esc(s.status)} ›</strong></header>
           <div class="amount">Total stake (GHS)<b>${Number(s.stake).toFixed(2)}</b></div>
           <div class="amount">Total return<b class="${s.status==="LOST"?"zero":"paid"}">${Number(s.payout).toFixed(2)}</b></div>
-          <div class="legNames">${s.legs.map(l=>esc(l.match)).join("<br>")}</div></article></div>`;
+          <div class="legNames">${s.legs.slice(0,3).map(l=>esc(l.match)).join("<br>")}${s.legs.length>3?`<br>+${s.legs.length-3} more`:""}</div></article></div>`;
       }).join("")||'<p class="empty">'+(state.signed||preview?"No matching settled bets.":'<a href="register.html#login">Log in to see your bet history</a>')+'</p>'}`;
   }
   function paint(){
@@ -69,7 +139,10 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
     if(e.target.id==="betDate")date=e.target.value;
     paint();
   };
+  root.onkeydown=e=>{if(e.target.matches("[data-history]")&&["Enter"," "].includes(e.key)){e.preventDefault();e.target.click();}};
   root.onclick=async e=>{
+    const card=e.target.closest("[data-history]");
+    if(card)return showTicket(shownTickets[Number(card.dataset.history)]);
     const b=e.target.closest("button");if(!b)return;
     const d=b.dataset;
     if("return" in d)return go("all");

@@ -54,11 +54,14 @@ export async function placeSports(db:Pool,userId:string,input:{stake:number;key:
 export async function sportsTickets(db:Pool,userId:string){
   const {rows}=await db.query(`SELECT s.id,s.status,s.stake,s.potential,s.payout,s.created_at,s.acknowledged,
     json_agg(json_build_object('match',h.name||' v '||a.name,'key',m.market_key,'name',m.selection,'odds',b.odds,
-    'home_score',f.home_score,'away_score',f.away_score,'status',f.status,'starts_at',f.starts_at,
+    'game_id',f.id,'result',m.result,'home_score',f.home_score,'away_score',f.away_score,'status',f.status,'starts_at',f.starts_at,
     'seconds',CASE WHEN f.automatic THEN greatest(0,least((90+f.extra)*60,floor(extract(epoch from now()-f.starts_at))::int)) ELSE f.elapsed END)) AS legs
     FROM sports_slips s JOIN sports_legs b ON s.id=b.slip JOIN football_markets m ON m.id=b.line
     JOIN football_fixtures f ON f.id=m.fixture_id JOIN football_teams h ON h.id=f.home_team_id JOIN football_teams a ON a.id=f.away_team_id
     WHERE s.user_id=$1 GROUP BY s.id ORDER BY s.created_at DESC`,[userId]);
+  for(const ticket of rows) for(const leg of ticket.legs){
+    leg.result=grade({...leg,market_key:leg.key,selection:leg.name});
+  }
   const hidden=(s:typeof rows[number])=>s.status==="WIN"&&!s.acknowledged;
   return {open:rows.filter(s=>s.status==="OPEN"),wins:rows.filter(hidden),history:rows.filter(s=>s.status!=="OPEN"&&!hidden(s))};
 }
