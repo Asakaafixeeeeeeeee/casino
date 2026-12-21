@@ -32,8 +32,10 @@
   function render(){
     const rows = data.fixtures, mine = ["open","history"].includes(view);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+    $("liveCount").textContent=rows.filter(live).length;
+    $("soonCount").textContent=rows.filter(f=>f.status==="SCHEDULED").length;
     $("markets").style.display = mine?"none":"flex";
-    const list = ["",...new Set(rows.map(f=>f.league))];
+    const list = ["",...new Set(rows.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
     if(mine) return renderTickets();
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.flatMap(f=>(f.markets||[]).map(m=>m.key))])];
@@ -42,6 +44,8 @@
     for(const f of rows){
       if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
       const pending=f.status==="SCHEDULED";
+      const until=Date.parse(f.starts_at)-Date.now();
+      if(view==="hours" && !(pending && until>=0 && until<=10800000)) continue;
       if(view==="live"&&!live(f)||view==="pending"&&!pending||view==="results"&&(pending||live(f))||view==="all"&&!pending&&!live(f)||view==="today"&&f.starts_at.slice(0,10)!==new Date().toISOString().slice(0,10)) continue;
       const name = [f.country,f.league].filter(Boolean).join(" · ");
       if(!groups.has(name))groups.set(name,[]);
@@ -50,6 +54,16 @@
     $("matches").innerHTML=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("")||
       `<div class="empty">${data.enabled===false?"Football is currently unavailable.":"No matches in this view."}</div>`;
   }
+  const sidebar=$("leagues").parentElement;
+  function toggleMenu(open){
+    sidebar.classList.toggle("azOpen",open);
+    $("az").classList.toggle("on",open);
+    $("az").setAttribute("aria-expanded",String(open));
+  }
+  $("az").onclick=()=>{
+    toggleMenu(!sidebar.classList.contains("azOpen"));
+    sidebar.scrollIntoView({block:"start"});
+  };
   $("search").oninput=render;
   $("showSlip").onclick=()=>$("slip").classList.add("visible");
   $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
@@ -57,8 +71,9 @@
     const b=e.target.closest("button");
     if(!b)return;
     const d=b.dataset;
+    if(d.view || d.league!==undefined) toggleMenu(false);
     if(d.view){view=d.view;$("closeSlip").click();}
-    else if(d.league!==undefined){league=d.league;view="all";}
+    else if(d.league!==undefined){league=d.league;if(["open","history"].includes(view))view="all";}
     else if(d.market)market=d.market;
     else if(d.expand)expanded=expanded===d.expand?"":d.expand;
     else if(d.pick&&!sending){
