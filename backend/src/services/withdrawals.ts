@@ -220,8 +220,7 @@ export async function requestWithdrawal(
       }
     } else if (amountMajor > withdrawable) {
       throw new WithdrawalError("winnings_only",
-        `Only winnings can be withdrawn. You can withdraw up to GHS ${withdrawable.toFixed(2)}; ` +
-        `deposited money stays in your balance for betting.`, 403);
+        `Amount exceeds the withdrawable balance of GHS ${withdrawable.toFixed(2)}.`, 403);
     }
     /* the client's key is namespaced to the player: on its own it shared the ledger's key space with the server's
        settlement keys, so a player could take "win:live:<their bet id>" and stall a whole round's settlement */

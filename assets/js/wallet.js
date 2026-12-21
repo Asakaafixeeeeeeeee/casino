@@ -671,9 +671,10 @@
     wdAmount.addEventListener("input", sync);
     wireIncrements("wquick", wdAmount, sync, () => Math.max(0, currentMax()));
 
-    /* only winnings can be withdrawn (except in Kings Mode): say how much of the balance that is, when part of it is
-       deposited money; and, while the play-through rule is on, how much deposited money is held and how much more must be bet. */
+    /* Use the account-specific amount returned by the withdrawal service. */
     const showWithdrawable = async () => {
+      const display = $("wdAvailable");
+      if (display) display.textContent = "\u2014";
       const r = await U.paymentApi("/api/user/withdraw/available");
       if (!r.ok || !r.data) {
         msg.textContent = "Couldn't check your withdrawable balance. Refresh to retry.";
@@ -681,6 +682,7 @@
       }
       const d = r.data;
       available = Number(d.withdrawable);
+      if (display) display.textContent = available.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       winnings = Number(d.winnings ?? d.withdrawable ?? 0);
       kingsMode = d.kings_mode === true;
       canChoose = d.can_choose_withdraw_mode === true;
@@ -696,13 +698,15 @@
       if (minHint) minHint.textContent = "min. " + activeMin.toFixed(2);
       const firstWrap = $("wdFirst");
       if (firstWrap) firstWrap.hidden = !firstEligible || canChoose;
-      const winningsNote = $("wdWinningsNote");
-      if (winningsNote) winningsNote.hidden = kingsMode;
       sync();
       const info = $("wdInfo");
       if (info) {
-        if (!kingsMode && d.withdraw_info) { info.textContent = d.withdraw_info; info.hidden = false; }
-        else { info.hidden = true; }
+        // Older admin settings include the retired winnings notice in the help text.
+        const help = String(d.withdraw_info || "").replace(
+          /Only winnings can be withdrawn[;.]\s*deposited money stays in your balance (?:as session funds )?for betting\.\s*/gi, ""
+        ).trim();
+        info.textContent = kingsMode ? "" : help;
+        info.hidden = !info.textContent;
       }
       const pt = d.playthrough || {};
       const deposits = d.deposit_requirement || {};
@@ -737,9 +741,6 @@
                 " time(s) before that deposited money can be withdrawn; winnings are never held.</p>");
         }
       }
-      if (kingsMode || !(d.balance > d.withdrawable)) return;
-      msg.innerHTML = "<div class='alert alert-info'>You can withdraw " + U.money(d.withdrawable) +
-        " (your winnings). Deposited money can't be withdrawn; it stays in your balance for betting.</div>";
     };
     showWithdrawable();
     checkRecipient();

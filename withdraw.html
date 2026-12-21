@@ -55,7 +55,7 @@
       </button>
       <div class="pay-menu" id="provMenu" hidden></div>
 
-      <div class="pay-balance">Balance (GHS) <b data-wallet-balance-num>0.00</b></div>
+      <div class="pay-balance">Withdrawable (GHS) <b id="wdAvailable" aria-live="polite">&mdash;</b></div>
 
       <div class="pay-amount">
         <input id="wdAmount" type="number" min="0.01" max="50000" step="0.01" placeholder="Amount (GHS)" inputmode="decimal">
@@ -84,7 +84,6 @@
       <ol class="pay-notes">
         <li>Maximum per transaction is GHS 50,000.00</li>
         <li>Minimum per transaction is GHS 0.01</li>
-        <li id="wdWinningsNote">Only winnings can be withdrawn. Deposited money stays in your balance for betting.</li>
         <li>Withdrawals are paid to the mobile number you registered with.</li>
         <li>Mobile money payouts are usually approved within a few minutes during business hours.</li>
       </ol>
@@ -96,6 +95,6 @@
 
 <script src="assets/js/data.js?v=58-winbc"></script>
 <script src="assets/js/site.js?v=62-winbc-cup1"></script>
-<script src="assets/js/wallet.js?v=58"></script>
+<script src="assets/js/wallet.js?v=60-withdraw"></script>
 </body>
 </html>
