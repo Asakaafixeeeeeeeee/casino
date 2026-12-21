@@ -99,7 +99,7 @@
 .quick button:nth-child(2){border-color:#ad88ff}
 .quick button:nth-child(3){border-color:var(--yellow)}
 .quick button:nth-child(4){border-color:#7abfff}
-.hub .hotRow{align-items:center;border-block:1px solid var(--line);gap:16px;padding-block:0}
+.hub nav.hotRow{justify-content:space-between;align-items:center;border-block:1px solid var(--line);gap:16px;padding-block:0}
 .sports .hotRow>*{padding:10px 0;font-weight:600;white-space:nowrap}
 .hotRow a:first-child{color:var(--yellow);font-size:18px}
 .sports #featured a{flex:1 0 47%;padding:14px 18px;border-radius:10px;background:linear-gradient(90deg,#171610 10%,#12100fc9 42%,transparent),url('../img/thumbs/volta-goal.webp') right 40%/60% auto no-repeat;scroll-snap-align:center;border:1px solid var(--line)}
@@ -120,3 +120,5 @@
  .sports #filters.searching{display:block}
  #filters.searching #search{max-width:none}
 }
+
+.sports #showSlip[hidden]{display:none}

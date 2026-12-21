@@ -79,6 +79,7 @@
   };
   $("search").oninput=render;
   $("showSlip").onclick=()=>$("slip").classList.add("visible");
+  $("inlineSlip").onclick=()=>{ $("showSlip").click(); $("slip").scrollIntoView({block:"nearest"}); };
   $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
   document.addEventListener("click",e=>{
     const b=e.target.closest("button");
@@ -116,6 +117,7 @@
   function resetKey(){key=crypto.randomUUID();$("notice").textContent="";}
   function slip(){
     document.querySelectorAll(".count").forEach(b=>b.textContent=picks.length);
+    $("showSlip").hidden=!picks.length;
     $("checkout").hidden=!picks.length;
     $("picks").innerHTML=picks.length?`<div class="comp">${picks.length===1?"Single":"Multiple"}</div>`+picks.map(p=>
       `<div class="ticket"><button data-remove="${esc(p.id)}" aria-label="Remove">×</button><b>${esc(p.name)} @ ${Number(p.odds).toFixed(2)}</b><br>${esc(p.key)} · ${esc(p.match)}</div>`).join(""):'<div class="empty">Your betslip is empty.<br>Select odds to add a bet.</div>';
