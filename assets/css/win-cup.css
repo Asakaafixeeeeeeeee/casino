@@ -1,0 +1,26 @@
+#wbCup{position:fixed;inset:0;margin:auto;border:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:transparent;color:white;overflow:auto;overscroll-behavior:contain;text-align:center;font:16px/1.35 Arial,sans-serif}
+#wbCup::backdrop{background:linear-gradient(#060608b8,#080809d4 56%,#050508f5)}
+body:has(#wbCup[open]){overflow:hidden}
+#wbCup section{box-sizing:border-box;min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:calc(62px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+#wbCup h2{font:900 clamp(38px,10vw,68px)/1 Arial,sans-serif;margin:0;letter-spacing:-.04em;color:white;text-shadow:0 2px 15px #000}
+#wbCup strong{font-size:clamp(24px,6vw,38px);margin:8px 0;color:#fff;overflow-wrap:anywhere}
+#wbCup .wcLight{width:min(68vw,39dvh,350px);position:relative;margin:clamp(24px,6vh,65px) auto 12px;isolation:isolate}
+#wbCup .wcLight:before,#wbCup .wcLight:after{content:"";position:absolute;z-index:-1;inset:-50% -12% auto;aspect-ratio:1;background:radial-gradient(circle,#fffed6 0%,#ffc33973 24%,transparent 68%)}
+#wbCup .wcLight:after{background:repeating-conic-gradient(#fff9c48c 0deg,transparent 6deg,transparent 14deg);mask-image:radial-gradient(black,transparent 68%);filter:blur(3px)}
+#wbCup .wcLight img{display:block;width:100%;filter:drop-shadow(0 8px 16px #0007)}
+#wbCup .wcId{font-size:13px;overflow-wrap:anywhere;color:#eee}
+#wbCup b{color:#ffd665}
+#wbCup button{cursor:pointer;color:#ffce48;background:#090a0db3;border:1px solid #ffcc46;border-radius:6px;min-height:46px;font:700 16px Arial,sans-serif;padding:10px}
+#wbCup .wcClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;color:white;background:none;border:none;display:grid;place-items:center}
+#wbCup .wcClose:focus:not(:focus-visible){outline:none}
+#wbCup .wcLinks{display:grid;width:min(100%,480px);grid-template-columns:1fr 1fr;gap:8px;margin:18px auto}
+#wbCup [data-share]{color:#171204;background:linear-gradient(#ffdf78,#ffb820)}
+#wbCup .wcBrand{width:144px;margin:5px 0}
+#wbCup .wcInfo{background:#17191d;padding:14px;border-radius:8px;width:min(100%,480px);box-sizing:border-box;margin-bottom:16px;font-size:14px;overflow-wrap:anywhere}
+#wbCup .wcInfo p{border-top:1px solid #38393c;padding-top:10px;margin:10px 0 0}
+@media(prefers-reduced-motion:no-preference){
+ #wbCup .wcLight img{animation:cupRise .58s cubic-bezier(.2,.85,.4,1.2)}
+ #wbCup .wcLight:after{animation:cupRays 30s linear infinite}
+}
+@keyframes cupRise{from{opacity:0;transform:translateY(24px) scale(.76)}}
+@keyframes cupRays{to{transform:rotate(360deg)}}

@@ -1659,3 +1659,115 @@
     document.head.appendChild(js);
   })();
 })(window);
+
+// Confirmed football wins only. No ticket or account data is sent on the public socket.
+(function (U) {
+  if (!U || window.top !== window || !window.HTMLDialogElement) return;
+  let active, checking=false, again=false, socket, loading=false;
+  const session=()=>U.session.get()?.token;
+  const endpoint="/api/football/bets";
+  const fmt=n=>Number(n).toLocaleString("en-GH",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const link=document.createElement("link");
+  link.rel="stylesheet";link.href="/assets/css/win-cup.css?v=1";
+  const shown=new Set();
+  function seen(id){
+    try{return shown.has(id)||!!localStorage.getItem("wb.cup."+id);}catch{return shown.has(id);}
+  }
+  async function present(win,token){
+    if(active||document.hidden||session()!==token||seen(win.id))return;
+    const d=document.createElement("dialog");
+    const amount="GHS "+fmt(win.payout);
+    d.id="wbCup";d.setAttribute("aria-labelledby","wbCupTitle");
+    d.innerHTML=`<section><button class="wcClose" aria-label="Close winning ticket" autofocus><svg viewBox="0 0 24 24" width="26" height="26"><path stroke="currentColor" stroke-width="2" d="M4 4L20 20M20 4L4 20"/></svg></button>
+      <h2 id="wbCupTitle">YOU WON</h2><strong>${amount}</strong>
+      <div class="wcLight"><img src="/assets/img/win-cup.png" alt="Gold WINBCASINO trophy"></div>
+      <div class="wcId">Ticket ID <b>${U.esc(String(win.id))}</b></div>
+      <div class="wcLinks"><button data-info aria-expanded="false">Details</button><button data-share>Show Off</button></div>
+      <div class="wcInfo" hidden></div><div role="status"></div>
+      <img class="wcBrand" src="/assets/img/winb-wordmark.svg" alt="WINBCASINO"></section>`;
+    const info=d.querySelector(".wcInfo"), status=d.querySelector("[role=status]");
+    const close=d.querySelector(".wcClose");
+    let saved=false;
+    close.onclick=()=>d.close();
+    d.querySelector("[data-share]").onclick=async()=>{
+      const text="I won "+amount+" on WINBCASINO!";
+      try{
+        if(navigator.share)await navigator.share({text});
+        else {await navigator.clipboard.writeText(text);status.textContent="Win summary copied.";}
+      }catch(e){if(e.name!=="AbortError")status.textContent=text;}
+    };
+    d.querySelector("[data-info]").onclick=async e=>{
+      const btn=e.currentTarget;
+      info.hidden=!info.hidden;
+      btn.setAttribute("aria-expanded",String(!info.hidden));
+      btn.textContent=info.hidden?"Details":"Hide details";
+      if(info.hidden||info.dataset.loaded)return;
+      info.textContent="Loading ticket?";
+      const r=await U.paymentApi(endpoint,{timeout:10000});
+      if(session()!==token||!d.open)return;
+      const t=r.ok&&[...r.data.history,...r.data.wins].find(t=>t.id===win.id);
+      if(!t){info.textContent="Ticket details unavailable. Check Bet History.";return;}
+      info.dataset.loaded="1";
+      info.innerHTML="<b>Stake GHS "+fmt(t.stake)+"</b>"+t.legs.map(l=>
+        "<p>"+U.esc(String(l.match))+"<br>"+U.esc(String(l.key))+" ? "+U.esc(String(l.name))+" @ "+fmt(l.odds)+"</p>").join("");
+      info.scrollIntoView({block:"nearest"});
+    };
+    if(!link.isConnected)document.head.append(link);
+    document.body.append(d);
+    active={d,token};
+    const closed=new Promise(resolve=>d.onclose=resolve);
+    d.showModal();
+    window.dispatchEvent(new CustomEvent("football:win",{detail:{id:win.id}}));
+    U.refreshBalance();
+    // Acknowledgement records display only. The settlement already credited the win.
+    const ack=await U.paymentApi(endpoint+"/"+encodeURIComponent(win.id)+"/ack",{body:{},timeout:10000});
+    if(ack.ok){
+      saved=true;shown.add(win.id);
+      try{localStorage.setItem("wb.cup."+win.id,"1");}catch{}
+      window.dispatchEvent(new Event("football:ack"));
+    }else status.textContent="Could not sync this notification. It may appear again.";
+    await closed;
+    d.remove();active=null;
+    if(saved)setTimeout(check,100);
+  }
+  async function check(){
+    const token=session();
+    if(active&&active.token!==token)active.d.close();
+    if(!token||document.hidden||active)return;
+    if(checking){again=true;return;}
+    checking=true;
+    try{
+      const r=await U.paymentApi(endpoint+"/wins",{timeout:10000});
+      const win=r.ok&&r.data.win;
+      if(!win||!win.id||!(Number(win.payout)>0)||seen(win.id))return;
+      if(navigator.locks)await navigator.locks.request("wb.cup."+win.id,{ifAvailable:true},lock=>lock&&present(win,token));
+      else await present(win,token);
+    }finally{checking=false;if(again){again=false;setTimeout(check,300);}}
+  }
+  function start(){
+    check();
+    if(!session()||document.hidden){socket?.disconnect();return;}
+    if(document.getElementById("ticketList"))return;
+    if(socket){socket.connect();return;}
+    if(loading)return;
+    const connect=()=>{
+      loading=false;
+      if(!session()||document.hidden||!window.io)return;
+      socket=window.io(U.paymentBase||location.origin,{path:"/api/football-io",forceNew:true});
+      socket.on("football:update",check);
+    };
+    if(window.io)return connect();
+    loading=true;
+    const script=document.createElement("script");
+    script.src=U.paymentBase+"/api/football-io/socket.io.js";
+    script.onload=connect;script.onerror=()=>{loading=false;};
+    document.head.append(script);
+  }
+  document.addEventListener("vb:session",start);
+  document.addEventListener("visibilitychange",start);
+  window.addEventListener("storage",()=>{if(active&&active.token!==session())active.d.close();});
+  window.addEventListener("football:check-win",check);
+  window.addEventListener("pageshow",start);
+  setInterval(check,20000);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})(window.VBUtil);

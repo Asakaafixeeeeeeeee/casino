@@ -305,26 +305,9 @@
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
     slip();await refresh();
   };
-  function ticket(s){
-    return `<article class="ticket"><strong>${esc(s.status)} · ${s.legs.length===1?"Single":"Multiple"}</strong> · ${esc(new Date(s.created_at).toLocaleString("en-GB"))}
-      ${s.legs.map(l=>`<div>${esc(l.match)} <b>${esc(l.home_score)} – ${esc(l.away_score)}</b> ${esc(clock(l))}<br>${esc(l.key)} · ${esc(l.name)} @ ${Number(l.odds).toFixed(2)}</div>`).join("")}
-      Stake ${ghs(s.stake)} · ${s.status==="OPEN"?"Potential return "+ghs(s.potential):"Paid "+ghs(s.payout)}</article>`;
-  }
-  const cup=$("cup");
-  cup.oncancel=e=>e.preventDefault();
+  window.addEventListener("football:ack",refresh);
   function celebrate(){
-    const win=tickets.wins[0];
-    if(!win||cup.open)return;
-    $("win").innerHTML=`<strong>${ghs(win.payout)}</strong>${ticket(win)}`;
-    cup.showModal();
-    window.dispatchEvent(new CustomEvent("football:win",{detail:{id:win.id}}));
-    $("ack").onclick=async()=>{
-      $("ack").disabled=true;
-      const r=await api("/bets/"+win.id+"/ack",{});
-      $("ack").disabled=false;
-      if(!r.ok){$("ack").textContent="Retry acknowledgement";return;}
-      $("ack").textContent="View in Bet History";cup.close();view="history";$("closeSlip").click();await refresh();
-    };
+    if(tickets.wins.length)window.dispatchEvent(new Event("football:check-win"));
   }
   let queued=false;
   async function refresh(){

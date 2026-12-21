@@ -26,6 +26,15 @@ export function footballRouter(db: Pool): Router {
       next(error);
     }
   });
+  router.get("/bets/wins",authenticate,async(req,res,next)=>{
+    try{
+      res.setHeader("Cache-Control","private, no-store");
+      const {rows}=await db.query(
+        "SELECT id,payout FROM sports_slips WHERE user_id=$1 AND status='WIN' AND acknowledged IS NULL ORDER BY settled_at DESC,id LIMIT 1",
+        [requireUser(req).id]);
+      res.json({win:rows[0]??null});
+    }catch(e){next(e);}
+  });
   router.get("/bets",authenticate,async(req,res,next)=>{
     try{res.setHeader("Cache-Control","no-store");res.json(await sportsTickets(db,requireUser(req).id));}catch(e){next(e);}
   });
