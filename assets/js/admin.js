@@ -293,6 +293,7 @@
         '<select class="select" id="plStatus" aria-label="Account status"><option value="">Any status</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select>' +
         '<select class="select" id="plKyc" aria-label="KYC"><option value="">Any KYC</option><option value="UNVERIFIED">Unverified</option><option value="PENDING">KYC pending</option><option value="VERIFIED">Verified</option><option value="REJECTED">KYC rejected</option></select></div>' +
       '<p class="txr-count" id="plCount"></p><div id="plList"></div>';
+    window.adminControls.all(panel,api,sheet);
     $("plQ").addEventListener("input", () => {
       clearTimeout(pl.timer);
       pl.timer = setTimeout(() => { pl.q = $("plQ").value.trim(); loadPlayers(); }, 300);
@@ -355,6 +356,7 @@
           (p.referredBy ? pill("Referred by " + (p.referredBy.username || p.referredBy.code), "") : "") +
           (p.excludedUntil ? pill("On a break until " + when(p.excludedUntil), "warn") : "") +
           pill("Seen " + ago(p.last_seen), "") + "</div>" +
+        '<div data-player-controls></div>' +
         '<div class="adm-minis">' +
           mini("Deposited", money(t.deposited) + " <small>(" + count(t.deposits) + ")</small>", "in") +
           mini("Withdrawn", money(t.withdrawn)) +
@@ -425,6 +427,7 @@
           (actions.length
             ? '<div class="adm-log">' + actions.map((a) => "<div><b>" + esc(a.action) + "</b> " + esc(JSON.stringify(a.details)) + "<small>" + esc(a.admin) + " · " + when(a.at) + "</small></div>").join("") + "</div>"
             : '<p class="me-sheet-note">Nothing yet.</p>'));
+      window.adminControls.player(s.body,id,p,api,sheet);
       /* fill the limit fields with whatever is set for this player */
       const rk = await api("/risk/player/" + encodeURIComponent(id));
       if (rk.ok && rk.data.risk) {

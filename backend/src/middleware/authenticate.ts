@@ -25,7 +25,7 @@ const STILL_ALLOWED = /\/(cashout|step|cancel|feedback|limits|self-exclusion)$|^
  *  play (cash out, step, cancel), feedback, setting limits or taking a break, and messaging support (to appeal).
  *  Never a new bet, deposit or withdrawal. */
 export function suspendedMayDo(method: string, url: string): boolean {
-  return method === "GET" || STILL_ALLOWED.test(url.split("?")[0]!);
+  return method === "GET" || (method==="POST" && url==="/api/user/controls/claim") || STILL_ALLOWED.test(url.split("?")[0]!);
 }
 
 /** Keeps the player's number, full name, optional email and "last seen" current for the admin pages (at most every 5 minutes, or

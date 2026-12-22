@@ -77,6 +77,7 @@ const migrationFiles = [
   "071_kings_instant_default.sql",
   "072_sports_bookings.sql",
   "073_push_reminders.sql",
+  "074_player_controls.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

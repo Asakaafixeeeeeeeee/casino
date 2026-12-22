@@ -1,3 +1,4 @@
+import {locks,sendNotice,setActionLock} from "../services/playerControls.js";
 import {controls,control} from "../services/sportsControl.js";
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
@@ -101,6 +102,10 @@ export function adminRouter(db: Pool): Router {
   });
   const adminOf = (req: Request) => requireUser(req).phone;
   const query = (req: Request) => req.query as Record<string, unknown>;
+
+  r.get("/users/:id/locks",send(async req=>({locks:await locks(db,String(req.params.id))})));
+  r.post("/users/:id/locks",send(req=>setActionLock(db,adminOf(req),String(req.params.id),req.body??{})));
+  r.post("/player-notices",send(req=>sendNotice(db,adminOf(req),req.body??{})));
 
   /* the dashboard */
   r.get("/overview", send((req) => overview(db, String(req.query.range ?? "today"))));

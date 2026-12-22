@@ -1,3 +1,4 @@
+import {blockedReason,playerControls,claimNotice} from "../services/playerControls.js";
 // src/routes/balances.ts
 //
 // GET /api/user/balances
@@ -31,6 +32,12 @@ import { FxError, quoteConversion } from "../services/fxRates.js";
 
 export function balancesRouter(db: Pool): Router {
   const r = Router();
+  r.get("/controls",async(req,res,next)=>{
+    try{res.setHeader("Cache-Control","no-store");res.json(await playerControls(db,requireUser(req).id));}catch(e){next(e);}
+  });
+  r.post("/controls/claim",async(req,res,next)=>{
+    try{res.json(await claimNotice(db,requireUser(req).id,String(req.body?.id)));}catch(e){next(e);}
+  });
   r.post("/withdraw/verify-name", async(req:Request,res:Response,next:NextFunction)=>{
     try {
       const user = requireUser(req);
@@ -145,6 +152,8 @@ export function balancesRouter(db: Pool): Router {
   r.post("/withdraw", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);
+      const reason=await blockedReason(db,user.id,"withdraw");
+      if(reason){res.status(403).json({error:"withdraw_locked",message:reason});return;}
       const { amount, idempotency_key } = req.body as { amount?: unknown; idempotency_key?: unknown };
       const amt = typeof amount === 'number' || (typeof amount === 'string' && /^\d+(?:\.\d{1,2})?$/.test(amount)) ? Number(amount) : NaN;
       if (!Number.isFinite(amt) || amt <= 0 || Math.round(amt * 100) / 100 !== amt ||

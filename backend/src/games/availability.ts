@@ -151,6 +151,8 @@ export const clearPlayerRiskCache = (userId?: string) => (userId ? riskCache.del
  *  settings). Every real-money bet in every game passes here before its stake is taken; the player is told why. */
 export async function assertStakeAllowed(db: Pool, serverGameId: string, stake: number, userId?: string): Promise<void> {
   if (userId) {
+    const lock=await db.query("SELECT reason FROM player_action_locks WHERE user_id=$1 AND action='stake'",[userId]);
+    if(lock.rows[0])throw new GameError("stake_locked",lock.rows[0].reason,403);
     /* the betting rule: no qualifying deposit in the window, no new bet. Nothing is taken; the balance stays as it is */
     const bet = await betEligibility(db, userId, stake);
     if (!bet.eligible) throw new GameError("deposit_required", betRuleMessage(bet.rules, bet.winnings, bet.session), 403);

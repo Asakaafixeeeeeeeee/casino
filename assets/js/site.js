@@ -1771,3 +1771,9 @@
   setInterval(check,20000);
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })(window.VBUtil);
+
+if(!location.pathname.endsWith("/admin.html")){
+  const controls=document.createElement("script");
+  controls.src="/assets/js/player-controls.js?v=1";
+  document.head.append(controls);
+}

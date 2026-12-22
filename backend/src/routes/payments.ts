@@ -1,3 +1,4 @@
+import {blockedReason} from "../services/playerControls.js";
 import { promptMoolre } from "../services/moolrePrompt.js";
 import { checkMoolreCollection, createMoolreLink, collectionConfig } from "../services/moolreDeposits.js";
 import { Router } from "express";
@@ -429,6 +430,8 @@ export function paymentsRouter(db: Pool): Router {
   router.post("/teller/checkout", authenticate, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);
+      const reason=await blockedReason(db,user.id,"deposit");
+      if(reason){res.status(403).json({error:"deposit_locked",message:reason});return;}
       const { amount, currency, idempotency_key } = (req.body ?? {}) as Record<string, unknown>;
       const attempt: DepositAttempt = { userId: user.id, method: "checkout", amount, currency, key: idempotency_key,
         context: initiationContext(req, user.accountId) };
@@ -457,6 +460,8 @@ export function paymentsRouter(db: Pool): Router {
   router.post("/teller/momo", authenticate, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);
+      const reason=await blockedReason(db,user.id,"deposit");
+      if(reason){res.status(403).json({error:"deposit_locked",message:reason});return;}
       const { amount, currency, idempotency_key, account_number, network } = (req.body ?? {}) as Record<string, unknown>;
       const attempt: DepositAttempt = { userId: user.id, method: "momo", amount, currency, network, phone: account_number, key: idempotency_key,
         context: initiationContext(req, user.accountId) };
