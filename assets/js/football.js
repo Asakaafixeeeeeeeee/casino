@@ -226,9 +226,10 @@
     sidebar.scrollIntoView({block:"start"});
   };
   $("search").oninput=render;
-  $("showSlip").onclick=()=>$("slip").classList.add("visible");
+  const inMatch=window.matchSlip(()=>picks);
+  $("showSlip").onclick=()=>$("pendingDetails").open?inMatch.expand():$("slip").classList.add("visible");
   $("inlineSlip").onclick=()=>{ $("showSlip").click(); $("slip").scrollIntoView({block:"nearest"}); };
-  $("closeSlip").onclick=()=>$("slip").classList.remove("visible");
+  $("closeSlip").onclick=()=>{inMatch.close();$("slip").classList.remove("visible");};
   document.addEventListener("click",e=>{
     if(e.target.closest("[data-more-fixtures]")){limit+=50;render();return;}
     const row=e.target.closest("[data-details]");
@@ -278,9 +279,21 @@
     else return;
     render();
   });
+  const draftKey="sports-slip:"+ (U.session.get()?.phone||"guest");
   let key;
+  try{
+    const draft=JSON.parse(sessionStorage.getItem(draftKey));
+    if(draft?.picks?.length&&typeof draft.key==="string"){
+      picks=draft.picks;key=draft.key;
+      $("stake").value=draft.stake||"";
+    }
+  }catch{}
   function resetKey(){key=crypto.randomUUID();$("notice").textContent="";}
   function slip(){
+    try{
+      if(picks.length)sessionStorage.setItem(draftKey,JSON.stringify({picks,key,stake:$("stake").value}));
+      else sessionStorage.removeItem(draftKey);
+    }catch{}
     document.querySelectorAll(".count").forEach(b=>b.textContent=sim.count()||picks.length);
     $("showSlip").hidden=false;
     $("codeHub").hidden=!!picks.length;
@@ -294,6 +307,7 @@
     $("bookBet").disabled=sending||changed||!data.wagering_enabled;
     $("place").disabled=sending||changed||!data.wagering_enabled||!$("stake").value||!$("stake").validity.valid;
     $("place").textContent=changed?"Prices changed · reselect":sending?"Placing…":"Place Bet";
+    inMatch.paint();
   }
   $("stake").oninput=()=>{resetKey();slip();};
   $("place").onclick=async()=>{
@@ -303,7 +317,8 @@
     const r=await api("/bets",{key,stake:Number($("stake").value),picks:picks.map(p=>({id:p.id,odds:Number(p.odds)}))});
     sending=false;$("stake").disabled=false;
     if(r.ok){
-      picks=[];resetKey();$("stake").value="";view="open";$("closeSlip").click();U.refreshBalance();
+      picks=[];resetKey();$("stake").value="";if(!$("pendingDetails").open){view="open";$("closeSlip").click();}
+      U.refreshBalance();
     }
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
     slip();await refresh();

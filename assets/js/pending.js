@@ -123,6 +123,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     get("select").onchange=e=>display(fixtures[Number(e.target.value)]);
     get("input").oninput=draw;
     draw();box.scrollTop=0;
+    box.dispatchEvent(new CustomEvent("markets-ready",{detail:!f.simulated&&!f.demo}));
   }
   function draw(){
     const root=get(".marketBody"),f=current;
@@ -198,7 +199,12 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
           signature=next;
         }
         if(f.simulated)return;
-      }else if(JSON.stringify(f)!==signature){display(f);return;}
+       }else if(JSON.stringify(f)!==signature){
+        if(f.status!==current.status){display(f);return;}
+        const top=box.scrollTop;
+        current=f;signature=JSON.stringify(f);
+        draw();box.scrollTop=top;return;
+      }
       if(!f.demo)box.querySelectorAll("[data-pick]").forEach(b=>{
         const temp=document.createElement("div");temp.innerHTML=odds(f,b.closest("details").dataset.name);
         const fresh=[...temp.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===b.dataset.pick);
