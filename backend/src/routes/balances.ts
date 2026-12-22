@@ -31,7 +31,6 @@ import { FxError, quoteConversion } from "../services/fxRates.js";
 
 export function balancesRouter(db: Pool): Router {
   const r = Router();
-  const nameChecks = new Map<string, {until:number, count:number}>();
   r.post("/withdraw/verify-name", async(req:Request,res:Response,next:NextFunction)=>{
     try {
       const user = requireUser(req);
@@ -43,13 +42,6 @@ export function balancesRouter(db: Pool): Router {
       const config = payoutConfig(), secret = process.env.ACCOUNTS_INTERNAL_SECRET;
       if (!config || !secret || secret.length < 16) {
         res.status(503).json({message:"Name verification is unavailable."}); return;
-      }
-      const now = Date.now();
-      for (const [id,check] of nameChecks) if (check.until <= now) nameChecks.delete(id);
-      const check = nameChecks.get(user.id) || {until:now+600000,count:0};
-      nameChecks.set(user.id,check);
-      if (++check.count > 5) {
-        res.status(429).json({message:"Too many checks. Try again in 10 minutes."}); return;
       }
       const result = await verifyReceiver(config,user.phone,name);
       if ("error" in result) { res.status(409).json({message:result.message}); return; }

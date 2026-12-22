@@ -566,7 +566,8 @@ async function main() {
       return { body: { ok: true } };
     }
   };
-  const RATE_LIMITED = new Set(["POST /api/register", "POST /api/login", "POST /api/reset", "POST /api/me/password", "POST /api/me/name"]);
+  // Name corrections use the per-account failed-password protection above.
+  const RATE_LIMITED = new Set(["POST /api/register", "POST /api/login", "POST /api/reset", "POST /api/me/password"]);
 
   const server = http.createServer(async (req, res) => {
     cors(req, res);

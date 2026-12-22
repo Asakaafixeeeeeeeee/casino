@@ -34,7 +34,7 @@ const player = (n) => ({ phone: "024" + String(1000000 + n).slice(-7), password:
 test("Account name changes require password and fresh MoMo verification", async t=>{
   const {randomBytes,createHmac}=await import("node:crypto");
   const secret=randomBytes(32).toString("hex");
-  const s=await server({ACCOUNTS_INTERNAL_SECRET:secret});t.after(s.stop);
+  const s=await server({ACCOUNTS_INTERNAL_SECRET:secret,SIGNIN_RATE_LIMIT:"3"});t.after(s.stop);
   const reg=await s.call("POST","/api/register",player(91));
   const auth={authorization:"Bearer "+reg.body.token};
   const session=async()=> (await s.call("GET","/api/session/verify",null,auth)).body.user;
