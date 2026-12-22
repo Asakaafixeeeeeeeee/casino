@@ -95,7 +95,7 @@ export function grade(m: Leg, events: Event[] = []): Result {
   const r = (won: boolean): Result => won ? "WIN" : "LOSS";
   const res = (x: number, y: number) => x > y ? "1" : x === y ? "X" : "2";
   const winner = res(h, a);
-  const line = (prefix: string) => { const x = new RegExp("^" + prefix.replace("/", "\\/") + " (-?\\d+(?:\\.\\d+)?)$").exec(key); return x ? Number(x[1]) : null; };
+  const line = (prefix: string) => { const x = new RegExp("^" + prefix.replace("/", "\\/") + " ([+-]?\\d+(?:\\.\\d+)?)$").exec(key); return x ? Number(x[1]) : null; };
   const overUnder = (total: number, l: number): Result => ["OVER", "UNDER"].includes(pick) ? total === l ? "VOID" : r((total > l) === (pick === "OVER")) : null;
   const hasHt = m.ht_home !== null && m.ht_away !== null;
   const hh = m.ht_home ?? 0, ha = m.ht_away ?? 0;
@@ -110,12 +110,24 @@ export function grade(m: Leg, events: Event[] = []): Result {
   }
   if (key === "Odd/Even" && ["ODD", "EVEN"].includes(pick)) return r(((h + a) % 2 === 0) === (pick === "EVEN"));
   if (key === "Clean sheet" && ["1", "2"].includes(pick)) return r(pick === "1" ? a === 0 : h === 0);
+  const teamMarket=/^(Home|Away) (clean sheet|win to nil|goals odd\/even)$/.exec(key);
+  if(teamMarket){
+    const [own,against]=teamMarket[1]==="Home"?[h,a]:[a,h];
+    if(teamMarket[2]==="goals odd/even")return ["ODD","EVEN"].includes(pick)?r((own%2===0)===(pick==="EVEN")):null;
+    const yes=against===0&&(teamMarket[2]==="clean sheet"||own>0);
+    return ["YES","NO"].includes(pick)?r(yes===(pick==="YES")):null;
+  }
   if (key === "Winning margin") {
+    const by=/^(HOME|AWAY) ([123])(\+?)$/.exec(pick);
+    if(by){
+      const difference=by[1]==="HOME"?h-a:a-h;
+      return r(by[3]?difference>=Number(by[2]):difference===Number(by[2]));
+    }
     if (pick === "X") return r(h === a);
     const x = /^([12]) BY (\d)(\+?)$/.exec(pick);
     if (x) { const d = x[1] === "1" ? h - a : a - h, by = Number(x[2]); return r(x[3] ? d >= by : d === by); }
   }
-  let l = line("Over\\/Under") ?? line("Total goals");
+  let l = line("Over/Under") ?? line("Total goals");
   if (l !== null) return overUnder(h + a, l);
   if ((l = line("Home goals")) !== null) return overUnder(h, l);
   if ((l = line("Away goals")) !== null) return overUnder(a, l);

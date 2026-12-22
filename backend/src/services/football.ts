@@ -40,6 +40,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     const quote=liveModel(row);
     for(const market of row.markets)Object.assign(market,quote(market));
   }
+  const house=new Map(custom.rows.filter(r=>r.source==="provider" && r.provider_id?.startsWith("sm-")).map(r=>[r.provider_id,r]));
   const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
   const configured = !primary && active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
   const sm = active && env.SPORTMONKS_API_TOKEN?.trim();
@@ -61,8 +62,14 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     provider: primary && !sm ? {id:"SportyBet", status:"available",message:null} : { id: sm ? "Sportmonks" : "football-data.org", status: feed.status, message: feed.message ?? null },
     leagues: active ? feed.fixtures.map((f) => ({ id: f.competitionId, name: f.league, country: f.country, source: "provider" })) : [],
     fixtures: active ? [
-      ...feed.fixtures,
-      ...custom.rows.map((row) => ({
+      ...feed.fixtures.map(game=>{
+        const stored=house.get(game.id);
+        if(!stored||game.status!=="SCHEDULED"||stored.status!=="SCHEDULED")return game;
+        if(stored.home_team!==game.home_team||stored.away_team!==game.away_team||
+           Date.parse(String(game.starts_at))!==new Date(stored.starts_at).getTime())return game;
+        return {...game,id:stored.id,markets:stored.markets};
+      }),
+      ...custom.rows.filter(r=>r.source!=="provider"||!house.has(r.provider_id)).map((row) => ({
         ...row,
         ...(row.status==="SCHEDULED" ? {home_score:null,away_score:null} : {}),
         home_team_logo: row.home_logo_url ?? (row.home_team_has_logo ? `/api/football/teams/${row.home_team_id}/logo` : null),

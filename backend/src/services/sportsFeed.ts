@@ -1,3 +1,4 @@
+import {refreshHouse,checkResults} from "./houseFootball.js";
 import type { Pool,PoolClient } from "pg";
 import { Server } from "socket.io";
 import type { Server as Http } from "node:http";
@@ -103,6 +104,11 @@ export function startSports(db:Pool,http:Http,tick:()=>Promise<void>){
     void once();setInterval(once,ms).unref();
   };
   run(tick,1000);
+  const sm=process.env.SPORTMONKS_API_TOKEN?.trim();
+  if(sm){
+    run(()=>refreshHouse(db,sm),12000);
+    run(()=>checkResults(db,sm),120000);
+  }
   for(const phase of ["LIVE","PENDING"]){
     const url=process.env["SPORTYBET_"+phase+"_URL"];
     if(!url?.startsWith("https://"))continue;

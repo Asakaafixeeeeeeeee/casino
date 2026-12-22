@@ -1,6 +1,6 @@
 import { estimates, type MatchData } from "./footballEstimates.js";
 type Row = Record<string, any>;
-type Page = { rows: Row[]; status: number; more: boolean };
+type Page = { observed?:number; rows: Row[]; status: number; more: boolean };
 const cache = new Map<string, { until: number; result: Promise<Page> }>();
 
 async function request(token: string, path: string): Promise<Page> {
@@ -13,7 +13,7 @@ async function request(token: string, path: string): Promise<Page> {
     const json = await res.json() as Row;
     if (!Array.isArray(json.data)) throw Error();
     return { rows: json.data.filter((r: unknown) => r && typeof r === "object"),
-      status: 200, more: json.pagination?.has_more === true };
+      observed:Date.now(), status: 200, more: json.pagination?.has_more === true };
   } catch {
     return { rows: [], status: 0, more: false };
   }
@@ -67,7 +67,7 @@ export async function sportmonksFeed(token: string) {
   const include = "?include=participants;league.country;scores;state";
   const range = "football/fixtures/between/"+day(0)+"/"+day(28)+include+"&per_page=50&page=";
   const [live, first] = await Promise.all([
-    page(token,"football/livescores/inplay"+include+";currentPeriod",15000), page(token,range+1,180000)
+    page(token,"football/livescores/inplay"+include+";currentPeriod",15000), page(token,range+1,14000)
   ]);
   const games = new Map<string, NonNullable<ReturnType<typeof normalizeMatch>>>();
   function add(p: Page, inplay: boolean) {
@@ -77,7 +77,12 @@ export async function sportmonksFeed(token: string) {
     }
   }
   add(first,false);
-  if (first.more) add(await page(token,range+2,180000),false);
+  let observed=first.observed||0;
+  if (first.more){
+    const second=await page(token,range+2,14000);
+    add(second,false);
+    if(second.observed)observed=Math.min(observed,second.observed);
+  }
   const scores=live.status===200 ? live : await page(token,"football/livescores/inplay"+include,15000);
   add(scores,true);
   // Separate weekly windows keep history bounded. Never wait on a cold
@@ -100,7 +105,7 @@ export async function sportmonksFeed(token: string) {
   }
   const ok = first.status===200 || scores.status===200;
   const fixtures=[...games.values()].map(f=>({...f,markets:estimates(f,history)}));
-  return { fixtures, status:ok?"connected":"unavailable",
+  return { fixtures, observed:new Date(observed), status:ok?"connected":"unavailable",
     message:first.status===200 && scores.status===200 ? null : "Some football updates are unavailable.",
     fixturesHttp:first.status, liveHttp:scores.status };
 }
