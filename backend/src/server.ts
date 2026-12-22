@@ -1,3 +1,5 @@
+import {initPush} from "./services/push.js";
+import {startReminders} from "./services/reminders.js";
 import { startMoolreChecks } from './services/withdrawals.js';
 import {startSports} from "./services/sportsFeed.js";
 import {tickSports} from "./services/sportsControl.js";
@@ -31,6 +33,7 @@ async function main(): Promise<void> {
     client.release();
   }
 
+  try{await initPush(db);startReminders(db);}catch{console.error("Push setup unavailable");}
   const app = createApp(db);
   const http=app.listen(PORT, () => console.log(`balance service on :${PORT}`));
   startSports(db,http,()=>tickSports(db));
