@@ -282,13 +282,16 @@
   function resetKey(){key=crypto.randomUUID();$("notice").textContent="";}
   function slip(){
     document.querySelectorAll(".count").forEach(b=>b.textContent=sim.count()||picks.length);
-    $("showSlip").hidden=!picks.length;
+    $("showSlip").hidden=false;
+    $("codeHub").hidden=!!picks.length;
+    $("picks").hidden=!picks.length;
     $("checkout").hidden=!picks.length;
     $("picks").innerHTML=picks.length?`<div class="comp">${picks.length===1?"Single":"Multiple"}</div>`+picks.map(p=>
-      `<div class="ticket"><button data-remove="${esc(p.id)}" aria-label="Remove">×</button><b>${esc(p.name)} @ ${Number(p.odds).toFixed(2)}</b><br>${esc(p.key)} · ${esc(p.match)}</div>`).join(""):'<div class="empty">Your betslip is empty.<br>Select odds to add a bet.</div>';
+      `<div class="ticket"><button data-remove="${esc(p.id)}" aria-label="Remove">×</button><b>${esc(p.name)} @ ${Number(p.odds).toFixed(2)}</b><br>${esc(p.key)} · ${esc(p.match)}${p.score?" (at load: "+esc(p.score)+")":""}</div>`).join(""):'<div class="empty">Your betslip is empty.<br>Select odds to add a bet.</div>';
     const total=picks.reduce((a,p)=>a*Number(p.odds),1);
     $("return").innerHTML=`Total odds <b>${total.toFixed(2)}</b><br>Potential return <b>${ghs(total*Number($("stake").value))}</b>`;
     const changed=picks.some(p=>!data.fixtures.some(f=>f.markets?.some(m=>m.id===p.id&&!m.locked&&Number(m.odds)===Number(p.odds))));
+    $("bookBet").disabled=sending||changed||!data.wagering_enabled;
     $("place").disabled=sending||changed||!data.wagering_enabled||!$("stake").value||!$("stake").validity.valid;
     $("place").textContent=changed?"Prices changed · reselect":sending?"Placing…":"Place Bet";
   }
@@ -305,6 +308,13 @@
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
     slip();await refresh();
   };
+  const bookings=window.sportsBookings({api,esc,read:()=>picks,apply:lines=>{
+    if(sending||picks.length)return false;
+    picks=lines;
+    $("stake").value="";
+    resetKey();slip();render();
+    return true;
+  }});
   window.addEventListener("football:ack",refresh);
   function celebrate(){
     if(tickets.wins.length)window.dispatchEvent(new Event("football:check-win"));
@@ -320,6 +330,7 @@
       if(my?.ok)tickets=my.data;
       if(!my)tickets={open:[],history:[],wins:[]};
       render();slip();celebrate();
+      if(board.ok)bookings.ready();
       if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
     }finally{busy=false;if(queued){queued=false;void refresh();}}
   }

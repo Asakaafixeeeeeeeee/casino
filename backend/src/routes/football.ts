@@ -1,3 +1,4 @@
+import {bookingRouter} from "./bookings.js";
 import { authenticate,requireUser } from "../middleware/authenticate.js";
 import { placeSports,sportsTickets,acknowledge,cashOut } from "../services/sportsBets.js";
 import { Router } from "express";
@@ -7,6 +8,7 @@ import { customFootballTeamLogo, footballPage } from "../services/football.js";
 
 export function footballRouter(db: Pool): Router {
   const router = Router();
+  router.use("/bookings",bookingRouter(db));
   router.get("/teams/:id/logo", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const logo = await customFootballTeamLogo(db, String(req.params.id));

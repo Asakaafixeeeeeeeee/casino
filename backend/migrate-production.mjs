@@ -75,6 +75,7 @@ const migrationFiles = [
   "069_moolre_deposits.sql",
   "070_moolre_prompt.sql",
   "071_kings_instant_default.sql",
+  "072_sports_bookings.sql",
 ];
 
 if (!process.env.DATABASE_URL) {
