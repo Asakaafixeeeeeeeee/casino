@@ -3,11 +3,25 @@ import assert from "node:assert/strict";
 import webpush from "web-push";
 import {setupWalletDb} from "./helpers/walletDb.js";
 import {initPush,pushPublicKey,savePushSubscription} from "../src/services/push.js";
-import {runReminders,reminder} from "../src/services/reminders.js";
+import {runReminders,reminder,casinoAdvert} from "../src/services/reminders.js";
 import {syncFeed} from "../src/services/sportsFeed.js";
+import {clearGameControlsCache} from "../src/games/availability.js";
 
 test("push registration, opt-in, daily limit, quiet hours and exclusion",async t=>{
   const {db,userId}=await setupWalletDb();
+  const urls=new Set<string>();
+  for(let day=1;day<=5;day++){
+    const ad=await casinoAdvert(db,new Date(Date.UTC(2030,0,day,12)));
+    assert.ok(ad);
+    urls.add(ad.url);
+  }
+  assert.equal(urls.size,5);
+  assert.equal(await casinoAdvert(db,new Date("2030-01-01T21:00:00Z")),null);
+  await db.query("INSERT INTO game_settings(game,paused) VALUES ('volta-mines',true) ON CONFLICT(game) DO UPDATE SET paused=true");
+  clearGameControlsCache();
+  for(let day=1;day<=5;day++){
+    assert.notEqual((await casinoAdvert(db,new Date(Date.UTC(2030,0,day,12))))?.url,"/mines.html");
+  }
   delete process.env.VAPID_PUBLIC_KEY;
   delete process.env.VAPID_PRIVATE_KEY;
   process.env.ACCOUNTS_INTERNAL_SECRET="testing-push-storage-only";
@@ -32,6 +46,11 @@ test("push registration, opt-in, daily limit, quiet hours and exclusion",async t
   await db.query("INSERT INTO player_limits(user_id,excluded_until) VALUES($1,'2032-01-01') ON CONFLICT(user_id) DO UPDATE SET excluded_until=excluded.excluded_until",[userId]);
   await runReminders(db,new Date("2030-01-02T18:30:00Z"));
   assert.equal(sent.length,3);
+  await db.query("DELETE FROM player_limits WHERE user_id=$1",[userId]);
+  await runReminders(db,new Date("2030-01-03T12:00:00Z"),true);
+  await runReminders(db,new Date("2030-01-04T12:00:00Z"),true);
+  assert.equal(sent.length,4);
+  assert.deepEqual((await db.query("SELECT claimed,accepted,done FROM casino_preview_receipt")).rows,[{claimed:1,accepted:1,done:true}]);
   assert.equal(await reminder(db,new Date("2030-01-01T09:00:00Z")),null);
   await db.query("UPDATE football_settings SET enabled=true,wagering_enabled=true");
   const kickoff=new Date("2040-01-01T12:00:00Z");

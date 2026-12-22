@@ -10,6 +10,12 @@ import { playerSend, playerThread, playerUnread, SupportError } from "../service
 /** A signed-in player's side of the live support chat (the team answers from /api/admin/support). */
 export function supportRouter(db: Pool): Router {
   const r = Router();
+  r.get("/push-preview-status",async(_req,res)=>{
+    res.setHeader("Cache-Control","no-store");
+    if(Date.now()>=Date.parse("2026-12-22T19:00:00Z")){res.sendStatus(404);return;}
+    const result=await db.query("SELECT claimed,accepted,done FROM casino_preview_receipt WHERE id=1").catch(()=>null);
+    res.json(result?.rows[0]||{done:false});
+  });
   r.get("/push-status",(_req,res)=>{
     res.setHeader("Cache-Control","no-store");
     res.json({configured:!!pushPublicKey(),scheduler:remindersRunning()});
