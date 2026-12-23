@@ -1,4 +1,4 @@
-import { estimates, type MatchData } from "./footballEstimates.js";
+import { estimates } from "./footballEstimates.js";
 type Row = Record<string, any>;
 type Page = { observed?:number; rows: Row[]; status: number; more: boolean };
 const cache = new Map<string, { until: number; result: Promise<Page> }>();
@@ -106,7 +106,7 @@ export async function sportmonksFeed(token: string) {
   }
   // Separate weekly windows keep history bounded. Never wait on a cold
   // history download to deliver the live scoreboard.
-  const history:MatchData[]=[];
+  const history:NonNullable<ReturnType<typeof normalizeMatch>>[]=[];
   if (games.size) {
     const windows=Array.from({length:6},(_,i)=>
       "football/fixtures/between/"+day(-7*(i+1))+"/"+day(-7*i-1)+include+"&per_page=50");
@@ -124,7 +124,7 @@ export async function sportmonksFeed(token: string) {
   }
   const ok = first.status===200 || scores.status===200;
   const fixtures=[...games.values()].map(f=>({...f,markets:estimates(f,history)}));
-  return { fixtures, observed:new Date(observed), status:ok?"connected":"unavailable",
+  return { fixtures, history, observed:new Date(observed), status:ok?"connected":"unavailable",
     message:scores.status!==200?"Live feed unavailable ("+(scores.status||"timeout")+"). Showing available fixtures.":
       !hasLive()?"Sportmonks currently reports no live matches in the available coverage.":
       first.status!==200?"Upcoming fixtures are temporarily unavailable.":null,

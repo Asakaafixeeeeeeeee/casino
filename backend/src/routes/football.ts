@@ -1,4 +1,4 @@
-import {practiceList} from "../services/scoreCentre.js";
+import {practiceList,scoreCentre} from "../services/scoreCentre.js";
 import {clubCrest} from "../services/clubCrests.js";
 import {bookingRouter} from "./bookings.js";
 import { authenticate,requireUser } from "../middleware/authenticate.js";
@@ -10,6 +10,13 @@ import { customFootballTeamLogo, footballPage } from "../services/football.js";
 
 export function footballRouter(db: Pool): Router {
   const router = Router();
+  router.get("/scores",async (_req,res,next)=>{
+    try{
+      const board=await scoreCentre(db,true);
+      res.setHeader("Cache-Control","public, max-age=5");
+      res.json(board);
+    }catch(error){next(error);}
+  });
   router.get("/crests/:id.svg",(req,res)=>{
     const svg=clubCrest(Number(req.params.id));
     if(!svg){res.sendStatus(404);return;}

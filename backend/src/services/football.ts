@@ -12,7 +12,7 @@ function dataDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.env) {
+export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.env, scoresOnly=false) {
   const [settings, custom, replays] = await Promise.all([
     db.query<{ enabled: boolean; wagering_enabled: boolean }>(
       `SELECT enabled, wagering_enabled FROM football_settings WHERE id = 1`
@@ -62,7 +62,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     provider: primary && !sm ? {id:"SportyBet", status:"available",message:null} : { id: sm ? "Sportmonks" : "football-data.org", status: feed.status, message: feed.message ?? null },
     leagues: active ? feed.fixtures.map((f) => ({ id: f.competitionId, name: f.league, country: f.country, source: "provider" })) : [],
     fixtures: active ? [
-      ...feed.fixtures.map(game=>{
+      ...[...feed.fixtures,...(scoresOnly && "history" in feed && Array.isArray(feed.history)?feed.history:[])].map(game=>{
         const stored=house.get(game.id);
         if(!stored||game.status!=="SCHEDULED"||stored.status!=="SCHEDULED")return game;
         if(stored.home_team!==game.home_team||stored.away_team!==game.away_team||

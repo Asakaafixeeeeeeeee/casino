@@ -3,7 +3,14 @@
   const $=id=>document.getElementById(id),main=document.querySelector("main");
   const api=window.VB_PAYMENT_API||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://localhost:8781":"https://asakaa-balance.onrender.com");
   const session=()=>{try{return JSON.parse(sessionStorage.getItem("voltabet.session")||localStorage.getItem("voltabet.session")||"null");}catch{return null;}};
-  const user=session(),key="score-watch:"+user?.phone;
+  const user=session(),key="public-watch:"+(user?.phone||"guest");
+  if(user?.token)document.querySelector(".accounts").innerHTML='<span>Football / Ghana time</span><a href="me.html">My account</a>';
+  const dayAt=offset=>new Date(Date.parse($("day").value||new Date().toISOString().slice(0,10))+offset*86400000).toISOString().slice(0,10);
+  const changeDay=value=>{$("day").value=value;tab="All";draw();};
+  $("prev").onclick=()=>changeDay(dayAt(-1));
+  $("next").onclick=()=>changeDay(dayAt(1));
+  $("today").onclick=()=>changeDay(new Date().toISOString().slice(0,10));
+  $("allDays").onclick=()=>changeDay("");
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const normalize=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const live=f=>["LIVE","HALF_TIME"].includes(f.status);
@@ -11,7 +18,7 @@
   const date=f=>new Date(f.starts_at).toLocaleDateString("en-GB",{month:"short",day:"numeric",timeZone:"UTC"});
   const stamp=f=>f.status==="LIVE"&&f.running===false?"Paused":f.status==="SCHEDULED"?time(f):f.status==="FINISHED"?"FT":f.status==="HALF_TIME"?"HT":live(f)?(f.minute==null?"LIVE":f.minute+"′"):f.status.replaceAll("_"," ");
   const goal=(f,side)=>f[side+"_score"]??"";
-  const src=f=>f.source==="simulation"?(f.published===false?"^> Football (hidden)":"^> Football"):f.source==="custom"?(f.published?"WinB admin":"Unpublished"):"Provider";
+  const src=f=>f.source==="simulation"?(f.published===false?"^> Football (hidden)":"^> Football"):f.source==="custom"?"WinB fixtures":"Provider";
   const badge=f=>`<span class="badge ${esc(f.source)}">${src(f)}</span>`;
   const bell='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM9 20q3 4 6 0M12 1v2"/></svg>';
   function crest(f,side){
@@ -30,14 +37,26 @@
     if(!f)return "";
     const team=s=>`<div>${crest(f,s)}<strong>${esc(f[s+"_team"])}</strong></div>`;
     const score=f.home_score==null?time(f):goal(f,"home")+" – "+goal(f,"away");
+    const related=["home","away"].map(side=>{
+      const name=f[side+"_team"];
+      const history=rows.filter(g=>g.id!==f.id&&g.source===f.source&&[g.home_team,g.away_team].includes(name))
+        .sort((a,b)=>b.starts_at.localeCompare(a.starts_at));
+      const done=history.filter(g=>g.status==="FINISHED"&&g.home_score!=null&&g.away_score!=null);
+      const form=done.slice(0,5).map(g=>g.home_score===g.away_score?"D":(g.home_score>g.away_score)===(g.home_team===name)?"W":"L").join(" ");
+      return '<div class="records"><h3>'+esc(name)+' / '+(form||"Fixtures")+'</h3>'+
+        [...done.slice(0,5),...history.filter(g=>g.status==="SCHEDULED").reverse().slice(0,3)].map(g=>'<button class="record" data-match="'+esc(g.id)+'">'+date(g)+' &middot; '+esc(g.home_team)+' '+esc(g.home_score??"")+' - '+esc(g.away_score??"")+' '+esc(g.away_team)+'</button>').join("")+
+        '<button class="record" data-team="'+esc(name)+'">All team matches &rarr;</button></div>';
+    }).join("");
     const events=[...f.events].sort((a,b)=>b.minute-a.minute).map(e=>`<div class="event"><time>${esc(e.minute)}′</time><b>${esc(e.kind.replaceAll("_"," "))}</b><span>${esc(e.player||f[e.team+"_team"]||"")}</span></div>`).join("");
     return `<article class="box"><div class="hero">${badge(f)}<h2>${esc(f.league)}</h2>
       <div class="meta">${date(f)} · ${time(f)} GMT</div>
       <div class="duel">${team("home")}<div><div class="score">${esc(score)}</div><b class="${live(f)?"live":"meta"}">${f.status==="SCHEDULED"?"Upcoming":esc(stamp(f))}</b></div>${team("away")}</div>
-      ${actions(f)}</div>${events||'<div class="empty">No match events reported</div>'}</article>`;
+      ${actions(f)}</div>${events||'<div class="empty">No match events reported</div>'}${related}</article>`;
   }
   function draw(){
     const query=normalize($("query").value.trim()),day=$("day").value,source=$("source").value;
+    $("today").setAttribute("aria-pressed",String(day===new Date().toISOString().slice(0,10)));
+    $("allDays").setAttribute("aria-pressed",String(!day));
     const scope=rows.filter(f=>(!source||source===f.source)&&(!day||f.starts_at.slice(0,10)===day)&&
       (!query||normalize([f.home_team,f.away_team,f.country,f.league].join(" ")).includes(query)));
     $("tabs").innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${tab===t}">${t}${t==="Live"?" · "+scope.filter(live).length:""}</button>`).join("");
@@ -57,7 +76,7 @@
         ${["home","away"].map(s=>`<span class="team">${crest(f,s)}${esc(f[s+"_team"])}<b>${esc(goal(f,s))}</b></span>`).join("")}</button>${actions(f)}</div>`).join("")+"</div>";
     }).join("")||'<div class="empty">No matches here. Try another date, team or filter.</div>';
     if(lastContent!==content){$("matches").innerHTML=content;lastContent=content;}
-    const detail=card(list.find(f=>f.id===selected)||list[0]);
+    const detail=card(rows.find(f=>f.id===selected)||list[0]);
     $("detail").innerHTML=detail;
     if($("mobile").open)$("card").innerHTML=card(rows.find(f=>f.id===selected));
   }
@@ -72,10 +91,11 @@
   document.addEventListener("click",e=>{
     const d=e.target.closest("button")?.dataset;
     if(!d)return;
-    if(d.tab){tab=d.tab;window.scrollTo(0,0);}
+    if(d.team){$("mobile").close();$("query").value=d.team;$("source").value="";selected="";changeDay("");window.scrollTo(0,0);return;}
+    if(d.tab){tab=d.tab;if(tab!=="All")$("day").value="";window.scrollTo(0,0);}
     else if(d.match){
       selected=d.match;
-      if(narrow())$("mobile").showModal();
+      if(narrow()&&!$("mobile").open)$("mobile").showModal();$("mobile").scrollTop=0;
     }else if(d.star||d.bell){
       const list=d.star?prefs.stars:prefs.alerts,id=d.star||d.bell;
       if(list.includes(id))list.splice(list.indexOf(id),1);else list.push(id);
@@ -86,7 +106,7 @@
     draw();
   });
   for(const id of ["query","source","day"])$(id).oninput=()=>{
-    if(id==="query"&&$("query").value.trim())$("day").value="";
+    selected="";if(id==="query"&&$("query").value.trim()){$("day").value="";tab="All";}
     draw();
   };
   function checkGoals(next){
@@ -102,26 +122,18 @@
       if(window.Notification&&Notification.permission==="granted")try{new Notification("BestScore · Goal",{body,tag:"goal-"+f.id});}catch{}
     }
   }
-  function deny(){
-    rows=[];lastContent="";main.hidden=true;$("gate").hidden=false;$("mobile").close();
-    $("matches").replaceChildren();$("detail").replaceChildren();$("card").replaceChildren();$("recent").replaceChildren();
-    $("toast").hidden=true;$("state").textContent="Sign in with an admin account to view scores.";
-  }
   async function refresh(){
-    if(!user?.token||session()?.token!==user.token){deny();return;}
     if(busy)return;
     busy=true;
     const requested=$("day").value;
     try{
-      const r=await fetch(api+"/api/admin/score-centre?day="+encodeURIComponent(requested),{headers:{Authorization:"Bearer "+user.token},cache:"no-store",signal:AbortSignal.timeout(18000)});
-      if(r.status===401||r.status===403){deny();return;}
+      const r=await fetch(api+"/api/football/scores",{cache:"no-store",signal:AbortSignal.timeout(18000)});
       if(!r.ok)throw Error();
       const data=await r.json();
-      if(session()?.token!==user.token){deny();return;}
       const rank=f=>live(f)?0:f.status==="SCHEDULED"?1:2;
       const next=data.fixtures.map(f=>({...f,id:String(f.id),starts_at:new Date(f.starts_at).toISOString()})).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?-1:1)*a.starts_at.localeCompare(b.starts_at));
       if(requested!==$("day").value)return;
-      if(initial){$("day").value=new Date(data.now).toISOString().slice(0,10);initial=false;}
+      if(initial){$("day").value="";initial=false;}
       checkGoals(next);rows=next;
       $("state").textContent="";$("gate").hidden=true;main.hidden=false;
       $("sync").textContent="Updated "+new Date(data.now).toISOString().slice(11,19);

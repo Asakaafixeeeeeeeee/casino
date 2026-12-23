@@ -29,6 +29,13 @@ test("admin score feed also includes custom games once",async()=>{
   const edit={n:2,home:"East",away:"West",league:"Cup",starts_at:"2026-12-23T18:35:00Z",published:false};
   await editPractice(db,"tester",edit);
   assert.equal((await practiceList(db)).length,199);
+  await db.query("UPDATE football_fixtures SET published=true WHERE id=$1",[id]);
+  assert.ok((await scoreCentre(db,true)).fixtures.some(f=>f.id===id));
+  await db.query("UPDATE football_fixtures SET published=false WHERE id=$1",[id]);
+  const guest=await scoreCentre(db,true);
+  assert.equal(guest.fixtures.filter(f=>f.source==="simulation").length,199);
+  assert.ok(!guest.fixtures.some(f=>f.id===id||f.id==="practice-2"));
+  assert.ok(!guest.fixtures.some(f=>"markets" in f||"updated_by" in f));
   assert.equal((await practiceList(db,true))[1]!.home_team,"East");
   await editPractice(db,"tester",{...edit,published:true});
   assert.equal((await practiceList(db))[1]!.starts_at,"2026-12-23T18:35:00.000Z");

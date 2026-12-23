@@ -125,17 +125,20 @@ export async function editPractice(db:Pool,actor:string,b:Record<string,unknown>
   return practiceList(db,true);
 }
 
-export async function scoreCentre(db:Pool){
-  const [page,custom]=await Promise.all([footballPage(db),db.query(`SELECT f.id,f.starts_at,f.status,f.source,f.published,
+export async function scoreCentre(db:Pool,publicOnly=false){
+  const [page,custom]=await Promise.all([footballPage(db,process.env,publicOnly),db.query(`SELECT f.id,f.provider_id,f.starts_at,f.status,f.source,f.published,
     sports_seconds(f) AS seconds,f.home_score,f.away_score,l.name AS league,l.country,h.name AS home_team,a.name AS away_team,
     coalesce(h.logo_url,CASE WHEN h.logo_data_url IS NOT NULL THEN '/api/football/teams/'||h.id||'/logo' END) home_team_logo,
     coalesce(a.logo_url,CASE WHEN a.logo_data_url IS NOT NULL THEN '/api/football/teams/'||a.id||'/logo' END) away_team_logo,
     (SELECT coalesce(json_agg(json_build_object('kind',e.kind,'team',e.team,'minute',e.minute,'player',e.player) ORDER BY e.id),'[]')
       FROM sports_events e WHERE e.fixture_id=f.id) events
     FROM football_fixtures f JOIN football_leagues l ON l.id=f.league_id
-    JOIN football_teams h ON h.id=f.home_team_id JOIN football_teams a ON a.id=f.away_team_id WHERE f.source='custom'`)]);
+    JOIN football_teams h ON h.id=f.home_team_id JOIN football_teams a ON a.id=f.away_team_id WHERE CASE WHEN $1::boolean THEN f.published AND l.enabled AND f.source IN ('custom','provider') ELSE f.source='custom' END`,[publicOnly])]);
   const now=Date.now();
-  const rows:Record<string,any>[]=[...page.fixtures.filter(f=>f.source!=="custom"),...custom.rows,...await practiceList(db,true,now)];
+  const feed=page.fixtures.filter(f=>f.source!=="custom");
+  const ids=new Set(feed.map(f=>String(f.id)));
+  const archive=custom.rows.filter(r=>!ids.has(String(r.id))&&!(r.provider_id&&ids.has(r.provider_id)));
+  const rows:Record<string,any>[]=[...feed,...archive,...await practiceList(db,!publicOnly,now)];
   for(const r of page.replays){
     const start=new Date(r.start).toISOString();
     const pause=Number(r.pause)||0;
@@ -150,6 +153,6 @@ export async function scoreCentre(db:Pool){
     running:f.running,source:f.source,published:f.published,league:f.league,country:f.country,starts_at:f.starts_at,status:f.status,
     home_team:f.home_team,away_team:f.away_team,home_team_logo:f.home_team_logo,away_team_logo:f.away_team_logo,
     home_score:f.status==="SCHEDULED"?null:f.home_score,away_score:f.status==="SCHEDULED"?null:f.away_score,
-    minute:f.minute??(f.seconds==null?null:Math.floor(f.seconds/60)),events:f.events||[]
+    minute:f.minute??(f.seconds==null?null:Math.floor(f.seconds/60)),events:(f.events||[]).map((e:any)=>({kind:e.kind,team:e.team,minute:e.minute,player:e.player}))
   }))};
 }
