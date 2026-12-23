@@ -141,6 +141,31 @@
   }
   $("prevGame").onclick=()=>moveGames(-1);
   $("nextGame").onclick=()=>moveGames(1);
+  // Only advance the banner itself, after ten seconds without interaction.
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  let slideTimer,dragging=false,hovering=false;
+  function scheduleSlide(){
+    clearTimeout(slideTimer);
+    if(document.hidden||reducedMotion.matches||dragging||hovering||slider.matches(":focus-within"))return;
+    slideTimer=setTimeout(()=>{
+      const bounds=slider.getBoundingClientRect();
+      if(bounds.bottom>0&&bounds.top<innerHeight&&!document.querySelector("dialog[open]")&&
+          slider.children.length>1&&slider.scrollWidth>slider.clientWidth)moveGames(1);
+      scheduleSlide();
+    },10000);
+  }
+  slider.addEventListener("pointerenter",e=>{hovering=e.pointerType==="mouse";scheduleSlide();});
+  slider.addEventListener("pointerleave",()=>{hovering=false;scheduleSlide();});
+  slider.addEventListener("pointerdown",()=>{dragging=true;scheduleSlide();});
+  for(const event of ["pointerup","pointercancel"])window.addEventListener(event,()=>{
+    if(dragging){dragging=false;scheduleSlide();}
+  });
+  slider.addEventListener("scroll",scheduleSlide,{passive:true});
+  slider.addEventListener("focusin",scheduleSlide);
+  slider.addEventListener("focusout",()=>queueMicrotask(scheduleSlide));
+  reducedMotion.addEventListener("change",scheduleSlide);
+  document.addEventListener("visibilitychange",scheduleSlide);
+  scheduleSlide();
   let ticketError=false;
   function go(next){
     if($("fixtureSearch").open)$("fixtureSearch").close();
