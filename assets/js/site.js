@@ -1777,3 +1777,12 @@ if(!location.pathname.endsWith("/admin.html")){
   controls.src="/assets/js/player-controls.js?v=1";
   document.head.append(controls);
 }
+
+if ("serviceWorker" in navigator && !location.pathname.startsWith("/admin")) {
+  navigator.serviceWorker.register("/sw.js").then(()=>navigator.serviceWorker.ready).then(reg=>{
+    if (!navigator.connection?.saveData && !sessionStorage.getItem("navWarm1")) {
+      reg.active.postMessage("warm-navigation");
+      sessionStorage.setItem("navWarm1","1");
+    }
+  }).catch(()=>{});
+}

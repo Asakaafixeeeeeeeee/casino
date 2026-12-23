@@ -42,3 +42,49 @@ self.addEventListener("notificationclick", (event) => {
     await self.clients.openWindow(url);
   })());
 });
+
+// Only static public page shells and their versioned scripts/styles. Never cache API calls.
+const shellCache = "winb-shell-v1";
+const pages = /^\/(?:index|me|sports|games|promotions|wallet|withdraw|transactions|support|scores)\.html$/;
+const asset = /^\/assets\/(?:js|css)\/[\w.-]+\.(?:js|css)$/;
+const pending = new Map();
+function refresh(key) {
+  if (!pending.has(key)) pending.set(key, (async () => {
+    const response = await fetch(key, {credentials:"omit",cache:"no-cache"});
+    if (response.status === 200 && !response.redirected &&
+        !/private|no-store/i.test(response.headers.get("cache-control") || "") &&
+        /^(text\/html|text\/css|(?:text|application)\/javascript)\b/i.test(response.headers.get("content-type") || "")) {
+      const copy = response.clone();
+      await caches.open(shellCache).then(c => c.put(key,copy)).catch(()=>{});
+    }
+    return response;
+  })().finally(()=>pending.delete(key)));
+  return pending.get(key).then(r=>r.clone());
+}
+async function cached(key) {
+  const r = await caches.match(key,{cacheName:shellCache}).catch(()=>null);
+  return r && Date.now()-Date.parse(r.headers.get("date")) < 3600000 ? r : null;
+}
+self.addEventListener("fetch", e=>{
+  const u = new URL(e.request.url);
+  if (u.origin!==self.location.origin || e.request.method!=="GET" || e.request.cache==="reload" || e.request.cache==="no-store") return;
+  const page = e.request.mode==="navigate" && (pages.test(u.pathname)||u.pathname==="/");
+  if (!page && !(asset.test(u.pathname)&&/^\?v=[\w.-]+$/.test(u.search)&&["script","style"].includes(e.request.destination))) return;
+  const key = page ? (u.pathname==="/" ? "/index.html" : u.pathname) : u.pathname+u.search;
+  const hit = cached(key);
+  e.respondWith(hit.then(r=>r||refresh(key)));
+  e.waitUntil(hit.then(r=>r && Date.now()-Date.parse(r.headers.get("date")) > 60000 && refresh(key)).catch(()=>{}));
+});
+self.addEventListener("message", e=>{
+  if(e.data!=="warm-navigation") return;
+  e.waitUntil((async()=>{
+    const keys = ["/me.html","/index.html","/promotions.html","/wallet.html","/sports.html"];
+    const shells = keys.map(async key => (await cached(key)) || refresh(key).catch(()=>null));
+    for(const shell of shells){
+      const page = await shell;
+      if(!page?.ok) continue;
+      const urls = [...new Set((await page.text()).match(/assets\/(?:js|css)\/[\w.-]+\.(?:css|js)\?v=[\w.-]+/g)||[])];
+      await Promise.allSettled(urls.map(async path=>await cached("/"+path)||refresh("/"+path)));
+    }
+  })().catch(()=>{}));
+});

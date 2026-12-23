@@ -31,8 +31,9 @@
         for(const el of form.elements)el.disabled=false;
         return;
       }
-      btn.textContent="Sent";
-      status.textContent=r.data.duplicate?"Already queued.":"Queued for "+r.data.count+" account(s).";
+      btn.textContent="Queued";
+      btn.style.cursor="default";
+      status.textContent=(r.data.duplicate?"Already queued.":"Queued for "+r.data.count+" account(s).")+" Delivery has not been confirmed.";
     };
   }
   window.adminControls={
