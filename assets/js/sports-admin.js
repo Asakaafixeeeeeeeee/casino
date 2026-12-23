@@ -7,10 +7,10 @@
   const desk=document.createElement("details");
   desk.className="deskCard";
   root.before(desk);
-  desk.innerHTML=`<summary>Practice fixtures - 200 games</summary>
-    <p>Times are in Ghana time. Edits affect practice games only.</p>
+  desk.innerHTML=`<summary>Virtual Football - 200 games</summary>
+    <div data-live></div><p>Ghana time. Editing a score switches off automatic goals for that match. Changing kickoff resets live controls.</p>
     <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
-    <select aria-label="Practice fixture" style="width:100%"></select>
+    <select aria-label="Virtual fixture" style="width:100%"></select>
     <form style="display:grid;gap:10px">
       <label>Home<input required maxlength="100" name="home"></label>
       <label>Away<input required maxlength="100" name="away"></label>
@@ -23,6 +23,50 @@
   const search=desk.querySelector("input"),picker=desk.querySelector("select"),editor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
   const fields=editor.elements;
   let games=[];
+  const pins=desk.querySelector("[data-live]");
+  let writing=false,version=0;
+  function drawLive(){
+    const live=games.filter(g=>g.status==="LIVE");
+    desk.querySelector("summary").textContent="Virtual Football - "+live.length+" live / "+games.length+" games";
+    if(live.some(g=>!pins.querySelector(`[data-number="${g.n}"]`)))desk.open=true;
+    const html=live.map(g=>`<section class="deskCard" data-number="${g.n}">
+      <strong>${g.running?"LIVE":"PAUSED"} - ${Math.floor(g.seconds/60)}' - ${g.manual?"Manual score":"Automatic score"} ${g.published?"":"(hidden)"}</strong>
+      <p>${esc(g.home_team)} <b>${g.home_score} - ${g.away_score}</b> ${esc(g.away_team)}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button type="button" data-op="home">Home +1</button><button type="button" data-op="undo-home" ${g.home_score?"":"disabled"}>Home -1</button>
+      <button type="button" data-op="away">Away +1</button><button type="button" data-op="undo-away" ${g.away_score?"":"disabled"}>Away -1</button>
+      <button type="button" data-op="${g.running?"pause":"resume"}">${g.running?"Pause":"Resume"}</button>
+      ${g.manual?'<button type="button" data-op="automatic">Restore automatic score</button>':""}
+      <button type="button" data-op="finish">End match</button><button type="button" data-op="edit">Edit fixture</button>
+      </div></section>`).join("");
+    if(pins.dataset.key!==html){pins.innerHTML=html;pins.dataset.key=html;}
+  }
+  pins.onclick=e=>{
+    const button=e.target.closest("[data-op]");
+    if(!button||writing)return;
+    const action=button.dataset.op,n=Number(button.closest("[data-number]").dataset.number);
+    if(action==="edit"){search.value="";optionsForGames();picker.value=n;selectGame();picker.scrollIntoView({block:"center"});return;}
+    if(action==="finish"&&!confirm("End this virtual match at the current score?"))return;
+    if(action==="automatic"&&!confirm("Replace manual goals with the automatic score and timeline?"))return;
+    void requestPractice({n,action});
+  };
+  async function pollLive(){
+    if(writing||document.hidden)return;
+    const v=version;
+    const res=await api("/football/practice");
+    if(v!==version||!res.ok)return;
+    games=res.data;
+    drawLive();
+  }
+  let polling=false;
+  const watch=setInterval(async()=>{
+    if(!desk.isConnected)return clearInterval(watch);
+    if(polling)return;
+    polling=true;
+    try{await pollLive();}finally{polling=false;}
+  },3000);
+  void pollLive();
+
   function selectGame(){
     const game=games.find(f=>f.n===Number(picker.value));
     editor.hidden=!game;
@@ -43,17 +87,23 @@
     selectGame();
   }
   async function requestPractice(body){
+    if(writing)return;
+    writing=true;version++;
+    try{
     msg.textContent=body?"Saving...":"Loading...";
     const response=await api("/football/practice",body);
-    if(!response.ok){msg.textContent=response.data?.message||"Could not access practice fixtures.";return;}
+    if(!response.ok){msg.textContent=response.data?.message||"Could not access virtual fixtures.";return;}
     games=response.data;
+    drawLive();
+    if(body?.action){msg.textContent="Live match updated.";return;}
     search.value="";
     optionsForGames();
     if(body){picker.value=body.n;selectGame();}
     msg.textContent=body?"Fixture saved.":games.length+" games";
+    }finally{writing=false;}
   }
   selectGame();
-  desk.ontoggle=()=>{if(desk.open&&!games.length)void requestPractice();};
+  desk.ontoggle=()=>{if(desk.open&&!picker.options.length&&!search.value)void requestPractice();};
   search.oninput=optionsForGames;
   picker.onchange=selectGame;
   desk.querySelector("[data-today]").onclick=()=>{fields.kickoff.value=new Date().toISOString().slice(0,10)+fields.kickoff.value.slice(10);};

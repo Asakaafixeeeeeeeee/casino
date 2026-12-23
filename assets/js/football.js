@@ -13,7 +13,7 @@
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
-    return matchTime(f)+(f.markets?.some(m=>m.estimate)?" | WINBCASINO estimates":"");
+    return (f.simulated&&live(f)&&f.running===false?"Paused":matchTime(f))+(f.markets?.some(m=>m.estimate)?" | WINBCASINO estimates":"");
   }
   function matchTime(f) {
     if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return f.minute==null?"LIVE":"LIVE "+f.minute+"'";
@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?" | Practice only":""}${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?" | Virtual":""}${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -141,17 +141,6 @@
   }
   $("prevGame").onclick=()=>moveGames(-1);
   $("nextGame").onclick=()=>moveGames(1);
-  let paused=false, nextSlide=Date.now()+10000;
-  slider.addEventListener("pointerdown",()=>paused=true);
-  for(const name of ["pointerup","pointercancel"]) window.addEventListener(name,()=>{
-    if(paused){paused=false;nextSlide=Date.now()+10000;}
-  });
-  slider.addEventListener("scroll",()=>nextSlide=Date.now()+10000,{passive:true});
-  setInterval(()=>{
-    if(document.hidden||paused||Date.now()<nextSlide||slider.matches(":focus-within"))return;
-    moveGames(1);
-    nextSlide=Date.now()+10000;
-  },250);
   let ticketError=false;
   function go(next){
     if($("fixtureSearch").open)$("fixtureSearch").close();
@@ -160,6 +149,14 @@
     window.scrollTo({top:0,behavior:"instant"});
   }
   const listTickets=ticketList({esc,ghs,live,clock,samples,practice,go});
+  function updateStrip(id,html){
+    const strip=$(id);
+    if(strip.dataset.rendered===html)return;
+    const x=strip.scrollLeft;
+    strip.innerHTML=html;
+    strip.scrollLeft=x;
+    strip.dataset.rendered=html;
+  }
   let lastSchedule="";
   function render(){
     const rows=data.fixtures.filter(f=>!f.demo&&(!f.simulated||f.source==="simulation")&&!/^(demo-|sim-)/i.test(f.id)&&!["WIN B QA","MoolreBet QA","WINBCASINO QA"].includes(f.league));
@@ -177,7 +174,7 @@
     updateSearch(feed,data.enabled!==undefined);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
     const list = ["",...new Set(feed.map(f=>f.league).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-    $("leagues").innerHTML=list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join("");
+    updateStrip("leagues",list.map(l=>`<button data-league="${esc(l)}" class="${league===l?"on":""}">${esc(l||"All competitions")}</button>`).join(""));
     document.body.classList.toggle("ticketMode",mine);
     $("ticketList").hidden=!mine;
     const openButton=document.querySelector('.dock [data-view="open"]');
@@ -185,7 +182,7 @@
     if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:sim.tickets(),demo:false,visible:mine,signed:!!U.session.get(),error:ticketError});
     if(mine)return;
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
-    $("markets").innerHTML=tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join("");
+    updateStrip("markets",tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join(""));
     const groups = new Map();
     const upcoming=[];
     for(const f of feed){
@@ -352,7 +349,17 @@
       ticketError=!!my&&!my.ok;
       if(my?.ok)tickets=my.data;
       if(!my)tickets={open:[],history:[],wins:[]};
+      // Hold the visible fixture in place when a row above it moves to live.
+      const anchor=Array.from(document.querySelectorAll("#matches .schedule [data-details]")).find(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.top>0&&rect.top<innerHeight;
+      });
+      const top=anchor?.getBoundingClientRect().top;
       render();slip();celebrate();
+      if(anchor&&!anchor.isConnected&&!document.querySelector("dialog[open]")){
+        const next=document.querySelector('#matches .schedule [data-details="'+CSS.escape(anchor.dataset.details)+'"]');
+        if(next)window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:"instant"});
+      }
       if(board.ok)bookings.ready();
       if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
     }finally{busy=false;if(queued){queued=false;void refresh();}}

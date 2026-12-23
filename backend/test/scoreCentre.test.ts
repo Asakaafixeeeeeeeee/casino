@@ -47,3 +47,23 @@ test("all clubs have distinct silhouettes and illustrations",()=>{
     assert.equal(new Set(paths).size,400);
   }
 });
+
+test("virtual live score overrides, clock and final result",async()=>{
+  const {db}=await setupWalletDb();
+  const act=async(action:string)=>(await editPractice(db,"admin",{n:10,action}))[9]!;
+  await editPractice(db,"admin",{n:10,home:"East",away:"West",league:"Cup",published:true,starts_at:new Date(Date.now()-30000).toISOString()});
+  const start=await act("pause");
+  assert.equal(start.running,false);
+  const home=await act("home");
+  assert.equal(home.home_score,Number(start.home_score)+1);
+  assert.equal(home.seconds,start.seconds);
+  const guest=await act("away");
+  assert.equal(guest.away_score,Number(start.away_score)+1);
+  assert.equal((await act("undo-home")).home_score,start.home_score);
+  assert.equal((await act("automatic")).manual,false);
+  assert.equal((await act("resume")).running,true);
+  const final=await act("finish");
+  assert.equal(final.status,"FINISHED");
+  await assert.rejects(act("home"));
+  assert.equal((await practiceList(db))[9]!.status,"FINISHED");
+});

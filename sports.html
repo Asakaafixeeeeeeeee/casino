@@ -32,7 +32,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-</head>
+<style>
+html:has(body.sports){overflow-x:clip;overscroll-behavior-x:none}
+body.sports :is(#book,#board,#matches,.schedule,.game,.teams,.hub){min-width:0;max-width:100%}
+body.sports :is(.tiles,.quick,.hotRow,#featured,.strip,#markets,#leagues){overscroll-behavior-x:contain;scroll-snap-type:none}
+body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:800px){body.sports :is(input,select,textarea){font-size:16px!important}}
+</style></head>
 <body class="sports">
 <header class="mast"><div><a class="wordmark" href="index.html">WINB<i>CASINO</i></a>
 <button id="findTeam" aria-label="Search football"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6"/></svg></button>
@@ -55,7 +61,7 @@
 <a href="games.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0ZM7 12h.2m4.8 0h.2m4.8 0h.2"/></svg>More</a>
 </nav>
 <div class="quick"><button data-view="today">Today's<br>football</button><button data-view="hours">Football in<br>next 3 hours</button><button data-competition="England">England<br>Premier League</button><button data-competition="Spain">Spain<br>La Liga</button></div>
-<nav class="hotRow"><a href="#featured">Hot</a><button data-view="all">Matches</button><a href="games.html">Games</a><button data-view="simulations">Practice</button><button data-view="results">Results</button><button id="sportsAlerts">Alerts</button><button id="inlineSlip">Betslip <span class="count">0</span></button><button data-view="open">Open Bets</button></nav>
+<nav class="hotRow"><a href="#featured">Hot</a><button data-view="all">Matches</button><a href="games.html">Games</a><button data-view="simulations">Virtual Football</button><button data-view="results">Results</button><button id="sportsAlerts">Alerts</button><button id="inlineSlip">Betslip <span class="count">0</span></button><button data-view="open">Open Bets</button></nav>
 <div class="slideControls"><button id="prevGame" aria-label="Previous games">&#8249;</button><button id="nextGame" aria-label="Next games">&#8250;</button></div>
 <div id="featured">
 <a href="goal.html"><img src="assets/img/thumbs/volta-goal.webp" alt=""><small>WINBCASINO &nbsp; / &nbsp; FOOTBALL</small><strong>Goal</strong><span>View game &rarr;</span></a>
@@ -90,8 +96,8 @@
 <a href="me.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0Z"/></svg>Me</a>
 </nav>
 <button id="showSlip" aria-controls="slip">Betslip <span class="count">0</span></button>
-<button class="simLauncher" aria-label="Open Practice betslip" hidden></button>
-<dialog id="simSheet" aria-label="Practice betslip">
+<button class="simLauncher" aria-label="Open Virtual betslip" hidden></button>
+<dialog id="simSheet" aria-label="Virtual betslip">
 <header>
 <div class="simTop"><span><b id="simCount"></b> <span class="simSwitch">REAL <b>SIM</b></span></span>
 <button id="simClose" aria-label="Collapse betslip"><svg width="22" height="14" viewBox="0 0 22 14"><path d="M2 2l9 9 9-9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
@@ -119,18 +125,18 @@
 <dialog id="fixtureSearch" aria-label="Search football">
 <header><button data-back-search aria-label="Back to sports"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><label class="queryField"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><input id="fixtureQuery" type="search" maxlength="80" placeholder="Search for team, league or sport" aria-label="Search for team, league or sport" autocomplete="off" enterkeyhint="search" autofocus></label></header>
 <div id="fixtureResults"></div>
-<button class="simLauncher" aria-label="Open Practice betslip" hidden></button>
+<button class="simLauncher" aria-label="Open Virtual betslip" hidden></button>
 </dialog>
 <dialog id="pendingDetails" aria-label="Football match details"></dialog>
 <script src="assets/js/match-slip.js?v=1"></script>
-<script src="assets/js/pending.js?v=practice-2"></script>
+<script src="assets/js/pending.js?v=virtual-3"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=8-winbc"></script>
-<script src="assets/js/sim-slip.js?v=practice-2"></script>
+<script src="assets/js/sim-slip.js?v=virtual-3"></script>
 <script src="assets/js/fixture-search.js?v=2"></script>
 <script src="assets/js/replay.js?v=2"></script>
 <script src="assets/js/booking.js?v=1"></script>
 <script src="assets/js/exhibition-prices.js?v=1"></script>
-<script src="assets/js/football.js?v=practice-2"></script>
+<script src="assets/js/football.js?v=virtual-3"></script>
 </body>
 </html>

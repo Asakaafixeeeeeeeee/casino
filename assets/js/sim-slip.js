@@ -47,7 +47,7 @@ function simulationSlip({esc,go}){
     $("simSubmit").disabled=locked||!ok;
     $( "simPay" ).textContent=locked||changed?"":"About to pay "+fixed(total||0)+" SIM";
     $("simLabel").textContent=locked?"Market locked":changed?"Accept new odds":"Place Bet";
-    $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Practice only";
+    $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Virtual - no cash";
     for(const p of list){
       const el=$("simPrice-"+p.fixture),price=quote(p);
       if(el)el.textContent=price==null?"Locked":price!==p.odds?fixed(p.odds)+" → "+fixed(price):fixed(price);
@@ -72,7 +72,7 @@ function simulationSlip({esc,go}){
     $("simExtras").innerHTML=fixtures.filter(f=>f.demo&&f.lines?.["1X2"]&&!picks.has(f.id)).slice(0,3).map(f=>{
       const price=f.lines["1X2"][0];
       return '<button '+attr(f,"1X2","Home",price)+'>'+esc(f.home_team)+' vs '+esc(f.away_team)+' &middot; Home @'+fixed(price)+'</button>';
-    }).join("")||"No more practice matches";
+    }).join("")||"No more virtual matches";
 
     $("simModes").querySelectorAll("button").forEach(b=>{
       b.disabled=b.dataset.mode==="System"&&count<3||b.dataset.mode==="Multiple"&&count<2;

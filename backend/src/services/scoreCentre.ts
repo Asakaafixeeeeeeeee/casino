@@ -10,11 +10,12 @@ function simulated(id:string,home:string,away:string,start:string,league:string,
     return (goal[0]-1)*60+Math.floor(60*(same.indexOf(goal)+1)/(same.length+1))<=seconds;
   }).map(([minute,team])=>({minute,team,kind:"GOAL"}));
   const score=(side:string)=>seconds<0?null:events.filter(e=>e.team===side).length;
-  return {id,league,home_team:home,away_team:away,starts_at:start,source:"simulation",country:"Practice",status,
+  return {id,league,home_team:home,away_team:away,starts_at:start,source:"simulation",country:"Virtual Football",status,
     home_score:score("home"),away_score:score("away"),events,seconds:Math.min(duration*60,Math.max(0,seconds)),markets:[]};
 }
 
 // A repeatable exhibition timeline keeps every viewer on the same score after a restart.
+import {transaction} from "./sportsFeed.js";
 import {AdminError} from "./admin.js";
 
 const epoch=Date.UTC(2026,11,23),dayMs=86400000;
@@ -30,7 +31,40 @@ function kickoffMinutes(){
   return times;
 }
 const times=kickoffMinutes();
-type Edit={n:number,home:string,away:string,league:string,starts_at:Date,published:boolean};
+type Control={events?:{team:string,minute:number,kind:string}[],held?:number,delay:number,ended?:boolean};
+async function directGame(db:Pool,n:number,actor:string,action:string){
+  await transaction(db,async c=>{
+    const defaultGame=exhibitions()[n-1]!;
+    await c.query(`INSERT INTO practice_edits(n,home,away,league,starts_at,published,updated_by)
+      VALUES ($1,$2,$3,$4,$5,true,$6) ON CONFLICT(n) DO NOTHING`,
+      [n,defaultGame.home_team,defaultGame.away_team,defaultGame.league,defaultGame.starts_at,actor]);
+    const row=(await c.query<Edit>("SELECT * FROM practice_edits WHERE n=$1 FOR UPDATE",[n])).rows[0]!;
+    const now=Date.now();
+    const game=exhibitions(now,[row])[n-1]!;
+    if(game.status!=="LIVE")throw new AdminError("not_live","Refresh the list. This game is not live.");
+    const state:Control=row.control??{delay:0};
+    if(action==="pause"&&!state.held)state.held=now;
+    else if(action==="resume"&&state.held){
+      state.delay+=now-state.held;
+      delete state.held;
+    }else if(action==="finish"){
+      state.held??=now;
+      state.ended=true;
+    }else if(action==="automatic")delete state.events;
+    else if(["home","away","undo-home","undo-away"].includes(action)){
+      const team=action.endsWith("home")?"home":"away";
+      const events=game.events.slice();
+      if(action.startsWith("undo")){
+        const i=events.map(e=>e.team).lastIndexOf(team);
+        if(i<0)throw new AdminError("no_goal","There is no goal to remove.");
+        events.splice(i,1);
+      }else events.push({team,kind:"GOAL",minute:Math.floor(game.seconds/60)+1});
+      state.events=events;
+    }else throw new AdminError("invalid_action","Refresh and try again.");
+    await c.query("UPDATE practice_edits SET control=$2,updated_by=$3,updated_at=now() WHERE n=$1",[n,state,actor]);
+  });
+}
+type Edit={control?:Control,n:number,home:string,away:string,league:string,starts_at:Date,published:boolean};
 export function exhibitions(now=Date.now(),edits:Edit[]=[]){
   const byNumber=new Map(edits.map(e=>[e.n,e]));
   return fixtures.map((original,index)=>{
@@ -43,7 +77,15 @@ export function exhibitions(now=Date.now(),edits:Edit[]=[]){
     for(let minute=1;minute<=90;minute++){
       if(random()<0.029)goals.push([minute,random()<0.53?"home":"away"]);
     }
-    return {...simulated("practice-"+n,home,away,start,league,goals,now),
+    const state=edit?.control;
+    const row=simulated("practice-"+n,home,away,start,league,goals,(state?.held??now)-(state?.delay??0));
+    if(state?.events){
+      row.events=state.events;
+      row.home_score=row.events.filter(e=>e.team==="home").length;
+      row.away_score=row.events.length-row.home_score;
+    }
+    if(state?.ended)row.status="FINISHED";
+    return {...row,running:!state?.held,manual:!!state?.events,
       n,published:edit?.published??true,simulated:true,practiceIndex:index,
       home_team_logo:"/api/football/crests/"+(2*n-1)+".svg?v=3",away_team_logo:"/api/football/crests/"+(2*n)+".svg?v=3"};
   });
@@ -53,7 +95,7 @@ export function publicExhibitions(now=Date.now()){
 }
 
 export async function practiceList(db:Pool,admin=false,now=Date.now()){
-  const edits=await db.query<Edit>("SELECT n,home,away,league,starts_at,published FROM practice_edits")
+  const edits=await db.query<Edit>("SELECT n,home,away,league,starts_at,published,control FROM practice_edits")
     .catch(error=>{if(error.code==="42P01")return {rows:[]};throw error;});
   return exhibitions(now,edits.rows).filter(f=>admin||f.published);
 }
@@ -62,7 +104,9 @@ export async function editPractice(db:Pool,actor:string,b:Record<string,unknown>
   const n=Number(b.n);
   const invalid=()=>new AdminError("invalid_control","Check the fixture number, teams, league and Ghana kickoff time.");
   if(!Number.isInteger(n)||n<1||n>fixtures.length)throw invalid();
-  if(b.reset===true){
+  if(typeof b.action==="string"){
+    await directGame(db,n,actor,b.action);
+  }else if(b.reset===true){
     await db.query("DELETE FROM practice_edits WHERE n=$1",[n]);
   }else{
     const name=(v:unknown)=>{
@@ -74,6 +118,7 @@ export async function editPractice(db:Pool,actor:string,b:Record<string,unknown>
     if(!Number.isFinite(start.getTime())||typeof b.published!=="boolean"||home.toLowerCase()===away.toLowerCase())throw invalid();
     await db.query(`INSERT INTO practice_edits(n,home,away,league,starts_at,published,updated_by)
       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(n) DO UPDATE SET home=excluded.home,away=excluded.away,
+      control=CASE WHEN practice_edits.starts_at=excluded.starts_at THEN practice_edits.control END,
       league=excluded.league,starts_at=excluded.starts_at,published=excluded.published,updated_by=excluded.updated_by,updated_at=now()`,
       [n,home,away,league,start,b.published,actor]);
   }
@@ -102,7 +147,7 @@ export async function scoreCentre(db:Pool){
   }
   return {now,provider:page.provider.status,feedMessage:page.provider.message,fixtures:rows.map(f=>({
     id:f.source==="provider"&&f.competitionId&&f.provider_id?"feed-"+f.provider_id:f.id,
-    source:f.source,published:f.published,league:f.league,country:f.country,starts_at:f.starts_at,status:f.status,
+    running:f.running,source:f.source,published:f.published,league:f.league,country:f.country,starts_at:f.starts_at,status:f.status,
     home_team:f.home_team,away_team:f.away_team,home_team_logo:f.home_team_logo,away_team_logo:f.away_team_logo,
     home_score:f.status==="SCHEDULED"?null:f.home_score,away_score:f.status==="SCHEDULED"?null:f.away_score,
     minute:f.minute??(f.seconds==null?null:Math.floor(f.seconds/60)),events:f.events||[]

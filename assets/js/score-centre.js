@@ -9,9 +9,9 @@
   const live=f=>["LIVE","HALF_TIME"].includes(f.status);
   const time=f=>new Date(f.starts_at).toISOString().slice(11,16);
   const date=f=>new Date(f.starts_at).toLocaleDateString("en-GB",{month:"short",day:"numeric",timeZone:"UTC"});
-  const stamp=f=>f.status==="SCHEDULED"?time(f):f.status==="FINISHED"?"FT":f.status==="HALF_TIME"?"HT":live(f)?(f.minute==null?"LIVE":f.minute+"′"):f.status.replaceAll("_"," ");
+  const stamp=f=>f.status==="LIVE"&&f.running===false?"Paused":f.status==="SCHEDULED"?time(f):f.status==="FINISHED"?"FT":f.status==="HALF_TIME"?"HT":live(f)?(f.minute==null?"LIVE":f.minute+"′"):f.status.replaceAll("_"," ");
   const goal=(f,side)=>f[side+"_score"]??"";
-  const src=f=>f.source==="simulation"?(f.published===false?"Practice (hidden)":"Practice"):f.source==="custom"?(f.published?"WinB admin":"Unpublished"):"Provider";
+  const src=f=>f.source==="simulation"?(f.published===false?"Virtual Football (hidden)":"Virtual Football"):f.source==="custom"?(f.published?"WinB admin":"Unpublished"):"Provider";
   const badge=f=>`<span class="badge ${esc(f.source)}">${src(f)}</span>`;
   const bell='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM9 20q3 4 6 0M12 1v2"/></svg>';
   function crest(f,side){
@@ -51,7 +51,7 @@
     }
     const content=Array.from(groups.values(),group=>{
       const first=group[0];
-      return `<div class="group"><div class="top"><strong>${esc([first.country==="Practice"?"":first.country,first.league].filter(Boolean).join(" · "))}</strong>${badge(first)}</div>`+
+      return `<div class="group"><div class="top"><strong>${esc([first.country==="Virtual Football"?"":first.country,first.league].filter(Boolean).join(" · "))}</strong>${badge(first)}</div>`+
         group.map(f=>`<div class="row ${selected===f.id?"active":""}"><button class="game" data-match="${esc(f.id)}">
         <span class="time ${live(f)?"live":""}">${date(f)}<br>${esc(stamp(f))}</span>
         ${["home","away"].map(s=>`<span class="team">${crest(f,s)}${esc(f[s+"_team"])}<b>${esc(goal(f,s))}</b></span>`).join("")}</button>${actions(f)}</div>`).join("")+"</div>";
