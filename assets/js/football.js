@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?" | Virtual":""}${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?'<a class="markedFlag" href="terms.html#marked-football" aria-label="Fictional match rules">^&gt;</a>':""}${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -231,6 +231,7 @@
   $("closeSlip").onclick=()=>{inMatch.close();$("slip").classList.remove("visible");};
   document.addEventListener("click",e=>{
     if(e.target.closest("[data-more-fixtures]")){limit+=50;render();return;}
+    if(e.target.closest(".markedFlag"))return;
     const row=e.target.closest("[data-details]");
     if(row&&!e.target.closest("[data-pick]"))return details.open(row.dataset.details);
     const b=e.target.closest("button");
@@ -343,6 +344,7 @@
         data=board.data;
         for(const f of data.fixtures)if(f.source==="simulation"){
           f.simulated=true;
+          f.country="^>";
           f.markets=window.exhibitionMarkets(f);
         }
       }

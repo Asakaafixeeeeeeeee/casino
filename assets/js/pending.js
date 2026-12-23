@@ -104,7 +104,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
     current=f;category="All";panel="Markets";
     signature=JSON.stringify(f);
     box.innerHTML=`<header><button data-action="back" aria-label="Back">‹</button><strong>${esc(f.home_team)} vs ${esc(f.away_team)}</strong><a href="sports.html" aria-label="Sports home">⌂</a></header>
-      <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"Virtual - no cash":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
+      <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"^&gt; Fictional / No cash":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
       <div>${esc([f.country,f.league].filter(Boolean).join(" · "))}</div>
       <div class="versus">${badge(f,"home")}<div>${esc(localTime(f,{weekday:"short",month:"short",day:"numeric"}))}<strong>${esc(localTime(f,{hour:"numeric",minute:"2-digit"}))}</strong></div>${badge(f,"away")}</div>
       <small>ID ${esc(f.id)} · Ghana time${f.markets?.some(m=>m.estimate)?" | WINBCASINO estimates only":""}</small></div>

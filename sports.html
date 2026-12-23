@@ -33,6 +33,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
+.markedInfo{display:block;font:500 13px/1.5 system-ui;color:#ffcf50;padding:9px 12px;background:#191a20}
+.sports .game a.markedFlag{display:inline-block;padding:1px 7px;color:#ffcf50;font-weight:800;text-decoration:none}
 html:has(body.sports){overflow-x:clip;overscroll-behavior-x:none}
 body.sports :is(#book,#board,#matches,.schedule,.game,.teams,.hub){min-width:0;max-width:100%}
 body.sports :is(.tiles,.quick,.hotRow,#featured,.strip,#markets,#leagues){overscroll-behavior-x:contain;scroll-snap-type:none}
@@ -61,7 +63,7 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
 <a href="games.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0ZM7 12h.2m4.8 0h.2m4.8 0h.2"/></svg>More</a>
 </nav>
 <div class="quick"><button data-view="today">Today's<br>football</button><button data-view="hours">Football in<br>next 3 hours</button><button data-competition="England">England<br>Premier League</button><button data-competition="Spain">Spain<br>La Liga</button></div>
-<nav class="hotRow"><a href="#featured">Hot</a><button data-view="all">Matches</button><a href="games.html">Games</a><button data-view="simulations">Virtual Football</button><button data-view="results">Results</button><button id="sportsAlerts">Alerts</button><button id="inlineSlip">Betslip <span class="count">0</span></button><button data-view="open">Open Bets</button></nav>
+<nav class="hotRow"><a href="#featured">Hot</a><button data-view="all">Matches</button><a href="games.html">Games</a><button data-view="simulations" aria-label="Fictional football">^&gt; Football</button><button data-view="results">Results</button><button id="sportsAlerts">Alerts</button><button id="inlineSlip">Betslip <span class="count">0</span></button><button data-view="open">Open Bets</button></nav>
 <div class="slideControls"><button id="prevGame" aria-label="Previous games">&#8249;</button><button id="nextGame" aria-label="Next games">&#8250;</button></div>
 <div id="featured">
 <a href="goal.html"><img src="assets/img/thumbs/volta-goal.webp" alt=""><small>WINBCASINO &nbsp; / &nbsp; FOOTBALL</small><strong>Goal</strong><span>View game &rarr;</span></a>
@@ -82,7 +84,7 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
   <strong>Scripted replays</strong> · Scheduled goals, no betting or payouts
   <div></div>
 </section>
-<button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
+<button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><a class="markedInfo" href="terms.html#marked-football">^&gt; Fictional matches / Admins can change scores / No cash</a><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
 </section>
 <button id="desktopSim" hidden></button>
 <section id="slip"><h2>Betslip <span class="count">0</span><button id="closeSlip" aria-label="Close betslip">&times;</button></h2>
@@ -96,22 +98,22 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
 <a href="me.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0Z"/></svg>Me</a>
 </nav>
 <button id="showSlip" aria-controls="slip">Betslip <span class="count">0</span></button>
-<button class="simLauncher" aria-label="Open Virtual betslip" hidden></button>
-<dialog id="simSheet" aria-label="Virtual betslip">
+<button class="simLauncher" aria-label="Open points-only betslip" hidden></button>
+<dialog id="simSheet" aria-label="points-only betslip">
 <header>
-<div class="simTop"><span><b id="simCount"></b> <span class="simSwitch">REAL <b>SIM</b></span></span>
+<div class="simTop"><span><b id="simCount"></b> <span class="simSwitch"><b>^&gt; Points</b></span></span>
 <button id="simClose" aria-label="Collapse betslip"><svg width="22" height="14" viewBox="0 0 22 14"><path d="M2 2l9 9 9-9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-<span>GHS <span id="simTotal"></span></span></div>
+<span>Points <span id="simTotal"></span></span></div>
 <div class="simTools"><button id="simPins"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M9 3h10l-3 3 1 6 3 3H5l3-4 1-8M12 15v7"/></svg> My Pins</button><span><button id="simClear" aria-label="Clear selections"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 4h20M6 4V1h8v3M3 6v14h14V6M7 10l6 6m0-6-6 6"/></svg></button><button id="simSettings" aria-label="Stake settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M2 6h5m4 0h11M2 18h11m4 0h5M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button></span></div>
 <div id="simModes"><button data-mode="Singles">Single</button><button data-mode="Multiple">Multiple</button><button data-mode="System">System</button></div>
 </header>
 <section class="simBody">
 <label id="simPrefs" hidden><input type="checkbox" id="simRemember"> Keep stake for next SIM bet</label>
-<div id="simLegs"></div>
+<a class="markedInfo" href="terms.html#marked-football">^&gt; Fictional matches. Admins can edit scores. No cash payout.</a><div id="simLegs"></div>
 <details><summary>More football picks</summary><div id="simExtras"></div></details>
 <small id="simHint" role="status"></small>
 <footer>
-<label><span id="simUnit"></span><span>GHS <input id="simAmount" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" placeholder="0.00" value="1"></span></label>
+<label><span id="simUnit"></span><span>Points <input id="simAmount" type="number" min="0.01" max="10000" step="0.01" inputmode="decimal" placeholder="0.00" value="1"></span></label>
 <div><span id="simOddsLabel"></span><span id="simOdds"></span></div>
 <div>Max Bonus <span>0.00</span></div>
 <div class="simPayout">Potential Win <b id="simWin"></b></div>
@@ -125,18 +127,18 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
 <dialog id="fixtureSearch" aria-label="Search football">
 <header><button data-back-search aria-label="Back to sports"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><label class="queryField"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><input id="fixtureQuery" type="search" maxlength="80" placeholder="Search for team, league or sport" aria-label="Search for team, league or sport" autocomplete="off" enterkeyhint="search" autofocus></label></header>
 <div id="fixtureResults"></div>
-<button class="simLauncher" aria-label="Open Virtual betslip" hidden></button>
+<button class="simLauncher" aria-label="Open points-only betslip" hidden></button>
 </dialog>
 <dialog id="pendingDetails" aria-label="Football match details"></dialog>
 <script src="assets/js/match-slip.js?v=1"></script>
-<script src="assets/js/pending.js?v=virtual-3"></script>
+<script src="assets/js/pending.js?v=marked-1"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=8-winbc"></script>
-<script src="assets/js/sim-slip.js?v=virtual-3"></script>
+<script src="assets/js/sim-slip.js?v=marked-1"></script>
 <script src="assets/js/fixture-search.js?v=2"></script>
 <script src="assets/js/replay.js?v=2"></script>
 <script src="assets/js/booking.js?v=1"></script>
 <script src="assets/js/exhibition-prices.js?v=1"></script>
-<script src="assets/js/football.js?v=virtual-3"></script>
+<script src="assets/js/football.js?v=marked-1"></script>
 </body>
 </html>

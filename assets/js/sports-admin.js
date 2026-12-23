@@ -7,10 +7,10 @@
   const desk=document.createElement("details");
   desk.className="deskCard";
   root.before(desk);
-  desk.innerHTML=`<summary>Virtual Football - 200 games</summary>
+  desk.innerHTML=`<summary>^> Football - 200 games</summary>
     <div data-live></div><p>Ghana time. Editing a score switches off automatic goals for that match. Changing kickoff resets live controls.</p>
     <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
-    <select aria-label="Virtual fixture" style="width:100%"></select>
+    <select aria-label="Marked fixture" style="width:100%"></select>
     <form style="display:grid;gap:10px">
       <label>Home<input required maxlength="100" name="home"></label>
       <label>Away<input required maxlength="100" name="away"></label>
@@ -27,7 +27,7 @@
   let writing=false,version=0;
   function drawLive(){
     const live=games.filter(g=>g.status==="LIVE");
-    desk.querySelector("summary").textContent="Virtual Football - "+live.length+" live / "+games.length+" games";
+    desk.querySelector("summary").textContent="^> Football - "+live.length+" live / "+games.length+" games";
     if(live.some(g=>!pins.querySelector(`[data-number="${g.n}"]`)))desk.open=true;
     const html=live.map(g=>`<section class="deskCard" data-number="${g.n}">
       <strong>${g.running?"LIVE":"PAUSED"} - ${Math.floor(g.seconds/60)}' - ${g.manual?"Manual score":"Automatic score"} ${g.published?"":"(hidden)"}</strong>
@@ -46,7 +46,7 @@
     if(!button||writing)return;
     const action=button.dataset.op,n=Number(button.closest("[data-number]").dataset.number);
     if(action==="edit"){search.value="";optionsForGames();picker.value=n;selectGame();picker.scrollIntoView({block:"center"});return;}
-    if(action==="finish"&&!confirm("End this virtual match at the current score?"))return;
+    if(action==="finish"&&!confirm("End this fictional match at the current score?"))return;
     if(action==="automatic"&&!confirm("Replace manual goals with the automatic score and timeline?"))return;
     void requestPractice({n,action});
   };
@@ -92,7 +92,7 @@
     try{
     msg.textContent=body?"Saving...":"Loading...";
     const response=await api("/football/practice",body);
-    if(!response.ok){msg.textContent=response.data?.message||"Could not access virtual fixtures.";return;}
+    if(!response.ok){msg.textContent=response.data?.message||"Could not access marked fixtures.";return;}
     games=response.data;
     drawLive();
     if(body?.action){msg.textContent="Live match updated.";return;}
