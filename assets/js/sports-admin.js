@@ -4,120 +4,6 @@
   root.className="matchDesk";
   const providerCard=panel.firstElementChild;
   providerCard.after(root);
-  const desk=document.createElement("details");
-  desk.className="fixtureDesk";
-  panel.prepend(desk);
-  desk.innerHTML=`<summary>~ Football - 200 games</summary>
-    <div data-live></div><p>Ghana time. Editing a score switches off automatic goals for that match. Changing kickoff resets live controls.</p>
-    <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
-    <label>Choose fixture<select aria-label="Marked fixture"></select></label>
-    <p class="fixtureName"></p>
-    <form style="display:grid;gap:10px">
-      <label>Home<input required maxlength="100" name="home"></label>
-      <label>Away<input required maxlength="100" name="away"></label>
-      <label>League<input required maxlength="100" name="league"></label>
-      <label>Kickoff (GMT)<input type="datetime-local" required name="kickoff"></label>
-      <button type="button" data-today>Move to today</button>
-      <label class="publish"><input type="checkbox" name="published"> Show on Sports</label>
-      <button type="submit">Save fixture</button><button type="button" data-restore>Restore original fixture</button>
-    </form><p role="status"></p>`;
-  const search=desk.querySelector("input"),picker=desk.querySelector("select"),markedEditor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
-  const fields=markedEditor.elements;
-  let games=[];
-  const pins=desk.querySelector("[data-live]");
-  let writing=false,version=0;
-  function drawLive(){
-    const live=games.filter(g=>g.status==="LIVE");
-    desk.querySelector("summary").innerHTML='~'+" Football - "+live.length+" live / "+games.length+" games";
-
-    const html=live.map(g=>`<section class="deskCard" data-number="${g.n}">
-      <strong>${g.running?"LIVE":"PAUSED"} - ${Math.floor(g.seconds/60)}' - ${g.manual?"Manual score":"Automatic score"} ${g.published?"":"(hidden)"}</strong>
-      <p>${esc(g.home_team)} <b>${g.home_score} - ${g.away_score}</b> ${esc(g.away_team)}</p>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button type="button" data-op="home">Home +1</button><button type="button" data-op="undo-home" ${g.home_score?"":"disabled"}>Home -1</button>
-      <button type="button" data-op="away">Away +1</button><button type="button" data-op="undo-away" ${g.away_score?"":"disabled"}>Away -1</button>
-      <button type="button" data-op="${g.running?"pause":"resume"}">${g.running?"Pause":"Resume"}</button>
-      ${g.manual?'<button type="button" data-op="automatic">Restore automatic score</button>':""}
-      <button type="button" data-op="finish">End match</button><button type="button" data-op="edit">Edit fixture</button>
-      </div></section>`).join("");
-    if(pins.dataset.key!==html){pins.innerHTML=html;pins.dataset.key=html;}
-    syncList();
-  }
-  pins.onclick=e=>{
-    const button=e.target.closest("[data-op]");
-    if(!button||writing)return;
-    const action=button.dataset.op,n=Number(button.closest("[data-number]").dataset.number);
-    if(action==="edit"){desk.open=true;search.value="";optionsForGames();picker.value=n;selectGame();picker.scrollIntoView({block:"center"});return;}
-    if(action==="finish"&&!confirm("End this fictional match at the current score?"))return;
-    if(action==="automatic"&&!confirm("Replace manual goals with the automatic score and timeline?"))return;
-    void requestPractice({n,action});
-  };
-  async function pollLive(){
-    if(writing||document.hidden||panel.hidden)return;
-    const v=version;
-    const res=await api("/football/practice");
-    if(v!==version||!res.ok)return;
-    games=res.data;
-    if(!picker.options.length&&!search.value)optionsForGames();
-    drawLive();
-  }
-  let polling=false;
-  const watch=setInterval(async()=>{
-    if(!desk.isConnected)return clearInterval(watch);
-    if(polling)return;
-    polling=true;
-    try{await pollLive();}finally{polling=false;}
-  },3000);
-  desk.open=false;
-
-  function selectGame(){
-    const game=games.find(f=>f.n===Number(picker.value));
-    desk.querySelector(".fixtureName").textContent=game?game.home_team+" vs "+game.away_team:search.value?"No fixtures found":"";
-    markedEditor.hidden=!game;
-    markedEditor.style.display=game?"grid":"none";
-    if(!game)return;
-    fields.home.value=game.home_team;
-    fields.away.value=game.away_team;
-    fields.league.value=game.league;
-    fields.kickoff.value=game.starts_at.slice(0,16);
-    fields.published.checked=game.published;
-  }
-  function optionsForGames(){
-    picker.replaceChildren();
-    for(const f of games){
-      const label=[f.n,f.starts_at.slice(5,10),f.home_team+" vs "+f.away_team,f.league,f.published?"":"Hidden"].join(" ");
-      if((label+" "+f.starts_at).toLowerCase().includes(search.value.trim().toLowerCase()))picker.add(new Option("#"+f.n+" / "+f.starts_at.slice(0,16).replace("T"," ")+" GMT",f.n));
-    }
-    selectGame();
-  }
-  async function requestPractice(body){
-    if(writing)return;
-    writing=true;version++;
-    try{
-    msg.textContent=body?"Saving...":"Loading...";
-    const response=await api("/football/practice",body);
-    if(!response.ok){if(body?.action)flash("error",response.data?.message||"Score update failed.");msg.textContent=response.data?.message||"Could not access marked fixtures.";return;}
-    games=response.data;
-    drawLive();
-    if(body?.action){msg.textContent="Live match updated.";return;}
-    search.value="";
-    optionsForGames();
-    if(body){picker.value=body.n;selectGame();current=games.find(g=>g.n===body.n)?.id;selectedByAdmin=true;syncList();}
-    msg.textContent=body?"Fixture saved.":games.length+" games";
-    }finally{writing=false;}
-  }
-  selectGame();
-  desk.ontoggle=()=>{if(desk.open&&!picker.options.length&&!search.value)void requestPractice();};
-  search.oninput=optionsForGames;
-  picker.onchange=selectGame;
-  desk.querySelector("[data-today]").onclick=()=>{fields.kickoff.value=new Date().toISOString().slice(0,10)+fields.kickoff.value.slice(10);};
-  desk.querySelector("[data-restore]").onclick=()=>{if(confirm("Restore this fixture to its original schedule and publish it?"))void requestPractice({n:Number(picker.value),reset:true});};
-  markedEditor.onsubmit=e=>{
-    e.preventDefault();
-    void requestPractice({n:Number(picker.value),home:fields.home.value,away:fields.away.value,league:fields.league.value,
-      starts_at:fields.kickoff.value+":00Z",published:fields.published.checked});
-  };
-
   // Keep replay inputs outside the form that publishes fixtures.
   const replay=document.createElement('details');
   replay.className='replayEditor';
@@ -316,14 +202,12 @@
   }
   let selectedByAdmin=false;
   function ordered(){
-    const today=new Date().toISOString().slice(0,10);
     const rank=m=>{
       const active=m.status==="LIVE"||m.status==="HALF_TIME";
-      if(m.marked&&m.published&&m.starts_at.slice(0,10)===today&&(active||m.status==="SCHEDULED"))return active?0:1;
       if(active)return 2;
       return m.status==="SCHEDULED"?3:4;
     };
-    return [...store.matches,...games.map(g=>({...g,marked:true,home:g.home_team,away:g.away_team}))]
+    return [...store.matches]
       .sort((a,b)=>rank(a)-rank(b)||(rank(a)===4?-1:1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
   }
   function syncList(){
@@ -331,10 +215,10 @@
     const matches=ordered();
     const list=root.querySelector(".fixtureList");
     const before=current;
-    if(!matches.some(m=>m.id===current)||(!selectedByAdmin&&!draft&&!busy&&games.find(g=>g.id===current)?.status!=="FINISHED"))current=matches[0]?.id;
+    if(!matches.some(m=>m.id===current)||(!selectedByAdmin&&!draft&&!busy))current=matches[0]?.id;
     list.previousElementSibling.querySelector("b").textContent=matches.length;
     const markup=matches.map(m=>`<button type="button" data-fixture="${esc(m.id)}" aria-pressed="${m.id===current}">
-      <span>${m.marked?"~ ":""}${esc(m.league)} &middot; ${kickoff(m)}${m.marked&&!m.published?" (hidden)":""}</span>${badge(m)}
+      <span>${esc(m.league)} &middot; ${kickoff(m)}</span>${badge(m)}
       <strong>${esc(m.home)} v ${esc(m.away)}</strong><b>${m.status==="SCHEDULED"?"Edit":esc(m.home_score)+" : "+esc(m.away_score)}</b></button>`).join("");
     if(list.lastMarkup!==markup){
       const top=list.scrollTop;
@@ -342,17 +226,7 @@
       list.lastMarkup=markup;
       list.scrollTop=top;
     }
-    if(before!==current||games.some(g=>g.id===current))draw();
-  }
-  function showMarked(g,tools){
-    const card=pins.querySelector('[data-number="'+g.n+'"]');
-    const html=`<div class="deskBar"><h3>Match controls</h3>${badge(g)}</div>
-      <div class="scorePanel"><small>~ ${esc(g.league)} &middot; ${kickoff(g)} GMT</small>
-      <div><strong>${esc(g.home_team)}</strong><b>${g.status==="SCHEDULED"?"Pending":esc(g.home_score)+" : "+esc(g.away_score)}</b><strong>${esc(g.away_team)}</strong></div>
-      <b>${g.status==="LIVE"?Math.floor(g.seconds/60)+" min &middot; ":""}${esc(status(g))}</b></div>
-      <div data-number="${g.n}">${card?'<p>'+(g.manual?'Manual score':'Automatic score')+'</p>'+card.querySelector('div').outerHTML:'<button type="button" class="btn" data-op="edit">Edit fixture</button>'}</div>`;
-    if(tools.lastMarked!==html){tools.innerHTML=html;tools.lastMarked=html;tools.querySelectorAll("[data-op]").forEach(b=>{b.className="btn";b.style.flex="1 1 42%";});}
-    tools.onclick=pins.onclick;
+    if(before!==current)draw();
   }
   async function load(background=false){
     const request=++revision;
@@ -412,9 +286,6 @@
   function draw(){
     const m=store.matches.find(f=>f.id===current);
     const tools=root.querySelector("#sportsTools");
-    const marked=games.find(g=>g.id===current);
-    if(marked)return showMarked(marked,tools);
-    tools.onclick=null;tools.lastMarked="";
     if(!m){tools.innerHTML="<p>No matches yet.</p>";return;}
     const lines=store.lines.filter(l=>l.fixture_id===current);
     const events=store.events.filter(e=>e.fixture_id===current);
@@ -545,5 +416,5 @@
     if(!root.isConnected)return clearInterval(reload);
     if(!editing()&&store&&Date.now()-store.loaded>15000)load(true);
   },5000);
-  await Promise.all([load(),pollLive()]);
+  await load();
 };

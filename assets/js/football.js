@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?'<a class="markedFlag" href="terms.html#marked-football" aria-label="Fictional match rules">~</a>':""}${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -184,7 +184,7 @@
   }
   let lastSchedule="";
   function render(){
-    const rows=data.fixtures.filter(f=>!f.demo&&(!f.simulated||f.source==="simulation")&&!/^(demo-|sim-)/i.test(f.id)&&!["WIN B QA","MoolreBet QA","WINBCASINO QA"].includes(f.league));
+    const rows=data.fixtures.filter(f=>!f.demo&&!f.simulated&&!/^(demo-|sim-)/i.test(f.id)&&!["WIN B QA","MoolreBet QA","WINBCASINO QA"].includes(f.league));
     const mine = ["open","history"].includes(view);
     window.showScriptedReplays(data.replays||[],view==='all'&&!competition&&!league&&!$('search').value);
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
@@ -194,7 +194,7 @@
 
     $("markets").style.display = mine?"none":"flex";
     const feed=rows;
-    sim.update(feed,feed.some(f=>f.source==="simulation"));
+    sim.update(feed,false);
     details.update(feed);
     updateSearch(feed,data.enabled!==undefined);
     $("soonCount").textContent=feed.filter(f=>f.status==="SCHEDULED").length;
@@ -204,14 +204,13 @@
     $("ticketList").hidden=!mine;
     const openButton=document.querySelector('.dock [data-view="open"]');
     openButton.dataset.total=tickets.open.length||"";
-    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:sim.tickets(),demo:false,visible:mine,signed:!!U.session.get(),error:ticketError});
+    if(mine||$("ticketList").childElementCount)listTickets({view,tickets,simRows:[],demo:false,visible:mine,signed:!!U.session.get(),error:ticketError});
     if(mine)return;
     const tabs = [...new Set(["1X2","Double Chance","Over/Under 2.5","BTTS",...rows.filter(f=>!f.simulated).flatMap(f=>(f.markets||[]).map(m=>m.key))])];
     updateStrip("markets",tabs.map(k=>`<button data-market="${esc(k)}" class="${market===k?"on":""}">${esc(k)}</button>`).join(""));
     const groups = new Map();
     const upcoming=[];
     for(const f of feed){
-      if(view==="simulations"&&f.source!=="simulation")continue;
       if(competition && !(competition==="England" ? /premier league/i.test(f.league) && (!f.country || /england/i.test(f.country)) : /la liga|laliga/i.test(f.league))) continue;
       if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
       const pending=f.status==="SCHEDULED";
@@ -256,7 +255,7 @@
   $("closeSlip").onclick=()=>{inMatch.close();$("slip").classList.remove("visible");};
   document.addEventListener("click",e=>{
     if(e.target.closest("[data-more-fixtures]")){limit+=50;render();return;}
-    if(e.target.closest(".markedFlag"))return;
+
     const row=e.target.closest("[data-details]");
     if(row&&!e.target.closest("[data-pick]"))return details.open(row.dataset.details);
     const b=e.target.closest("button");
@@ -367,11 +366,7 @@
       const [board,my]=await Promise.all([api(""),U.session.get()?api("/bets"):null]);
       if(board.ok){
         data=board.data;
-        for(const f of data.fixtures)if(f.source==="simulation"){
-          f.simulated=true;
-          f.country="~";
-          f.markets=window.exhibitionMarkets(f);
-        }
+        data.fixtures=data.fixtures.filter(f=>!String(f.id).startsWith("practice-"));
       }
       ticketError=!!my&&!my.ok;
       if(my?.ok)tickets=my.data;

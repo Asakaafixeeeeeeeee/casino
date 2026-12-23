@@ -1,5 +1,4 @@
-import {practiceList,scoreCentre} from "../services/scoreCentre.js";
-import {clubCrest} from "../services/clubCrests.js";
+import {scoreCentre} from "../services/scoreCentre.js";
 import {bookingRouter} from "./bookings.js";
 import { authenticate,requireUser } from "../middleware/authenticate.js";
 import { placeSports,sportsTickets,acknowledge,cashOut } from "../services/sportsBets.js";
@@ -17,13 +16,6 @@ export function footballRouter(db: Pool): Router {
       res.json(board);
     }catch(error){next(error);}
   });
-  router.get("/crests/:id.svg",(req,res)=>{
-    const svg=clubCrest(Number(req.params.id));
-    if(!svg){res.sendStatus(404);return;}
-    res.setHeader("Cache-Control","public,max-age=604800");
-    res.setHeader("Cross-Origin-Resource-Policy","cross-origin");
-    res.type("image/svg+xml").send(svg);
-  });
   router.use("/bookings",bookingRouter(db));
   router.get("/teams/:id/logo", async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -40,7 +32,7 @@ export function footballRouter(db: Pool): Router {
     try {
       res.setHeader("Cache-Control", "no-store");
       const board=await footballPage(db);
-      res.json({...board,fixtures:board.enabled?[...board.fixtures,...await practiceList(db)]:[]});
+      res.json({...board,fixtures:board.enabled?board.fixtures:[]});
     } catch (error) {
       next(error);
     }
