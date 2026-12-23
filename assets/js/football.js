@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?'<a class="markedFlag" href="terms.html#marked-football" aria-label="Fictional match rules"><span style="display:inline-block;background:#ffcf50;color:#000;font:bold 17px/18px system-ui;padding:0 4px;border-radius:5px;text-align:center">~</span></a>':""}${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?'<a class="markedFlag" href="terms.html#marked-football" aria-label="Fictional match rules">~</a>':""}${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
