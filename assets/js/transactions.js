@@ -44,7 +44,7 @@
       "</span>" +
       '<span class="txr-end"><b class="' + (dep ? "in" : "out") + '">' + (dep ? "+ " : "− ") + U.money(t.amount) + "</b>" +
       '<span class="tx-badge ' + tone + '">' + label + "</span>" +
-      (!dep && ["success","failed"].includes(t.status) ? '<button type="button" style="padding:9px 4px;color:var(--gold,#ffca40);background:transparent;border:0" data-visibility="'+U.esc(t.ref)+'">'+(hidden?"Restore":"Remove")+'</button>' : "") +
+      (!dep && ["success","failed"].includes(t.status) ? '<button type="button" style="padding:9px 4px;color:var(--gold,#ffca40);background:transparent;border:0" data-visibility="'+U.esc(t.ref)+'">'+(hidden?"Restore":"Delete")+'</button>' : "") +
       "</span></div>";
   }
 
@@ -67,7 +67,8 @@
         html += '<h2 class="txr-day">' + label + '</h2><div class="txr-group">';
         day = label;
       }
-      html += row(t);
+      const swipe=!hidden&&t.kind==="withdrawal"&&["success","failed"].includes(t.status);
+      html += swipe ? '<div class="txr-swipe"><span aria-hidden="true">Delete</span>'+row(t)+'</div>' : row(t);
     });
     list.innerHTML = html + "</div>";
   }
@@ -120,11 +121,48 @@
     document.querySelectorAll("[data-kind]").forEach(b=>b.disabled=hidden);
     load();
   };
-  list.addEventListener("click",async event=>{
-    const btn=event.target.closest("[data-visibility]");
+  let drag;
+  function resetDrag(){
+    if(!drag)return;
+    drag.row.style.transform="";
+    drag.row.style.transition="";
+    drag=null;
+  }
+  list.addEventListener("pointerdown",e=>{
+    resetDrag();
+    if(busy||hidden||!e.isPrimary||e.button!==0)return;
+    const row=e.target.closest(".txr-swipe .txr-row");
+    if(!row)return;
+    drag={row,id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(110,row.clientWidth*.32)};
+  });
+  list.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=drag.x-e.clientX,dy=Math.abs(e.clientY-drag.y);
+    if(!drag.active){
+      if(Math.max(Math.abs(dx),dy)<10)return;
+      if(dx<dy*1.5||dx<=0)return resetDrag();
+      drag.active=true;
+      drag.row.setPointerCapture(e.pointerId);
+      drag.row.style.transition="none";
+    }
+    drag.row.style.transform="translateX(-"+Math.max(0,Math.min(dx,drag.limit+36))+"px)";
+  });
+  list.addEventListener("pointerup",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const {row,x,y,active,limit}=drag;
+    resetDrag();
+    if(!active)return;
+    const dx=x-e.clientX;
+    if(dx>=limit&&dx>Math.abs(y-e.clientY)*1.25&&row.isConnected&&!hidden)
+      changeVisibility(row.querySelector("[data-visibility]"),true);
+  });
+  list.addEventListener("pointercancel",resetDrag);
+  list.addEventListener("lostpointercapture",e=>{if(drag?.row===e.target)resetDrag();});
+  list.addEventListener("click",event=>changeVisibility(event.target.closest("[data-visibility]"),false));
+  async function changeVisibility(btn,swiped){
     if(!btn||busy)return;
     const ref=btn.dataset.visibility;
-    if(!hidden&&!confirm("Remove withdrawal "+ref.slice(0,8).toUpperCase()+" from your history? You can restore it under Hidden withdrawals. Your balance and the official record stay unchanged."))return;
+    if(!swiped&&!hidden&&!confirm("Remove withdrawal "+ref.slice(0,8).toUpperCase()+" from your history? You can restore it under Hidden withdrawals. Your balance and the official record stay unchanged."))return;
     busy=true;toggle.disabled=true;btn.disabled=true;
     try{
       const r=await U.paymentApi("/api/user/transactions/visibility",{body:{ref,hidden:!hidden,idempotency_key:crypto.randomUUID()}});
@@ -134,6 +172,6 @@
       $("msg").textContent=hidden?"Withdrawal restored.":"Removed from history. See Hidden withdrawals to restore it.";
     }catch{$("msg").textContent="Could not update history. Refresh and try again.";}
     finally{busy=false;toggle.disabled=false;btn.disabled=false;}
-  });
+  }
   load();
 })();
