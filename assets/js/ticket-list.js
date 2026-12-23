@@ -113,10 +113,7 @@ function ticketList({esc,ghs,live,clock,samples,practice,go}){
         try{await navigator.clipboard.writeText(text);b.textContent="Copied";}catch{sheet.querySelector("[role=status]").textContent=text;}
       }
       if(b.hasAttribute("data-remix")){
-        const slip=document.getElementById("demoSlip");
-        slip.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form><h3>Remix preview</h3><p>Historical odds · No bet will be placed.</p>${t.legs.map(l=>`<label class="remixLine"><input type="checkbox" checked value="${Number(l.odds)}"> ${esc(l.match)} · ${esc(l.name)} @${Number(l.odds).toFixed(2)}</label>`).join("")}<strong></strong>`;
-        slip.onchange=()=>{const lines=[...slip.querySelectorAll(":checked")];slip.querySelector("strong").textContent=lines.length+" picks · Odds "+(lines.length?lines.reduce((v,l)=>v*Number(l.value),1):0).toFixed(2);};
-        slip.onchange();slip.showModal();
+        window.previewWinTicket(t,preview,total,stamp(t.created_at));
       }
     };
     if(!refresh)sheet.showModal();

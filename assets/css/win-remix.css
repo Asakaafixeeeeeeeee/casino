@@ -1,0 +1,21 @@
+#winRemix{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;box-sizing:border-box;border:0;background:transparent;color:white;padding:0;margin:0;overflow:hidden}
+#winRemix[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#winRemix::backdrop{background:#05060ac9;backdrop-filter:blur(2px)}
+#winRemix button{background:none;border:none;color:white;cursor:pointer}
+#winRemix .wrClose{justify-self:end;font:32px/1 Arial;width:50px;height:50px;margin:env(safe-area-inset-top) 10px 0}
+#winRemix .wrPaper{display:flex;overflow:auto;overscroll-behavior:contain;padding:8px 0 22px}
+#winRemix img{display:block;margin:auto;width:min(72vw,395px,50dvh);height:auto;flex:none;border-radius:10px;box-shadow:0 8px 32px #0005}
+#winRemix footer{padding:12px 4px calc(16px + env(safe-area-inset-bottom));background:#181a22;border-top:1px solid #ffffff24}
+#winRemix nav{display:flex;max-width:590px;margin:auto;overflow:auto;gap:2px}
+#winRemix nav button{padding:4px 0;font:500 11px/1.25 system-ui;min-width:54px;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px}
+#winRemix nav span{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;font:700 21px Arial}
+#winRemix nav button:first-child span{color:#14161a}
+#winRemix [role=status]{text-align:center;font:12px system-ui;color:#d2d4dd;margin-bottom:8px}
+@media(max-height:520px){#winRemix img{width:min(74vw,320px)}}
+
+#winRemix footer{display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:5px}
+#winRemix nav{grid-column:1/-1;width:100%}
+#winRemix .wrShare{grid-column:2;grid-row:1;color:#ffcc45;font-weight:700;padding:10px}
+#winRemix .wrShare span{display:none}
+#winRemix [role=status]{grid-column:1;grid-row:1;text-align:left;margin:0 0 0 12px}
+#winRemix nav button{min-width:50px;font-size:clamp(10px,2.9vw,13px)}
