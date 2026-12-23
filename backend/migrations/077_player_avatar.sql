@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_index smallint NOT NULL DEFAULT 20 CHECK(avatar_index BETWEEN 0 AND 23);

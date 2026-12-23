@@ -1,0 +1,19 @@
+#meAvatar.avatarPhoto,#avatarPicker .avatarPhoto{
+  background-image:url(../img/profile-sports-24.jpg);background-size:400% 600%;
+  border-radius:50%;border:0;padding:0;position:relative;cursor:pointer;aspect-ratio:1;
+}
+#meAvatar.avatarPhoto::after,#avatarPicker [aria-pressed=true]::after{
+  background:#ffca42;color:#171717;position:absolute;right:0;bottom:0;border-radius:50%;
+  width:20px;height:20px;display:grid;place-items:center;font:bold 15px/1 system-ui;content:"\270E"
+}
+#avatarPicker{background:#181a20;color:white;box-sizing:border-box;width:min(94vw,480px);border:1px solid #373942;
+  margin:auto;border-radius:22px;padding:0 18px 18px;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#avatarPicker::backdrop{background:#000b}
+.avatarHead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 18px}
+.avatarHead h2{font-size:20px;margin:0}
+.avatarHead button{background:none;color:#fff;font-size:26px;min-width:44px;min-height:44px}
+.avatarGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,4vw,20px)}
+#avatarPicker [aria-pressed=true]{outline:3px solid #ffca42;outline-offset:2px}
+#avatarPicker [aria-pressed=true]::after{content:"\2713"}
+#avatarPicker p{color:#ffcc57;font-size:14px;margin:14px 0}
+.avatarSave{position:sticky;bottom:0;width:100%;border-radius:14px;color:#171717;background:#ffca42;font-weight:800;min-height:46px}

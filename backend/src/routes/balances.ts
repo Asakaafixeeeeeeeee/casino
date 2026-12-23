@@ -81,6 +81,27 @@ export function balancesRouter(db: Pool): Router {
   /* ------------------------------------------------------------------- */
   /* GET /api/user/balances                                              */
   /* ------------------------------------------------------------------- */
+  r.get("/avatar",async(req,res,next)=>{
+    try{
+      const {id}=requireUser(req);
+      const result=await db.query("SELECT avatar_index FROM users WHERE id=$1",[id]);
+      res.setHeader("Cache-Control","private, no-store");
+      res.json({avatar:result.rows[0]?.avatar_index??20});
+    }catch(error){next(error);}
+  });
+  r.post("/avatar",async(req,res,next)=>{
+    try{
+      const {id}=requireUser(req);
+      const avatar=req.body?.avatar;
+      if(!Number.isInteger(avatar)||avatar<0||avatar>=24){
+        res.status(400).json({message:"Choose an avatar from the gallery."});return;
+      }
+      const result=await db.query("UPDATE users SET avatar_index=$2 WHERE id=$1 RETURNING avatar_index",[id,avatar]);
+      if(!result.rowCount){res.sendStatus(404);return;}
+      res.json({avatar:result.rows[0].avatar_index});
+    }catch(error){next(error);}
+  });
+
   r.get("/balances", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);

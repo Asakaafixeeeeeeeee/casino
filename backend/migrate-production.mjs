@@ -80,6 +80,7 @@ const migrationFiles = [
   "074_player_controls.sql",
   "075_practice_edits.sql",
   "076_virtual_control.sql",
+  "077_player_avatar.sql",
 ];
 
 if (!process.env.DATABASE_URL) {
