@@ -369,12 +369,12 @@ export async function settleWithdrawal(
 export async function rejectWithdrawal(db: Pool, id: string, reason: string, admin: string): Promise<WithdrawalRow> {
   const { rows } = await db.query<{ status: string; phone: string }>(`SELECT status, phone FROM withdrawals WHERE id = $1`, [id]);
   if (!rows[0]) throw new WithdrawalError("not_found", "No such withdrawal", 404);
-  if (samePhone(rows[0].phone, admin)) throw new WithdrawalError("own_withdrawal", "Another admin has to decide your own withdrawal", 403);
+  const self = samePhone(rows[0].phone, admin);
   if (rows[0].status !== "REQUESTED") throw new WithdrawalError("already_decided", "Only a request that hasn't been sent can be rejected", 409);
   /* REQUESTED only: if another admin's Pay claimed it in the meantime (PAYING), this must not refund it as well */
   const settled = await settleWithdrawal(db, id, "declined", reason || "Rejected by an admin", admin, ["REQUESTED"]);
   if (!settled) throw new WithdrawalError("already_decided", "This withdrawal was already decided", 409);
-  await logAction(db, admin, "withdrawal.reject", settled.user_id, { withdrawal: id, amount: Number(settled.amount), reason: reason || null });
+  await logAction(db, admin, self ? "withdrawal.self_reject" : "withdrawal.reject", settled.user_id, { withdrawal: id, amount: Number(settled.amount), reason: reason || null });
   return settled;
 }
 

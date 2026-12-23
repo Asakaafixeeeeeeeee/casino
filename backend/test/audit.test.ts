@@ -78,13 +78,11 @@ test("An admin's rejection can't refund a withdrawal another admin's Pay has alr
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM ledger_journal WHERE idempotency_key = $1`, [`refund:${w.id}`])).rows[0].n, 0);
 });
 
-test("An admin can self-approve a withdrawal (logged as such) but can't reject or credit their own; decisions are audit-logged", async () => {
+test("An admin can self-approve a withdrawal (logged as such) but can't credit their own balance; decisions are audit-logged", async () => {
   const { db, userId } = await funded();
   const own = await requestWithdrawal(db, { id: userId, phone: "0241234567" }, 30, key());
   const gw = await gateway(200, { status: "approved", code: "000", reason: "ok" });
   try {
-    /* the admin's number is the player's own, in another format: rejecting your own and crediting your own stay blocked */
-    await assert.rejects(rejectWithdrawal(db, own.id, "mine", "233241234567"), (e: unknown) => e instanceof WithdrawalError && e.code === "own_withdrawal");
     await assert.rejects(adjustBalance(db, "0241234567", userId, { amount: 500, reason: "my own goodwill", idempotency_key: key() }), /your own balance/);
     await assert.rejects(creditByPhone(db, "+233241234567", { phone: "0241234567", amount: 500, reason: "my own goodwill", idempotency_key: key() }), /your own balance/);
 

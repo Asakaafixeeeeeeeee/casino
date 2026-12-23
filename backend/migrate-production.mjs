@@ -83,6 +83,7 @@ const migrationFiles = [
   "077_player_avatar.sql",
   "078_support_receipts.sql",
   "079_release_failed_deposits.sql",
+  "080_withdrawal_visibility.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

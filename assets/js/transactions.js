@@ -5,7 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const list = $("txrList");
   const filter = { kind: "all", status: "all" };
-  let all = [];
+  let all = [], hidden = false, busy = false;
+  const toggle = $("txrHidden");
 
   const STATUS = { success: ["ok", "Success"], pending: ["wait", "Pending"], failed: ["bad", "Failed"] };
 
@@ -42,7 +43,9 @@
       (detail ? '<small class="txr-detail ' + (t.status === "failed" ? "bad" : "") + '">' + U.esc(detail) + "</small>" : "") +
       "</span>" +
       '<span class="txr-end"><b class="' + (dep ? "in" : "out") + '">' + (dep ? "+ " : "− ") + U.money(t.amount) + "</b>" +
-      '<span class="tx-badge ' + tone + '">' + label + "</span></span></div>";
+      '<span class="tx-badge ' + tone + '">' + label + "</span>" +
+      (!dep && ["success","failed"].includes(t.status) ? '<button type="button" style="padding:9px 4px;color:var(--gold,#ffca40);background:transparent;border:0" data-visibility="'+U.esc(t.ref)+'">'+(hidden?"Restore":"Remove")+'</button>' : "") +
+      "</span></div>";
   }
 
   function render() {
@@ -51,7 +54,7 @@
     $("txrCount").textContent = all.length ? shown.length + (shown.length === 1 ? " record" : " records") : "";
     if (!shown.length) {
       list.innerHTML = '<div class="me-empty"><span class="me-done-ico">' + U.icon("receipt") + "</span>" +
-        "<p>" + (all.length ? "No records match these filters." : "No transactions yet. Your deposits and withdrawals will appear here.") + "</p>" +
+        "<p>" + (hidden && !all.length ? "No hidden withdrawals." : all.length ? "No records match these filters." : "No transactions yet. Your deposits and withdrawals will appear here.") + "</p>" +
         (all.length ? "" : '<a class="btn btn-primary" href="wallet.html">Make a deposit</a>') + "</div>";
       return;
     }
@@ -90,15 +93,47 @@
     $("msg").innerHTML = "<div class='alert alert-error'>Please <a href='register.html#login'>log in</a> to see your transactions.</div>";
     return;
   }
-  list.innerHTML = '<div class="txr-loading" aria-label="Loading">' + "<i></i>".repeat(4) + "</div>";
-  U.paymentApi("/api/user/transactions").then((r) => {
-    if (!r.ok || !Array.isArray(r.data.transactions)) {
-      list.innerHTML = "";
-      $("msg").innerHTML = "<div class='alert alert-error'>Couldn't load your transactions. " +
-        U.esc((r.data && (r.data.message || r.data.error)) || "Try again in a moment.") + "</div>";
-      return;
-    }
-    all = r.data.transactions;
-    render();
+
+  async function load(){
+    busy=true;
+    toggle.disabled=true;
+    $("msg").textContent="";
+    list.innerHTML='<div class="txr-loading" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
+    all=[];
+    try{
+      const r=await U.paymentApi("/api/user/transactions"+(hidden?"?hidden=1":""));
+      if(!r.ok||!Array.isArray(r.data?.transactions))throw Error();
+      all=r.data.transactions;
+      render();
+    }catch{
+      list.innerHTML="";
+      $("msg").textContent="Could not load transactions. Refresh to try again.";
+    }finally{busy=false;toggle.disabled=false;}
+  }
+  toggle.onclick=()=>{
+    if(busy)return;
+    hidden=!hidden;
+    toggle.textContent=hidden?"Back to transaction history":"Hidden withdrawals";
+    toggle.setAttribute("aria-pressed",String(hidden));
+    document.querySelector('[data-kind="all"]').click();
+    document.querySelector('[data-status="all"]').click();
+    document.querySelectorAll("[data-kind]").forEach(b=>b.disabled=hidden);
+    load();
+  };
+  list.addEventListener("click",async event=>{
+    const btn=event.target.closest("[data-visibility]");
+    if(!btn||busy)return;
+    const ref=btn.dataset.visibility;
+    if(!hidden&&!confirm("Remove withdrawal "+ref.slice(0,8).toUpperCase()+" from your history? You can restore it under Hidden withdrawals. Your balance and the official record stay unchanged."))return;
+    busy=true;toggle.disabled=true;btn.disabled=true;
+    try{
+      const r=await U.paymentApi("/api/user/transactions/visibility",{body:{ref,hidden:!hidden,idempotency_key:crypto.randomUUID()}});
+      if(!r.ok||!r.data?.ok)throw Error();
+      all=all.filter(t=>t.kind!=="withdrawal"||t.ref!==ref);
+      render();
+      $("msg").textContent=hidden?"Withdrawal restored.":"Removed from history. See Hidden withdrawals to restore it.";
+    }catch{$("msg").textContent="Could not update history. Refresh and try again.";}
+    finally{busy=false;toggle.disabled=false;btn.disabled=false;}
   });
+  load();
 })();

@@ -21,7 +21,7 @@ import type { Request, Response, NextFunction } from "express";
 import type { Pool } from "pg";
 import { getUserBalances } from "../services/balanceService.js";
 import { isAdmin, requireUser } from "../middleware/authenticate.js";
-import { FeedbackError, listTransactions, saveFeedback } from "../services/accountActivity.js";
+import { FeedbackError, listTransactions, setWithdrawalHidden, saveFeedback } from "../services/accountActivity.js";
 import { requestWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
 import { getLimits, LimitError, selfExclude, setLimits } from "../services/responsibleGaming.js";
 import { convert } from "../services/conversions.js";
@@ -297,12 +297,20 @@ export function balancesRouter(db: Pool): Router {
     }
   });
 
+  r.post("/transactions/visibility", async (req, res, next) => {
+    try {
+      const ok = await setWithdrawalHidden(db, requireUser(req).id, req.body?.ref, req.body?.hidden);
+      if (!ok) { res.status(404).json({message:"Completed withdrawal unavailable."}); return; }
+      res.json({ok:true});
+    } catch (e) { next(e); }
+  });
+
   /* GET /api/user/transactions — deposits and withdrawal requests, newest first */
   r.get("/transactions", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = requireUser(req);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ transactions: await listTransactions(db, user.id) });
+      res.json({ transactions: await listTransactions(db, user.id, 100, req.query.hidden === "1") });
     } catch (e) {
       next(e);
     }

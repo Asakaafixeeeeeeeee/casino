@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isAdmin } from "../src/middleware/authenticate.js";
-import { listTransactions } from "../src/services/accountActivity.js";
+import { listTransactions, setWithdrawalHidden } from "../src/services/accountActivity.js";
 import { deposit, withdraw } from "../src/services/balanceService.js";
 import { loadTellerConfig } from "../src/services/teller.js";
 import {
@@ -141,4 +141,21 @@ test("Admins are matched on their registered number, whatever format ADMIN_PHONE
   assert.equal(isAdmin({ id: "u", accountId: "1", phone: "0551234567" }, env), false);
   assert.equal(isAdmin({ id: "u", accountId: "1", phone: "" }, env), false);
   assert.equal(isAdmin({ id: "u", accountId: "1", phone: "0241234194" }, {}), false);
+});
+
+test("self rejection refunds once and visibility stays private and reversible",async()=>{
+  const {db,id,userId,row,balance}=await withRequest();
+  const ref=(await row()).journal_id;
+  assert.equal(await setWithdrawalHidden(db,userId,ref,true),false);
+  await rejectWithdrawal(db,id,"Cancel my request",PHONE);
+  await assert.rejects(rejectWithdrawal(db,id,"again",PHONE),WithdrawalError);
+  assert.equal((await db.query("SELECT action FROM admin_actions WHERE action='withdrawal.self_reject'")).rowCount,1);
+  assert.equal(await setWithdrawalHidden(db,"00000000-0000-4000-8000-000000000000",ref,true),false);
+  assert.equal(await setWithdrawalHidden(db,userId,ref,true),true);
+  assert.equal((await listTransactions(db,userId)).some(t=>t.ref===ref),false);
+  assert.equal((await listTransactions(db,userId,100,true))[0]?.ref,ref);
+  assert.equal(await setWithdrawalHidden(db,userId,ref,false),true);
+  assert.equal((await listTransactions(db,userId)).some(t=>t.ref===ref),true);
+  assert.equal((await row()).status,"DECLINED");
+  assert.equal(await balance(),100);
 });

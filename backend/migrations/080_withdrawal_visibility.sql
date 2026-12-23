@@ -1,0 +1,1 @@
+ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS player_hidden_at TIMESTAMPTZ;
