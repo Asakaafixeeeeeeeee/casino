@@ -68,14 +68,14 @@ window.sportsBookings=function({api,esc,read,apply}){
     try{await navigator.clipboard.writeText(value);status.textContent="Copied";}
     catch{window.prompt("Copy this text",value);}
   }
-  function preview(data,stake){
+  function preview(data,stake,placed=false){
     const {code}=data;
     const url=new URL(location.pathname,location.origin);
     url.searchParams.set("code",code);
     const image=$("ticketImage");
     image.src=ticket(data,stake);
     $("ticketCode").textContent=code;
-    status.textContent="Booking only · No bet placed";
+    status.textContent=placed?"Share selections only. Your bet was accepted.":"Booking only · No bet placed";
     $("copyCode").onclick=()=>copy(code);
     $("copyLink").onclick=()=>copy(url.href);
     $("shareBook").onclick=async()=>{
@@ -115,7 +115,7 @@ window.sportsBookings=function({api,esc,read,apply}){
     finally{booking=false;}
   };
   let linked=new URLSearchParams(location.search).get("code")?.toUpperCase();
-  return {ready(){
+  return {remember,preview,ready(){
     if(!linked)return;
     const c=linked;linked=null;
     $("inlineSlip").click();

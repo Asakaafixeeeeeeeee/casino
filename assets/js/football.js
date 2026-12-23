@@ -274,13 +274,7 @@
     if(!b)return;
     const d=b.dataset;
     if(d.cashout){
-      if(b.disabled||!confirm("Cash out this bet for "+ghs(d.amount)+"?"))return;
-      b.disabled=true;
-      api("/bets/"+d.cashout+"/cashout",{amount:Number(d.amount)}).then(async r=>{
-        U.toast?.(r.ok?"Cashed out "+ghs(r.data.payout):(r.data?.message||"Cash out failed. Try again."),r.ok?"success":"error");
-        if(r.ok)U.refreshBalance();
-        await refresh();
-      });
+      receipts.cash(tickets.open.find(t=>String(t.id)===d.cashout),Number(d.amount));
       return;
     }
     if(d.view==="open"||d.view==="history"){ $("closeSlip").click();go(d.view);return; }
@@ -354,10 +348,13 @@
     if(!U.session.get())return $("notice").textContent="Sign in to place your bet.";
     if(!data.wagering_enabled||$("place").disabled)return;
     sending=true;$("stake").disabled=true;slip();
+    const accepted=picks.slice(),stake=Number($("stake").value);
     const r=await api("/bets",{key,stake:Number($("stake").value),picks:picks.map(p=>({id:p.id,odds:Number(p.odds)}))});
     sending=false;$("stake").disabled=false;
     if(r.ok){
-      picks=[];markSelections();resetKey();$("stake").value="";if(!$("pendingDetails").open){view="open";$("closeSlip").click();}
+      picks=[];markSelections();resetKey();$("stake").value="";
+      $("closeSlip").click();
+      receipts.placed(accepted,stake,r.data);
       U.refreshBalance();
     }
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
@@ -370,6 +367,29 @@
     resetKey();slip();markSelections();
     return true;
   }});
+  const receipts=window.betReceipts({api,ghs,esc,bookings,refresh:()=>{refreshTickets();refresh();},
+    openBets(){ $("pendingDetails").close();go("open");refreshTickets(); },
+    restore(lines){
+      if(sending||picks.length||sim.count())return "Your betslip is in use. Clear it before loading these matches.";
+      const next=[];
+      for(const line of lines){
+        const item=byPrice.get(String(line.line_id||line.id));
+        if(!item)continue;
+        const {fixture:f,market:m}=item;
+        if(m.locked||m.estimate||f.simulated||!data.wagering_enabled||!Number(m.odds))continue;
+        if(line.game_id && (String(f.id)!==String(line.game_id)||f.status!=="SCHEDULED"||Date.parse(f.starts_at)<=Date.now()))continue;
+        if(!line.game_id && f.status!=="SCHEDULED"&&!live(f))continue;
+        next.push({...m,fixture:f.id,match:f.home_team+" v "+f.away_team});
+      }
+      if(!next.length)return "These selections are no longer available.";
+      $("pendingDetails").close();
+      league=competition=country=$("search").value="";
+      scheduleTab="Highlights";
+      picks=next;$("stake").value="";resetKey();go("all");slip();markSelections();
+      $("notice").textContent=next.length+" of "+lines.length+" selections loaded. Review current odds before staking.";
+      $("showSlip").click();
+    }
+  });
   window.addEventListener("football:ack",refresh);
   function celebrate(){
     if(tickets.wins.length)window.dispatchEvent(new Event("football:check-win"));

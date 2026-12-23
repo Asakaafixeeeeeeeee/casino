@@ -40,7 +40,7 @@ export async function placeSports(db:Pool,userId:string,input:{stake:number;key:
   if((await getLimits(db,userId)).excludedUntil)invalid("Your break is active.");
   return transaction(db,async c=>{
     await c.query("SELECT pg_advisory_xact_lock(hashtext($1))",["sports:"+userId]);
-    const previous=(await c.query("SELECT id FROM sports_slips WHERE user_id=$1 AND request_id=$2",[userId,key])).rows[0];
+    const previous=(await c.query("SELECT id,stake,potential FROM sports_slips WHERE user_id=$1 AND request_id=$2",[userId,key])).rows[0];
     if(previous)return previous;
     if(!(await c.query("SELECT id FROM football_settings WHERE enabled AND wagering_enabled FOR SHARE")).rows.length)invalid("Betting is paused.");
     const ids=picks.map(p=>p.id);
@@ -57,7 +57,7 @@ export async function placeSports(db:Pool,userId:string,input:{stake:number;key:
     const maxStake=Math.min(...caps("m_stake"),...caps("f_stake")), maxPayout=Math.min(1000000,...caps("m_payout"),...caps("f_payout"));
     if(stake>maxStake)invalid("Maximum stake for this selection is "+ghs(maxStake)+".");
     if(total>maxPayout)invalid("Maximum return for this bet is "+ghs(maxPayout)+".");
-    const slip=(await c.query("INSERT INTO sports_slips(user_id,request_id,stake,potential) VALUES($1,$2,$3,$4) RETURNING id",[userId,key,stake,total])).rows[0];
+    const slip=(await c.query("INSERT INTO sports_slips(user_id,request_id,stake,potential) VALUES($1,$2,$3,$4) RETURNING id,stake,potential",[userId,key,stake,total])).rows[0];
     for(const line of lines)await c.query("INSERT INTO sports_legs(slip,line,odds) VALUES($1,$2,$3)",[slip.id,line.id,line.odds]);
     await movement(c,slip.id,userId,stake,"bet");
     return slip;
@@ -76,7 +76,7 @@ async function offer(c:Pool|PoolClient,slipId:string){
 }
 export async function sportsTickets(db:Pool,userId:string){
   const {rows}=await db.query(`SELECT s.id,s.status,s.stake,s.potential,s.payout,s.created_at,s.settled_at,s.acknowledged,
-    json_agg(json_build_object('game_id',f.id,'match',h.name||' v '||a.name,'key',m.market_key,'name',m.selection,'odds',b.odds,'result',b.result,
+    json_agg(json_build_object('line_id',b.line,'game_id',f.id,'match',h.name||' v '||a.name,'key',m.market_key,'name',m.selection,'odds',b.odds,'result',b.result,
     'home_score',f.home_score,'away_score',f.away_score,'status',f.status,'starts_at',f.starts_at,'half',f.half,'extra',f.extra,'extra1',f.extra1,
     'running',f.clock_at IS NOT NULL,'seconds',sports_seconds(f)) ORDER BY f.starts_at) AS legs
     FROM sports_slips s JOIN sports_legs b ON s.id=b.slip JOIN football_markets m ON m.id=b.line

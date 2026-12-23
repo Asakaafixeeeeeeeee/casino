@@ -3334,7 +3334,7 @@
         '<small>' + (data.settings.enabled ? "ON — provider-confirmed final declines activate a restriction." : "OFF — new failures will not start restrictions.") + "</small></div>" +
         '<label class="adm-switch"><input type="checkbox" data-deposit-restrictions-toggle' + (data.settings.enabled ? " checked" : "") +
           ' aria-label="Enable or disable failed-deposit restrictions"><span aria-hidden="true"></span></label></div>' +
-        '<p class="adm-note">Only a final failure confirmed by the payment provider starts the 30-hour timer. Network errors, unstarted requests, pending payments and unknown statuses never do. Disabling this setting stops new restrictions; existing restrictions remain active until expiry or manual removal.</p>' +
+        '<p class="adm-note">Only a final failure confirmed by the payment provider starts the 30-hour timer. Network errors, unstarted requests, pending payments and unknown statuses never do. Switching this off releases all active failed-deposit timers and prevents new ones.</p>' +
         (data.settings.updated_at ? '<p class="adm-note">Last changed ' + when(data.settings.updated_at) + " by " + esc(data.settings.updated_by || "admin") + ".</p>" : "") +
       "</section>" +
       '<form class="fb-admin-form" data-deposit-restriction-search><label>Search user, phone, transaction or failure response<input name="q" value="' + esc(search) + '" maxlength="80"></label><button class="btn btn-ghost btn-sm">Search history</button></form>' +
@@ -3373,7 +3373,7 @@
         title: enabled ? "Enable 30-hour restrictions?" : "Disable new restrictions?",
         text: enabled
           ? "Each provider-confirmed final failed deposit will start a 30-hour restriction. Existing restrictions are not changed."
-          : "New failed payments will not start restrictions. Existing restrictions remain active until expiry or manual removal.",
+          : "Release all existing failed-deposit timers and stop new ones?",
         yes: enabled ? "Enable" : "Disable",
         danger: !enabled,
       });

@@ -36,7 +36,7 @@ export async function activeDepositRestriction(db: Db, userId: string): Promise<
 export async function recordVerifiedDepositFailure(db: PoolClient, userId: string, intentId: string): Promise<void> {
   await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["deposit:" + userId]);
   const setting = await db.query<{ enabled: boolean }>(
-    `SELECT enabled FROM deposit_restriction_settings WHERE id = 1`
+    `SELECT enabled FROM deposit_restriction_settings WHERE id = 1 FOR SHARE`
   );
   if (setting.rows[0]?.enabled === false) return;
 
@@ -120,12 +120,12 @@ export async function setDepositRestrictionsEnabled(db: Pool, admin: string, inp
     [input.enabled, admin]
   );
   await logAction(db, admin, input.enabled ? "deposit_restrictions.on" : "deposit_restrictions.off", "deposit-restrictions",
-    { before, after: input.enabled, existing_restrictions: "remain active until expiry or manual removal" });
+    { before, after: input.enabled, existing_restrictions: input.enabled ? "unchanged" : "released" });
   await db.query(
     `INSERT INTO deposit_restriction_events (actor, action, details)
      VALUES ($1, $2, $3::jsonb)`,
     [admin, input.enabled ? "settings.enabled" : "settings.disabled",
-      JSON.stringify({ before, after: input.enabled, existing_restrictions: "preserved" })]
+      JSON.stringify({ before, after: input.enabled, existing_restrictions: input.enabled ? "unchanged" : "released" })]
   );
   return { enabled: input.enabled };
 }

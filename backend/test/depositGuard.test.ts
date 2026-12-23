@@ -226,3 +226,17 @@ test("A later provider-confirmed approval clears the restriction created by that
   assert.ok(row.removed_at);
   assert.equal(row.removal_reason, "Provider later confirmed this deposit");
 });
+
+test("switching off releases active timers permanently and logs removal", async()=>{
+  const {db,userId}=await setupWalletDb();
+  await db.query(`INSERT INTO payment_intents (user_id, amount, currency, idempotency_key, status, transaction_id, redirect_url)
+    VALUES ($1,150,'GHS','deposit:release-switch','PENDING','000000000498','http://localhost/wallet.html')`,[userId]);
+  await settleIntent(db,"000000000498","declined",null,"Provider failure");
+  const active=async()=> (await db.query("SELECT id FROM deposit_restrictions WHERE removed_at IS NULL")).rowCount;
+  assert.equal(await active(),1);
+  await db.query("UPDATE deposit_restriction_settings SET enabled=false WHERE id=1");
+  assert.equal(await active(),0);
+  await db.query("UPDATE deposit_restriction_settings SET enabled=true WHERE id=1");
+  assert.equal(await active(),0);
+  assert.equal((await db.query("SELECT * FROM deposit_restriction_events WHERE action='restriction.removed'")).rowCount,1);
+});
