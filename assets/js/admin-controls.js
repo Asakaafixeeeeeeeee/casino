@@ -25,15 +25,35 @@
       if(btn.disabled||!confirm("Send this once to "+name+"?\n\n"+message))return;
       const destination=toggle.checked?select.value:"";
       for(const el of form.elements)el.disabled=true;
-      const r=await api("/player-notices",{target,message,destination,id});
+      const finish=text=>{
+        status.textContent=text;
+        btn.type="button";
+        btn.textContent="Done";
+        btn.disabled=false;
+        btn.onclick=()=>s.close();
+        form.onsubmit=event=>event.preventDefault();
+      };
+      btn.textContent="Sending…";
+      status.textContent="Waiting for the server.";
+      let timer,r;
+      try{
+        r=await Promise.race([
+          api("/player-notices",{target,message,destination,id}),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve(null),15000);})
+        ]);
+      }catch{r=null;}
+      finally{clearTimeout(timer);}
+      if(!r||(!r.ok&&(!r.status||r.status>=500))){
+        finish("Queue status unknown. The request may have succeeded. Avoid sending a duplicate.");
+        return;
+      }
       if(!r.ok){
+        btn.textContent="Send pop-up";
         status.textContent=r.data?.message||"Unable to send. Try again.";
         for(const el of form.elements)el.disabled=false;
         return;
       }
-      btn.textContent="Queued";
-      btn.style.cursor="default";
-      status.textContent=(r.data.duplicate?"Already queued.":"Queued for "+r.data.count+" account(s).")+" Delivery has not been confirmed.";
+      finish((r.data.duplicate?"Already queued.":"Queued for "+r.data.count+" account(s).")+" Delivery has not been confirmed.");
     };
   }
   window.adminControls={
