@@ -69,7 +69,25 @@ export async function playerSend(db: Pool, userId: string, input: { body?: unkno
 }
 
 /** How many of the team's replies the player hasn't seen (for the dot on the chat button). */
-export async function playerUnread(db: Pool, userId: string) {
+export async function recordSupportReceipt(db: Pool, userId: string, input: {ids?:unknown; state?:unknown}) {
+  if (!Array.isArray(input.ids) || !input.ids.length || input.ids.length>100 ||
+      input.ids.some(id=>!Number.isSafeInteger(id)||id<=0) || !["seen","delivered"].includes(String(input.state))) {
+    throw new SupportError("invalid_receipt","Invalid receipt");
+  }
+  const thread=(await db.query("SELECT id FROM support_threads WHERE user_id=$1",[userId])).rows[0];
+  if(thread) await db.query(`UPDATE support_messages SET delivered_at=COALESCE(delivered_at,now())
+    ${input.state==="seen"?", seen_at=COALESCE(seen_at,now())":""}
+    WHERE thread_id=$1 AND sender='admin' AND id IN (${input.ids.map((_,i)=>"$"+(i+2)).join(",")})
+    AND ${input.state==="seen"?"seen_at":"delivered_at"} IS NULL`,[thread.id,...input.ids]);
+  return {ok:true};
+}
+
+export async function playerUnread(db: Pool, userId: string, receipts=false) {
+  if(receipts){
+    const result=await db.query(`SELECT m.id,m.delivered_at FROM support_messages m JOIN support_threads t ON t.id=m.thread_id
+      WHERE t.user_id=$1 AND m.sender='admin' AND m.id>t.player_read_id ORDER BY m.id DESC LIMIT 100`,[userId]);
+    return {unread:result.rows.length,ids:result.rows.filter(m=>!m.delivered_at).map(m=>num(m.id))};
+  }
   const { rows } = await db.query(
     `SELECT count(*) AS n FROM support_messages m JOIN support_threads t ON t.id = m.thread_id
       WHERE t.user_id = $1 AND m.sender = 'admin' AND m.id > t.player_read_id`, [userId]);
@@ -118,6 +136,7 @@ export async function adminThread(db: Pool, threadId: unknown, input: { after?: 
   return {
     thread: { id: t.id, status: t.status, user_id: t.user_id, username: t.username, phone: t.phone, account_status: t.account_status, created_at: t.created_at },
     messages: rows.map(forAdmin),
+    receipts: (await db.query("SELECT id, delivered_at, seen_at FROM support_messages WHERE thread_id=$1 AND sender='admin' AND delivered_at IS NOT NULL ORDER BY id DESC LIMIT 200",[t.id])).rows.map(m=>({id:num(m.id),state:m.seen_at?"Seen":"Delivered"})),
   };
 }
 

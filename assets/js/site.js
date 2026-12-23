@@ -1049,12 +1049,44 @@
       log.insertAdjacentHTML("beforeend", '<p class="chat-note">' + text + "</p>");
       log.scrollTop = log.scrollHeight;
     };
+    const pendingSeen = new Set();
+    async function receipt(ids,state){
+      if(!ids.length)return true;
+      const result=await paymentApi("/api/support/receipts",{body:{ids,state}});
+      return result.ok;
+    }
+    let savingSeen=false;
+    async function flushSeen(){
+      if(savingSeen||!pendingSeen.size)return;
+      savingSeen=true;
+      const ids=[...pendingSeen].slice(0,100);
+      try{if(await receipt(ids,"seen"))ids.forEach(id=>pendingSeen.delete(id));}
+      finally{savingSeen=false;}
+    }
+    function visibleReplies(){
+      if(document.hidden||sheet.hidden)return;
+      const box=log.getBoundingClientRect();
+      for(const node of log.querySelectorAll("[data-reply-id]")){
+        const rect=node.getBoundingClientRect();
+        if(rect.height && Math.min(rect.bottom,box.bottom,innerHeight)-Math.max(rect.top,box.top,0)>=Math.min(24,rect.height)){
+          pendingSeen.add(Number(node.dataset.replyId));
+          delete node.dataset.replyId;
+        }
+      }
+      void flushSeen();
+    }
+    sheet.addEventListener("transitionend",visibleReplies);
+    sheet.addEventListener("animationend",visibleReplies);
+    log.addEventListener("scroll",visibleReplies,{passive:true});
     function showMessage(m) {
       if (live.shown.has(m.id)) return; /* a poll and a send can both return the same message */
       live.shown.add(m.id);
       live.lastId = Math.max(live.lastId, m.id);
       if (m.from === "you") say("me", text2html(m.body));
-      else say("agent", '<b class="bubble-who">WINBCASINO Support</b>' + text2html(m.body));
+      else {
+        say("agent", '<b class="bubble-who">WINBCASINO Support</b>' + text2html(m.body));
+        log.lastElementChild.dataset.replyId=m.id;
+      }
     }
     function setUnread(n) {
       if (fab) {
@@ -1122,11 +1154,16 @@
       btn.addEventListener("click", async () => { try { if (await enablePush(k)) btn.remove(); } catch { toast("Could not enable app notifications.", "error"); } });
       form.parentNode.insertBefore(btn, form);
     }
-    if (pushSupported && session.get()) {
+    if ("serviceWorker" in navigator && session.get()) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "support-reply") checkUnread(true); });
+      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "support-reply") refreshSupport(); });
+    }
+    function refreshSupport(){
+      if(document.hidden)return;
+      if(sheet.hidden)checkUnread();else loadLive();
     }
     async function loadLive() {
+      if(document.hidden)return;
       const r = await paymentApi("/api/support/thread" + (live.lastId ? "?after=" + live.lastId : ""));
       if (!r.ok || !r.data) return;
       if (!live.loaded) {
@@ -1134,17 +1171,22 @@
         if (r.data.messages.length) note("Your conversation with our team");
       }
       r.data.messages.forEach(showMessage);
+      void receipt(r.data.messages.filter(m=>m.from==="support").map(m=>m.id),"delivered");
+      requestAnimationFrame(()=>requestAnimationFrame(visibleReplies));
       setUnread(0); /* fetching the conversation marks the team's replies as seen */
     }
     async function checkUnread(force) {
       if (!session.get() || !sheet.hidden || (document.hidden && force !== true)) return;
-      const r = await paymentApi("/api/support/unread");
-      if (r.ok && r.data) setUnread(r.data.unread);
+      const r = await paymentApi("/api/support/unread?receipts=1");
+      if (r.ok && r.data && sheet.hidden && !document.hidden) {
+        setUnread(r.data.unread);
+        void receipt(r.data.ids||[],"delivered");
+      }
     }
     if (session.get()) {
       checkUnread();
-      setInterval(checkUnread, 15000);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUnread(); });
+      setInterval(checkUnread, 5000);
+      document.addEventListener("visibilitychange", refreshSupport);
       if (/[?&]chat=1\b/.test(location.search)) setTimeout(() => chat.open(), 400);
     }
 
@@ -1198,7 +1240,7 @@
       if (open && signedIn) {
         offerPush();
         loadLive();
-        live.timer = setInterval(() => { if (!sheet.hidden) loadLive(); }, 5000); /* the team's replies, while it's open */
+        live.timer = setInterval(() => { if (!sheet.hidden) loadLive(); }, 2500); /* the team's replies, while it's open */
       }
     };
 

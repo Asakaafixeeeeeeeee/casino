@@ -2512,7 +2512,8 @@
     const s = sheet("Support chat");
     const conv = { lastId: 0, shown: new Set(), thread: null };
     const msgHtml = (m) => '<div class="adm-msg ' + m.from + '">' + esc(m.body).replace(/\n/g, "<br>") +
-      "<small>" + (m.from === "admin" ? "Support · " + (m.admin === "ai-assistant" ? "AI assistant" : esc(m.admin || "")) + " · " : "") + when(m.at) + "</small></div>";
+      "<small>" + (m.from === "admin" ? "Support · " + (m.admin === "ai-assistant" ? "AI assistant" : esc(m.admin || "")) + " · " : "") + when(m.at) +
+      (m.from==="admin" ? ' &middot; <span data-receipt="'+Number(m.id)+'">Sent</span>' : '') + "</small></div>";
     const headHtml = (t) =>
       '<div class="adm-who">' + avatar(t.username) + "<div><strong>" + esc(t.username || "Player") + "</strong>" +
         "<small>" + (t.phone ? '<a href="tel:' + esc(t.phone) + '">' + esc(t.phone) + "</a> · " : "") + "since " + when(t.created_at) + "</small></div>" +
@@ -2557,9 +2558,13 @@
         s.body.querySelector("#replyBox").focus();
       }
       append(r.data.messages);
+      for(const receipt of r.data.receipts||[]){
+        const label=s.body.querySelector('[data-receipt="'+Number(receipt.id)+'"]');
+        if(label && label.textContent!=="Seen")label.textContent=receipt.state;
+      }
       if (r.data.messages.some((m) => m.from === "player")) refreshBadges();
     }
-    const timer = setInterval(() => { if (!document.hidden) pull(false); }, 4000);
+    const timer = setInterval(() => { if (!document.hidden) pull(false); }, 2500);
 
     async function sendReply() {
       const box = s.body.querySelector("#replyBox");

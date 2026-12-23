@@ -5,7 +5,7 @@ import { authenticate, requireUser } from "../middleware/authenticate.js";
 import { aiSweep } from "../services/supportAi.js";
 import {remindersRunning} from "../services/reminders.js";
 import { pushPublicKey, removePushSubscription, savePushSubscription } from "../services/push.js";
-import { playerSend, playerThread, playerUnread, SupportError } from "../services/support.js";
+import { recordSupportReceipt, playerSend, playerThread, playerUnread, SupportError } from "../services/support.js";
 
 /** A signed-in player's side of the live support chat (the team answers from /api/admin/support). */
 export function supportRouter(db: Pool): Router {
@@ -57,6 +57,7 @@ export function supportRouter(db: Pool): Router {
     await removePushSubscription(db, requireUser(req).id, String(req.body?.endpoint ?? ""));
     return { ok: true };
   }));
-  r.get("/unread", send((req) => playerUnread(db, requireUser(req).id)));
+  r.post("/receipts", send(req=>recordSupportReceipt(db,requireUser(req).id,req.body??{})));
+  r.get("/unread", send((req) => playerUnread(db, requireUser(req).id,req.query.receipts==="1")));
   return r;
 }

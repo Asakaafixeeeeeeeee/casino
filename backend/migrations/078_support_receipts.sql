@@ -1,0 +1,2 @@
+ALTER TABLE support_messages ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+ALTER TABLE support_messages ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ;

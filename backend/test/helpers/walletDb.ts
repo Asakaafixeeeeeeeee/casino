@@ -82,6 +82,7 @@ const MIGRATIONS = [
   "075_practice_edits.sql",
   "076_virtual_control.sql",
   "077_player_avatar.sql",
+  "078_support_receipts.sql",
 ];
 
 // The production code takes a pg Pool; PGlite is one in-process Postgres connection.

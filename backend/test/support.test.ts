@@ -5,7 +5,7 @@ import { createApp } from "../src/app.js";
 import { ensureWalletAccount } from "../src/services/accountLink.js";
 import { auditLog } from "../src/services/admin.js";
 import {
-  adminReply, adminThread, adminThreads, MAX_BODY, playerSend, playerThread, playerUnread, RATE_LIMIT, setThreadStatus,
+  recordSupportReceipt, adminReply, adminThread, adminThreads, MAX_BODY, playerSend, playerThread, playerUnread, RATE_LIMIT, setThreadStatus,
   SupportError, unreadThreads,
 } from "../src/services/support.js";
 import { suspendedMayDo } from "../src/middleware/authenticate.js";
@@ -111,4 +111,19 @@ test("A full-length message in Twi or with emoji isn't refused for size before i
 test("A suspended player can still write to support", () => {
   assert.ok(suspendedMayDo("POST", "/api/support/messages"));
   assert.ok(!suspendedMayDo("POST", "/api/support/messages/x"));
+});
+
+test("support receipts belong to the recipient and never regress",async()=>{
+  const {db,userId}=await setupWalletDb();
+  await playerSend(db,userId,{body:"Help"});
+  const thread=(await adminThreads(db)).threads[0]!.id;
+  const ids=[(await adminReply(db,ADMIN,thread,{body:"Hello"})).message.id];
+  assert.deepEqual(await playerUnread(db,userId,true),{unread:1,ids});
+  await recordSupportReceipt(db,"00000000-0000-4000-8000-000000000000",{ids,state:"seen"});
+  assert.deepEqual((await adminThread(db,thread)).receipts,[]);
+  for(const state of ["delivered","seen","delivered"]){
+    await recordSupportReceipt(db,userId,{ids,state});
+    if(state==="seen")assert.equal((await adminThread(db,thread)).receipts[0]?.state,"Seen");
+  }
+  assert.deepEqual((await adminThread(db,thread)).receipts,[{id:ids[0],state:"Seen"}]);
 });
