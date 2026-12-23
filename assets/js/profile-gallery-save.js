@@ -15,6 +15,7 @@
   function paint(button,i){
     button.classList.add("avatarPhoto");
     button.style.backgroundPosition=(i%4*100/3)+"% "+Math.floor(i/4)*20+"%";
+    if(button===profile)profile.closest(".me-hero").style.setProperty("--portrait",button.style.backgroundPosition);
   }
   function choose(i){
     selected=i;

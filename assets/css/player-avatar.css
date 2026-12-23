@@ -17,3 +17,18 @@
 #avatarPicker [aria-pressed=true]::after{content:"\2713"}
 #avatarPicker p{color:#ffcc57;font-size:14px;margin:14px 0}
 .avatarSave{position:sticky;bottom:0;width:100%;border-radius:14px;color:#171717;background:#ffca42;font-weight:800;min-height:46px}
+
+#meHero[style*="--portrait"]{isolation:isolate;background:#12151b}
+#meHero[style*="--portrait"]::before{
+  content:"";position:absolute;pointer-events:none;z-index:-2;
+  width:78%;aspect-ratio:1;right:-2%;top:47%;transform:translateY(-50%);
+  background:url(../img/profile-sports-24.jpg) var(--portrait) / 400% 600% no-repeat;
+  clip-path:inset(1%);
+}
+#meHero[style*="--portrait"]::after{
+  inset:0;width:auto;height:auto;z-index:-1;border:0;border-radius:inherit;box-shadow:none;
+  background:linear-gradient(90deg,#12151b 25%,rgba(18,21,27,.91) 40%,rgba(18,21,27,.2) 83%),
+    linear-gradient(0deg,#101217 1%,rgba(13,15,20,.57) 25%,transparent 53%,rgba(12,14,19,.73) 90%,#12151b);
+}
+#meHero .me-tier{background:rgba(23,20,14,.84)}
+#meHero .me-tier-next{color:#c1c4cd}
