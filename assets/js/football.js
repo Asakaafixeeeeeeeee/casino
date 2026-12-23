@@ -29,7 +29,7 @@
   const timeline = f => (f.events||[]).filter(e=>e.kind!=="CORNER"&&e.kind!=="FOUL").slice(-4).map(e=>
     `<span class="${e.team}">${ICON[e.kind]||esc(e.kind)} ${e.minute}'${e.player?" "+esc(e.player):""}</span>`).join("");
   const photo = src => /^(https:\/\/|data:image\/(png|jpeg|webp);base64,|\/api\/football\/)/.test(src)
-    ? `<img alt="" src="${esc(src)}">` : "";
+    ? `<img alt="" src="${esc(src.startsWith("/api/football/")?U.paymentBase+src:src)}">` : "";
   const lockedIcon = '<svg role="img" aria-label="Locked" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg>';
   const outcomeRank = m => ({"1":0,home:0,x:1,draw:1,"2":2,away:2})[String(m.name).toLowerCase()] ?? 3;
   function odds(f,key) {
@@ -40,6 +40,11 @@
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
+    if(f.source==="simulation"){
+      return `<article class="game"><small><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> <b style="color:var(--yellow)">Simulation</b></small>
+        <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
+        <div class="timeline">${timeline(f)||"90 min &middot; Score only"}</div></article>`;
+    }
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
@@ -108,6 +113,7 @@
       if(++count>limit)break;
       const date=localTime(f,{weekday:"long",month:"2-digit",day:"2-digit"});
       if(date!==day){day=date;content+=`<h3>${esc(day)}</h3>`;}
+      if(f.source==="simulation"){content+=`<div><div class="comp">${esc(f.league)}</div>${game(f)}</div>`;continue;}
       content+=`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
     }
     return `<section class="schedule">
@@ -189,6 +195,7 @@
     const groups = new Map();
     const upcoming=[];
     for(const f of feed){
+      if(view==="simulations"&&f.source!=="simulation")continue;
       if(competition && !(competition==="England" ? /premier league/i.test(f.league) && (!f.country || /england/i.test(f.country)) : /la liga|laliga/i.test(f.league))) continue;
       if(league && f.league!==league || ![f.home_team,f.away_team,f.league,f.country].join(" ").toLowerCase().includes($("search").value.toLowerCase())) continue;
       const pending=f.status==="SCHEDULED";

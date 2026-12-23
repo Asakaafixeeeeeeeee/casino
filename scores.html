@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101115">
+<title>WinB Live Scores</title>
+<link rel="stylesheet" href="assets/css/score-centre.css?v=1">
+</head><body>
+<div id="gate"><strong>WinB</strong><p id="state">Checking admin access…</p><a href="admin.html">Return to admin</a></div>
+<main hidden>
+<header><a href="admin.html" aria-label="Back to admin">‹</a><h1>WinB <em>Scores</em></h1><small>ADMIN</small><span id="sync"></span></header>
+<div id="tools">
+<label class="search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Search teams or competitions" aria-label="Search teams or competitions"></label>
+<select id="source" aria-label="Fixture source"><option value="">All sources</option><option value="provider">Provider</option><option value="custom">WinB admin</option><option value="simulation">Simulations</option></select>
+<label class="date"><input type="date" id="day" aria-label="Match date in Ghana"></label>
+</div>
+<nav id="tabs"></nav>
+<div id="update" role="status"></div>
+<div id="layout"><section><div class="strip"><b id="count"></b><span>Ghana · GMT</span></div><div id="matches"></div></section>
+<aside><div id="detail"></div><div class="log"><h2>Goal alerts</h2><p>Use the bell to follow a match while this page is open.</p><div id="recent"></div></div></aside></div>
+</main>
+<dialog id="mobile"><button id="back" aria-label="Close match">×</button><div id="card"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="assets/js/score-centre.js?v=1"></script>
+</body></html>

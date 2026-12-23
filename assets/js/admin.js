@@ -4511,6 +4511,13 @@
     if (me.status === 403) return gate("<h1>Admins only</h1><p>This account isn't an admin. Admin numbers are set with <b>ADMIN_PHONES</b> on the asakaa-balance service in Render.</p>");
     if (!me.ok) return gate("<h1>Can't reach the server</h1><p>" + errText(me, "Try again in a moment.") + "</p>");
     state.me = me.data;
+    if(me.data.scoreLink&&!document.getElementById("scoresLink")){
+      const link=document.createElement("a");
+      link.id="scoresLink";link.href=me.data.scoreLink;
+      link.style.cssText="display:block;background:#ffcb37;color:#121318;padding:12px 16px;border-radius:10px;font-weight:bold;margin:8px";
+      link.textContent="Live Scores";
+      $("admTabs").prepend(link);
+    }
     document.body.classList.add("adm-ready");
     $("admTabs").hidden = false;
     $("admMenuBtn").hidden = false;

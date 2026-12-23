@@ -1,3 +1,4 @@
+import {scoreCentre} from "../services/scoreCentre.js";
 import {locks,sendNotice,setActionLock} from "../services/playerControls.js";
 import {controls,control} from "../services/sportsControl.js";
 import { Router } from "express";
@@ -85,7 +86,7 @@ export function adminRouter(db: Pool): Router {
               (SELECT count(*) FROM users WHERE restriction IN ('DEACTIVATED', 'DELETED')) AS deleted`);
     res.setHeader("Cache-Control", "no-store");
     res.json({
-      admin: true, payoutsEnabled: payouts, paymentsOn: rows[0].payments_off !== true, phone: requireUser(_req).phone,
+      admin: true, scoreLink:"/scores.html", payoutsEnabled: payouts, paymentsOn: rows[0].payments_off !== true, phone: requireUser(_req).phone,
       waiting: {
         withdrawals: Number(rows[0].withdrawals), partners: Number(rows[0].partners), partnerPayouts: Number(rows[0].partner_payouts),
         reviews: Number(rows[0].reviews), lotto: Number(rows[0].lotto),
@@ -107,6 +108,7 @@ export function adminRouter(db: Pool): Router {
   r.post("/users/:id/locks",send(req=>setActionLock(db,adminOf(req),String(req.params.id),req.body??{})));
   r.post("/player-notices",send(req=>sendNotice(db,adminOf(req),req.body??{})));
 
+  r.get("/score-centre",send(()=>scoreCentre(db)));
   /* the dashboard */
   r.get("/overview", send((req) => overview(db, String(req.query.range ?? "today"))));
   r.get("/transactions", send((req) => transactions(db, query(req))));
