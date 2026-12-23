@@ -5,8 +5,14 @@
   const $ = (id) => document.getElementById(id);
   const list = $("txrList");
   const filter = { kind: "all", status: "all" };
-  let all = [], hidden = false, busy = false;
-  const toggle = $("txrHidden");
+  let all = [], busy = false;
+  const hidden = new URLSearchParams(location.search).get("hidden")==="1";
+  if(hidden){
+    document.title="Hidden withdrawals | WINBCASINO";
+    document.querySelector(".pt-title").textContent="Hidden withdrawals";
+    document.querySelector(".pay-tabs").remove();
+    document.querySelector('[data-status="pending"]').remove();
+  }
 
   const STATUS = { success: ["ok", "Success"], pending: ["wait", "Pending"], failed: ["bad", "Failed"] };
 
@@ -44,7 +50,7 @@
       "</span>" +
       '<span class="txr-end"><b class="' + (dep ? "in" : "out") + '">' + (dep ? "+ " : "− ") + U.money(t.amount) + "</b>" +
       '<span class="tx-badge ' + tone + '">' + label + "</span>" +
-      (!dep && ["success","failed"].includes(t.status) ? '<button type="button" style="padding:9px 4px;color:var(--gold,#ffca40);background:transparent;border:0" data-visibility="'+U.esc(t.ref)+'">'+(hidden?"Restore":"Delete")+'</button>' : "") +
+      (hidden && !dep && ["success","failed"].includes(t.status) ? '<button type="button" style="padding:9px 4px;color:var(--gold,#ffca40);background:transparent;border:0" data-visibility="'+U.esc(t.ref)+'">'+'Restore</button>' : "") +
       "</span></div>";
   }
 
@@ -68,7 +74,7 @@
         day = label;
       }
       const swipe=!hidden&&t.kind==="withdrawal"&&["success","failed"].includes(t.status);
-      html += swipe ? '<div class="txr-swipe"><span aria-hidden="true">Delete</span>'+row(t)+'</div>' : row(t);
+      html += swipe ? '<div class="txr-swipe" data-ref="'+U.esc(t.ref)+'"><span aria-hidden="true">&#128465;&#65038;</span>'+row(t)+'</div>' : row(t);
     });
     list.innerHTML = html + "</div>";
   }
@@ -97,7 +103,7 @@
 
   async function load(){
     busy=true;
-    toggle.disabled=true;
+
     $("msg").textContent="";
     list.innerHTML='<div class="txr-loading" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
     all=[];
@@ -109,18 +115,8 @@
     }catch{
       list.innerHTML="";
       $("msg").textContent="Could not load transactions. Refresh to try again.";
-    }finally{busy=false;toggle.disabled=false;}
+    }finally{busy=false;}
   }
-  toggle.onclick=()=>{
-    if(busy)return;
-    hidden=!hidden;
-    toggle.textContent=hidden?"Back to transaction history":"Hidden withdrawals";
-    toggle.setAttribute("aria-pressed",String(hidden));
-    document.querySelector('[data-kind="all"]').click();
-    document.querySelector('[data-status="all"]').click();
-    document.querySelectorAll("[data-kind]").forEach(b=>b.disabled=hidden);
-    load();
-  };
   let drag;
   function resetDrag(){
     if(!drag)return;
@@ -154,24 +150,24 @@
     if(!active)return;
     const dx=x-e.clientX;
     if(dx>=limit&&dx>Math.abs(y-e.clientY)*1.25&&row.isConnected&&!hidden)
-      changeVisibility(row.querySelector("[data-visibility]"),true);
+      changeVisibility(row.parentElement.dataset.ref);
   });
   list.addEventListener("pointercancel",resetDrag);
   list.addEventListener("lostpointercapture",e=>{if(drag?.row===e.target)resetDrag();});
-  list.addEventListener("click",event=>changeVisibility(event.target.closest("[data-visibility]"),false));
-  async function changeVisibility(btn,swiped){
-    if(!btn||busy)return;
-    const ref=btn.dataset.visibility;
-    if(!swiped&&!hidden&&!confirm("Remove withdrawal "+ref.slice(0,8).toUpperCase()+" from your history? You can restore it under Hidden withdrawals. Your balance and the official record stay unchanged."))return;
-    busy=true;toggle.disabled=true;btn.disabled=true;
+  list.addEventListener("click",event=>{
+    if(hidden)changeVisibility(event.target.closest("[data-visibility]")?.dataset.visibility);
+  });
+  async function changeVisibility(ref){
+    if(!ref||busy)return;
+    busy=true;
     try{
       const r=await U.paymentApi("/api/user/transactions/visibility",{body:{ref,hidden:!hidden,idempotency_key:crypto.randomUUID()}});
       if(!r.ok||!r.data?.ok)throw Error();
       all=all.filter(t=>t.kind!=="withdrawal"||t.ref!==ref);
       render();
-      $("msg").textContent=hidden?"Withdrawal restored.":"Removed from history. See Hidden withdrawals to restore it.";
+      $("msg").textContent=hidden?"Withdrawal restored.":"Removed from history. Restore it from Me > Hidden withdrawals.";
     }catch{$("msg").textContent="Could not update history. Refresh and try again.";}
-    finally{busy=false;toggle.disabled=false;btn.disabled=false;}
+    finally{busy=false;}
   }
   load();
 })();

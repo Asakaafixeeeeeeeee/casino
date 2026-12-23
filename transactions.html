@@ -24,7 +24,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 .txr-swipe{position:relative;background:#b32836;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-.txr-swipe>span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:700;color:white}
+.txr-swipe>span{font-size:24px;position:absolute;right:18px;top:50%;transform:translateY(-50%);font-weight:700;color:white}
 .txr-swipe>.txr-row{position:relative;background:var(--surface);transition:transform .18s ease-out}
 .txr-swipe:first-child>.txr-row{border-top:0}
 @media(prefers-reduced-motion:reduce){.txr-swipe>.txr-row{transition:none}}
@@ -54,13 +54,12 @@
     </div>
     <div id="msg" aria-live="polite"></div>
     <p class="txr-count" id="txrCount" aria-live="polite"></p>
-    <button type="button" class="btn btn-ghost btn-sm" id="txrHidden" aria-pressed="false">Hidden withdrawals</button>
     <div id="txrList"></div>
   </div>
 </main>
 
 <script src="assets/js/data.js?v=58-winbc"></script>
 <script src="assets/js/site.js?v=60-winbc-cup1"></script>
-<script src="assets/js/transactions.js?v=35"></script>
+<script src="assets/js/transactions.js?v=36"></script>
 </body>
 </html>
