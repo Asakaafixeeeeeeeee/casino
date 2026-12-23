@@ -4,7 +4,6 @@
   root.className="matchDesk";
   const providerCard=panel.firstElementChild;
   providerCard.after(root);
-  {
   const desk=document.createElement("details");
   desk.className="fixtureDesk";
   panel.prepend(desk);
@@ -22,15 +21,15 @@
       <label class="publish"><input type="checkbox" name="published"> Show on Sports</label>
       <button type="submit">Save fixture</button><button type="button" data-restore>Restore original fixture</button>
     </form><p role="status"></p>`;
-  const search=desk.querySelector("input"),picker=desk.querySelector("select"),editor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
-  const fields=editor.elements;
+  const search=desk.querySelector("input"),picker=desk.querySelector("select"),markedEditor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
+  const fields=markedEditor.elements;
   let games=[];
   const pins=desk.querySelector("[data-live]");
   let writing=false,version=0;
   function drawLive(){
     const live=games.filter(g=>g.status==="LIVE");
     desk.querySelector("summary").innerHTML='<span style="display:inline-block;background:#ffcf50;color:#000;font:bold 17px/18px system-ui;padding:0 4px;border-radius:5px;text-align:center">~</span>'+" Football - "+live.length+" live / "+games.length+" games";
-    if(live.some(g=>!pins.querySelector(`[data-number="${g.n}"]`)))desk.open=true;
+
     const html=live.map(g=>`<section class="deskCard" data-number="${g.n}">
       <strong>${g.running?"LIVE":"PAUSED"} - ${Math.floor(g.seconds/60)}' - ${g.manual?"Manual score":"Automatic score"} ${g.published?"":"(hidden)"}</strong>
       <p>${esc(g.home_team)} <b>${g.home_score} - ${g.away_score}</b> ${esc(g.away_team)}</p>
@@ -42,12 +41,13 @@
       <button type="button" data-op="finish">End match</button><button type="button" data-op="edit">Edit fixture</button>
       </div></section>`).join("");
     if(pins.dataset.key!==html){pins.innerHTML=html;pins.dataset.key=html;}
+    syncList();
   }
   pins.onclick=e=>{
     const button=e.target.closest("[data-op]");
     if(!button||writing)return;
     const action=button.dataset.op,n=Number(button.closest("[data-number]").dataset.number);
-    if(action==="edit"){search.value="";optionsForGames();picker.value=n;selectGame();picker.scrollIntoView({block:"center"});return;}
+    if(action==="edit"){desk.open=true;search.value="";optionsForGames();picker.value=n;selectGame();picker.scrollIntoView({block:"center"});return;}
     if(action==="finish"&&!confirm("End this fictional match at the current score?"))return;
     if(action==="automatic"&&!confirm("Replace manual goals with the automatic score and timeline?"))return;
     void requestPractice({n,action});
@@ -68,13 +68,13 @@
     polling=true;
     try{await pollLive();}finally{polling=false;}
   },3000);
-  desk.open=true;
+  desk.open=false;
 
   function selectGame(){
     const game=games.find(f=>f.n===Number(picker.value));
     desk.querySelector(".fixtureName").textContent=game?game.home_team+" vs "+game.away_team:search.value?"No fixtures found":"";
-    editor.hidden=!game;
-    editor.style.display=game?"grid":"none";
+    markedEditor.hidden=!game;
+    markedEditor.style.display=game?"grid":"none";
     if(!game)return;
     fields.home.value=game.home_team;
     fields.away.value=game.away_team;
@@ -96,13 +96,13 @@
     try{
     msg.textContent=body?"Saving...":"Loading...";
     const response=await api("/football/practice",body);
-    if(!response.ok){msg.textContent=response.data?.message||"Could not access marked fixtures.";return;}
+    if(!response.ok){if(body?.action)flash("error",response.data?.message||"Score update failed.");msg.textContent=response.data?.message||"Could not access marked fixtures.";return;}
     games=response.data;
     drawLive();
     if(body?.action){msg.textContent="Live match updated.";return;}
     search.value="";
     optionsForGames();
-    if(body){picker.value=body.n;selectGame();}
+    if(body){picker.value=body.n;selectGame();current=games.find(g=>g.n===body.n)?.id;selectedByAdmin=true;syncList();}
     msg.textContent=body?"Fixture saved.":games.length+" games";
     }finally{writing=false;}
   }
@@ -112,12 +112,11 @@
   picker.onchange=selectGame;
   desk.querySelector("[data-today]").onclick=()=>{fields.kickoff.value=new Date().toISOString().slice(0,10)+fields.kickoff.value.slice(10);};
   desk.querySelector("[data-restore]").onclick=()=>{if(confirm("Restore this fixture to its original schedule and publish it?"))void requestPractice({n:Number(picker.value),reset:true});};
-  editor.onsubmit=e=>{
+  markedEditor.onsubmit=e=>{
     e.preventDefault();
     void requestPractice({n:Number(picker.value),home:fields.home.value,away:fields.away.value,league:fields.league.value,
       starts_at:fields.kickoff.value+":00Z",published:fields.published.checked});
   };
-  }
 
   // Keep replay inputs outside the form that publishes fixtures.
   const replay=document.createElement('details');
@@ -300,7 +299,7 @@
   root.addEventListener("input",e=>{if(e.target.closest("form"))draft=true;});
   const status=m=>m.status==="LIVE"&&!m.running?"PAUSED":m.status;
   const badge=m=>`<span class="fixtureState" data-state="${esc(status(m))}">${esc(status(m).replaceAll("_"," "))}</span>`;
-  const kickoff=m=>esc(new Date(m.starts_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}));
+  const kickoff=m=>esc(new Date(m.starts_at).toLocaleString("en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}));
   const editing=()=>draft||busy||root.contains(document.activeElement)||root.querySelector("details[open]:not(.marketReview details)");
   function preview(lines){
     if(!lines?.length)return '<p>Market preview unavailable. Refresh before publishing.</p>';
@@ -315,6 +314,46 @@
       ${[...groups].map(([key,inputs])=>`<details open><summary>${esc(key)} (${inputs.length})</summary><div class="reviewGrid">${inputs.join("")}</div></details>`).join("")}
       </section>`;
   }
+  let selectedByAdmin=false;
+  function ordered(){
+    const today=new Date().toISOString().slice(0,10);
+    const rank=m=>{
+      const active=m.status==="LIVE"||m.status==="HALF_TIME";
+      if(m.marked&&m.published&&m.starts_at.slice(0,10)===today&&(active||m.status==="SCHEDULED"))return active?0:1;
+      if(active)return 2;
+      return m.status==="SCHEDULED"?3:4;
+    };
+    return [...store.matches,...games.map(g=>({...g,marked:true,home:g.home_team,away:g.away_team}))]
+      .sort((a,b)=>rank(a)-rank(b)||(rank(a)===4?-1:1)*(Date.parse(a.starts_at)-Date.parse(b.starts_at)));
+  }
+  function syncList(){
+    if(!store||!root.querySelector(".fixtureList"))return;
+    const matches=ordered();
+    const list=root.querySelector(".fixtureList");
+    const before=current;
+    if(!matches.some(m=>m.id===current)||(!selectedByAdmin&&!draft&&!busy&&games.find(g=>g.id===current)?.status!=="FINISHED"))current=matches[0]?.id;
+    list.previousElementSibling.querySelector("b").textContent=matches.length;
+    const markup=matches.map(m=>`<button type="button" data-fixture="${esc(m.id)}" aria-pressed="${m.id===current}">
+      <span>${m.marked?"~ ":""}${esc(m.league)} &middot; ${kickoff(m)}${m.marked&&!m.published?" (hidden)":""}</span>${badge(m)}
+      <strong>${esc(m.home)} v ${esc(m.away)}</strong><b>${m.status==="SCHEDULED"?"Edit":esc(m.home_score)+" : "+esc(m.away_score)}</b></button>`).join("");
+    if(list.lastMarkup!==markup){
+      const top=list.scrollTop;
+      list.innerHTML=markup;
+      list.lastMarkup=markup;
+      list.scrollTop=top;
+    }
+    if(before!==current||games.some(g=>g.id===current))draw();
+  }
+  function showMarked(g,tools){
+    const card=pins.querySelector('[data-number="'+g.n+'"]');
+    const html=`<div class="deskBar"><h3>Match controls</h3>${badge(g)}</div>
+      <div class="scorePanel"><small>~ ${esc(g.league)} &middot; ${kickoff(g)} GMT</small>
+      <div><strong>${esc(g.home_team)}</strong><b>${g.status==="SCHEDULED"?"Pending":esc(g.home_score)+" : "+esc(g.away_score)}</b><strong>${esc(g.away_team)}</strong></div>
+      <b>${g.status==="LIVE"?Math.floor(g.seconds/60)+" min &middot; ":""}${esc(status(g))}</b></div>
+      <div data-number="${g.n}">${card?'<p>'+(g.manual?'Manual score':'Automatic score')+'</p>'+card.querySelector('div').outerHTML:'<button type="button" class="btn" data-op="edit">Edit fixture</button>'}</div>`;
+    if(tools.lastMarked!==html){tools.innerHTML=html;tools.lastMarked=html;tools.querySelectorAll("[data-op]").forEach(b=>{b.className="btn";b.style.flex="1 1 42%";});}
+    tools.onclick=pins.onclick;
+  }
   async function load(background=false){
     const request=++revision;
     const response=await api(path);
@@ -322,7 +361,7 @@
     if(!response.ok)return flash("error","Could not load football controls.");
     const scroll=root.querySelector(".fixtureList")?.scrollTop||0;
     store=response.data;store.loaded=Date.now();draft=false;
-    current=store.matches.some(m=>m.id===current)?current:store.matches[0]?.id;
+
     root.innerHTML=`<section class="deskCard"><div class="deskBar"><h3>Custom Match Builder</h3></div>
       ${form("wagering",check("enabled","Real-money wagering",d.settings.wagering_enabled)+btn("Save wagering"))}
       <details class="creator"><summary>Create pending match</summary>${form("create",
@@ -332,13 +371,14 @@
         field("max_payout","Max payout per bet","","number",'min="1" step="0.01"')+
         '<h4>Logos</h4>'+logos()+check("generate","Include markets",true)+preview(store.preview)+btn("Publish match"))}</details></section>
       <section class="deskCard"><div class="deskBar"><h3>Matches</h3><b>${store.matches.length}</b></div>
-      <div class="fixtureList">${store.matches.map(m=>`<button type="button" data-fixture="${esc(m.id)}" aria-pressed="${m.id===current}">
-        <span>${esc(m.league)} &middot; ${kickoff(m)}</span>${badge(m)}
-        <strong>${esc(m.home)} v ${esc(m.away)}</strong><b>${m.status==="SCHEDULED"?"Edit":esc(m.home_score)+" : "+esc(m.away_score)}</b></button>`).join("")}</div></section>
+      <div class="fixtureList"></div></section>
       <section class="deskCard" id="sportsTools"></section>`;
+    syncList();
     root.querySelector(".fixtureList").scrollTop=scroll;
-    root.querySelectorAll("[data-fixture]").forEach(button=>button.onclick=()=>{
+    root.querySelector(".fixtureList").onclick=e=>{
+      const button=e.target.closest("[data-fixture]");if(!button)return;
       if(busy)return;
+      selectedByAdmin=true;
       if(current!==button.dataset.fixture){
         if(draft&&!confirm("Switch matches and discard unsaved match edits?"))return;
         current=button.dataset.fixture;
@@ -346,7 +386,7 @@
         draw();
       }
       root.querySelector("#sportsTools").scrollIntoView({block:"start"});
-    });
+    };
     const creator=root.querySelector('form[data-action=create]');
     creator.before(replay);
     store.replays??=[];
@@ -372,6 +412,9 @@
   function draw(){
     const m=store.matches.find(f=>f.id===current);
     const tools=root.querySelector("#sportsTools");
+    const marked=games.find(g=>g.id===current);
+    if(marked)return showMarked(marked,tools);
+    tools.onclick=null;tools.lastMarked="";
     if(!m){tools.innerHTML="<p>No matches yet.</p>";return;}
     const lines=store.lines.filter(l=>l.fixture_id===current);
     const events=store.events.filter(e=>e.fixture_id===current);
@@ -477,7 +520,7 @@
       for(const k of Object.keys(b))if(b[k]===""&&!["max_stake","max_payout"].includes(k))delete b[k];
       const res=await api(path,b);
       if(!res.ok)throw Error(res.data?.message||"Changes were not saved.");
-      if(["create","copy"].includes(b.action))current=res.data.id;
+      if(["create","copy"].includes(b.action)){current=res.data.id;selectedByAdmin=true;}
       if(b.action==="wagering")d.settings.wagering_enabled=b.enabled;
       flash("ok","Football settings saved.");await load();
       if(["create","copy"].includes(b.action)){
@@ -502,5 +545,5 @@
     if(!root.isConnected)return clearInterval(reload);
     if(!editing()&&store&&Date.now()-store.loaded>15000)load(true);
   },5000);
-  await load();
+  await Promise.all([load(),pollLive()]);
 };
