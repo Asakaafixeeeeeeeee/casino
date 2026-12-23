@@ -1,6 +1,11 @@
 /* WINBCASINO service worker: shows support-reply push notifications and opens the chat when one is tapped. */
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil((async()=>{
+  // Replace pre-remix Sports HTML without disturbing active tabs or saved betslips.
+  const cache = await caches.open(shellCache);
+  await cache.delete("/sports.html");
+  await self.clients.claim();
+})().catch(()=>self.clients.claim())));
 
 self.addEventListener("push", (event) => {
   let data = {};
