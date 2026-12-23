@@ -15,23 +15,41 @@ function simulated(id:string,home:string,away:string,start:string,league:string,
 }
 
 // A repeatable exhibition timeline keeps every viewer on the same score after a restart.
-export function exhibitions(now=Date.now()){
-  return fixtures.map(({n,home,away,start,league})=>{
-    let seed=Math.imul(n+37,2654435761)>>>0;
+const epoch=Date.UTC(2026,11,23),dayMs=86400000;
+export function exhibitions(now=Date.now(),date=now){
+  const day=Math.floor((date-epoch)/dayMs);
+  if(day<0)return [];
+  let state=((day+1)*48271)%2147483647;
+  const next=()=>((state=state*16807%2147483647)/2147483647);
+  const kickoff:number[]=[];
+  for(const [i,count] of [15,55,65,60,5].entries()){
+    const minutes=Array.from({length:count},()=>Math.floor(next()*60)).sort((a,b)=>a-b);
+    for(const m of minutes)kickoff.push(epoch+day*dayMs+((14+i)*60+m)*60000);
+  }
+  const order=fixtures.map((_,i)=>(i+day)%fixtures.length);
+  for(let i=order.length-1;i>1;i--){
+    const j=1+Math.floor(next()*i);
+    [order[i],order[j]]=[order[j]!,order[i]!];
+  }
+  return order.map((index,slot)=>{
+    const {n,home,away,league}=fixtures[index]!;
+    const start=new Date(kickoff[slot]!).toISOString();
+    let seed=Math.imul(n+37+day*997,2654435761)>>>0;
     const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     const goals:[number,string][]=[];
     for(let minute=1;minute<=90;minute++){
       if(random()<0.029)goals.push([minute,random()<0.53?"home":"away"]);
     }
-    return {...simulated("exhibition-"+n,home,away,start,league,goals,now),
-      home_team_logo:"/api/football/crests/"+(2*n-1)+".svg",away_team_logo:"/api/football/crests/"+(2*n)+".svg"};
+    return {...simulated("exhibition-"+day+"-"+n,home,away,start,league,goals,now),
+      simulated:true,practiceIndex:(index+day*17)%200,
+      home_team_logo:"/api/football/crests/"+(2*n-1)+".svg?v=2",away_team_logo:"/api/football/crests/"+(2*n)+".svg?v=2"};
   });
 }
 export function publicExhibitions(now=Date.now()){
-  return now>=Date.parse("2026-12-23T00:00:00Z")&&now<Date.parse("2026-12-24T00:00:00Z")?exhibitions(now):[];
+  return exhibitions(now);
 }
 
-export async function scoreCentre(db:Pool){
+export async function scoreCentre(db:Pool,day=""){
   const [page,custom]=await Promise.all([footballPage(db),db.query(`SELECT f.id,f.starts_at,f.status,f.source,f.published,
     sports_seconds(f) AS seconds,f.home_score,f.away_score,l.name AS league,l.country,h.name AS home_team,a.name AS away_team,
     coalesce(h.logo_url,CASE WHEN h.logo_data_url IS NOT NULL THEN '/api/football/teams/'||h.id||'/logo' END) home_team_logo,
@@ -41,7 +59,8 @@ export async function scoreCentre(db:Pool){
     FROM football_fixtures f JOIN football_leagues l ON l.id=f.league_id
     JOIN football_teams h ON h.id=f.home_team_id JOIN football_teams a ON a.id=f.away_team_id WHERE f.source='custom'`)]);
   const now=Date.now();
-  const rows:Record<string,any>[]=[...page.fixtures.filter(f=>f.source!=="custom"),...custom.rows,...exhibitions(now)];
+  const date=/^\d{4}-\d\d-\d\d$/.test(day)?Date.parse(day):now;
+  const rows:Record<string,any>[]=[...page.fixtures.filter(f=>f.source!=="custom"),...custom.rows,...exhibitions(now,Number.isFinite(date)?date:now)];
   for(const r of page.replays){
     const start=new Date(r.start).toISOString();
     const pause=Number(r.pause)||0;
@@ -51,7 +70,7 @@ export async function scoreCentre(db:Pool){
     if(elapsed>=45&&elapsed<45+pause)row.status="HALF_TIME";
     rows.push(row);
   }
-  return {now,provider:page.provider.status,fixtures:rows.map(f=>({
+  return {now,provider:page.provider.status,feedMessage:page.provider.message,fixtures:rows.map(f=>({
     id:f.source==="provider"&&f.competitionId&&f.provider_id?"feed-"+f.provider_id:f.id,
     source:f.source,published:f.published,league:f.league,country:f.country,starts_at:f.starts_at,status:f.status,
     home_team:f.home_team,away_team:f.away_team,home_team_logo:f.home_team_logo,away_team_logo:f.away_team_logo,

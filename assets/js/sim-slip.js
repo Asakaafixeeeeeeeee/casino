@@ -28,10 +28,10 @@ function simulationSlip({esc,go}){
   }
   function quote(p){
     const f=fixtures.find(x=>x.id===p.fixture);
-    if(!f)return null;
+    if(!f||f.status==="FINISHED"||f.status==="CANCELLED")return null;
     if(f.demo)return p.odds;
     if(f.paused)return null;
-    if(p.key==="Correct Score"&&p.name==="Other")return f.other>.999999?null:+fixed(Math.min(999,.95/f.other));
+    if(f.source!=="simulation"&&p.key==="Correct Score"&&p.name==="Other")return f.other>.999999?null:+fixed(Math.min(999,.95/f.other));
     const m=f.markets.find(x=>x.key===p.key&&x.name===p.name);
     return !m||m.locked?null:+fixed(m.odds);
   }

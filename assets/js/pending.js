@@ -52,7 +52,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   const classify=k=>/half|HT\/FT/i.test(k)?"Half":/cards|booking/i.test(k)?"Bookings":
     /handicap/i.test(k)?"Handicap":/score|winning margin/i.test(k)?"Score":
     /goals?|over\/under|odd\/even|clean sheet/i.test(k)?"Goals":/corner/i.test(k)?"Corners":"Main";
-  const markets=f=>f.simulated?simulation(f):f.demo?preview(f):[...new Set((f.markets||[]).map(m=>m.key))].map(name=>({name,cat:classify(name),body:odds(f,name)}));
+  const markets=f=>f.simulated&&f.source!=="simulation"?simulation(f):f.demo?preview(f):[...new Set((f.markets||[]).map(m=>m.key))].map(name=>({name,cat:classify(name),body:odds(f,name)}));
   function simulation(f){
     const group=new Map();
     for(const m of f.markets){
@@ -117,7 +117,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
       get(".versus").outerHTML='<div class="scoreBox">'+score(f)+'</div>';
       get(".matchTabs").hidden=true;
       box.querySelectorAll("[data-cat]").forEach(b=>{
-        if(f.simulated&&["Bookings","Corners","Half"].includes(b.dataset.cat))b.hidden=true;
+        if(f.simulated&&f.source!=="simulation"&&["Bookings","Corners","Half"].includes(b.dataset.cat))b.hidden=true;
       });
     }
     get("select").onchange=e=>display(fixtures[Number(e.target.value)]);
@@ -167,7 +167,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   });
   box.onclose=()=>{document.body.classList.remove("viewingMatch");current=null;};
   return {
-    simulating:()=>!!current?.simulated,
+    simulating:()=>!!current?.simulated&&current.source!=="simulation",
     count:f=>markets(f).length,
     open(id){const f=fixtures.find(x=>String(x.id)===id);if(!f)return;display(f);document.body.classList.add("viewingMatch");box.showModal();sim.mini();box.scrollTop=0;},
     update(rows){

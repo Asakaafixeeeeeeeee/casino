@@ -86,7 +86,7 @@
     draw();
   });
   for(const id of ["query","source","day"])$(id).oninput=()=>{
-    if(id==="query"&&$("query").value.trim())$("day").value="";
+    if(id==="day")void refresh();
     draw();
   };
   function checkGoals(next){
@@ -99,7 +99,7 @@
       const line=document.createElement("div");line.className="event";line.textContent=body;
       $("recent").prepend(line);
       toast("Goal! "+body);
-      if(window.Notification&&Notification.permission==="granted")try{new Notification("WinB · Goal",{body,tag:"goal-"+f.id});}catch{}
+      if(window.Notification&&Notification.permission==="granted")try{new Notification("BestScore · Goal",{body,tag:"goal-"+f.id});}catch{}
     }
   }
   function deny(){
@@ -111,22 +111,24 @@
     if(!user?.token||session()?.token!==user.token){deny();return;}
     if(busy)return;
     busy=true;
+    const requested=$("day").value;
     try{
-      const r=await fetch(api+"/api/admin/score-centre",{headers:{Authorization:"Bearer "+user.token},cache:"no-store",signal:AbortSignal.timeout(18000)});
+      const r=await fetch(api+"/api/admin/score-centre?day="+encodeURIComponent(requested),{headers:{Authorization:"Bearer "+user.token},cache:"no-store",signal:AbortSignal.timeout(18000)});
       if(r.status===401||r.status===403){deny();return;}
       if(!r.ok)throw Error();
       const data=await r.json();
       if(session()?.token!==user.token){deny();return;}
       const rank=f=>live(f)?0:f.status==="SCHEDULED"?1:2;
       const next=data.fixtures.map(f=>({...f,id:String(f.id),starts_at:new Date(f.starts_at).toISOString()})).sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?-1:1)*a.starts_at.localeCompare(b.starts_at));
+      if(requested!==$("day").value)return;
       if(initial){$("day").value=new Date(data.now).toISOString().slice(0,10);initial=false;}
       checkGoals(next);rows=next;
       $("state").textContent="";$("gate").hidden=true;main.hidden=false;
       $("sync").textContent="Updated "+new Date(data.now).toISOString().slice(11,19);
-      $("update").textContent=data.provider==="unavailable"?"Provider feed unavailable. Showing WinB fixtures.":"";
+      $("update").textContent=data.feedMessage||(data.provider==="unavailable"?"Provider feed unavailable. Showing WinB fixtures.":"");
       draw();
     }catch{(main.hidden?$("state"):$("update")).textContent="Scores unavailable. Retrying automatically…";}
-    finally{busy=false;}
+    finally{busy=false;if(requested!==$("day").value&&requested)void refresh();}
   }
   window.addEventListener("storage",refresh);
   window.addEventListener("pageshow",refresh);

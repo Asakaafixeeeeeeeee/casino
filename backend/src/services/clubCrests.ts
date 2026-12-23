@@ -1,33 +1,46 @@
-// Original heraldic artwork for the 400 exhibition sides. No initials or external assets.
-const emblems=[
-  "M50 76 43 60 30 55 14 31 38 41 48 53 43 32 53 24 63 32 54 35 54 51 64 40 86 31 71 55 56 60Z",
-  "M28 62 36 38 49 24 48 34 68 27 62 38 76 54 68 61 56 54 47 76 36 71 46 49Z",
-  "M25 30 42 40 50 35 58 40 75 30 69 55 50 76 31 55ZM36 48 45 55 45 49ZM64 48 55 55 55 49Z",
-  "M27 62 22 36 39 48 50 26 61 48 78 36 73 62ZM29 67H71V73H29Z",
-  "M47 28H53V40H69V46H53V65Q66 63 67 53L80 52 73 66 70 63Q63 72 50 76 37 72 30 63L27 66 20 52 33 53Q34 63 47 65V46H31V40H47Z",
-  "M26 70V35H34V42H40V35H46V48H54V35H60V42H66V35H74V70H57V60Q50 48 43 60V70Z",
-  "M50 22 59 41 80 44 64 58 68 78 50 68 32 78 36 58 20 44 41 41Z",
-  "M44 76Q18 63 39 39L40 52 53 21 61 44 68 38Q81 65 56 76L53 55Z",
-  "M50 23 59 38 54 56 68 36 79 44 74 60 66 52 57 61H66V67H56L50 79 44 67H34V61H43L34 52 26 60 21 44 32 36 46 56 41 38Z",
-  "M20 64 41 30 51 47 60 33 81 64ZM35 49 41 45 47 49 41 38ZM24 69H76V73H24Z"
+import art from "./crestArt.json" with {type:"json"};
+
+// Adapted monochrome motifs by the credited Game-icons.net artists (CC BY 3.0).
+// Each club keeps its own drawing, heraldic field and colours across match days.
+const shapes=[
+  "M8 8H92V42Q92 80 50 97Q8 80 8 42Z",
+  "M50 3A47 47 0 1 0 50.01 3Z",
+  "M50 3 94 21 86 70 50 97 14 70 6 21Z",
+  "M50 2 98 50 50 98 2 50Z",
+  "M27 4H73L96 28V72L73 96H27L4 72V28Z",
+  "M5 12Q50 -6 95 12L89 79 50 97 11 79Z",
+  "M11 4H89V84Q50 110 11 84Z",
+  "M50 3Q94 3 94 50T50 97Q6 97 6 50T50 3Z",
+  "M50 4 63 13 86 10 93 37 82 79 50 96 18 79 7 37 14 10 37 13Z",
+  "M5 25 50 3 95 25V75L50 97 5 75Z"
 ];
-const colors=["751427","082863","0a5346","24153f","171d28","8c3211","064665","60204e","143d23","173588"];
-const trims=["ffe6a1","ffffff","ffcf48","a6efff"];
+const palettes=["132941 f4b72d fff4d8","821628 ffdf92 fff5e0","005942 24b783 fcf2b4","1d287d 459bf2 ffffff",
+  "31165c c69aff fff6db","141519 e74724 ffffec","691a41 ff9376 fcf4d9","004659 6ddccc fff8da",
+  "123828 d8b447 ffffff","aa3512 f9bd21 fff6e3","142335 b4cfe3 ffffff","451314 c2323c ffe98d",
+  "18215e d75065 ffeabe","282822 e8c435 ffffff","00315c 00a3ca e3fcfd","45231a df8538 fff1bb"];
 export function clubCrest(id:number){
-  if(!Number.isInteger(id)||id<1||id>400)return "";
-  const n=((id-1)*137)%400;
-  const ink="#"+colors[Math.floor(n/10)%10],gold="#"+trims[Math.floor(n/100)];
-  const outline=["M7 13Q50 0 93 13V48Q93 78 50 98 7 78 7 48Z","M50 3A47 47 0 1 0 50.01 3Z","M50 2 94 20 86 70 50 98 14 70 6 20Z","M10 7H90V55Q90 90 50 97 10 90 10 55Z"][id%4];
-  const leaves=Array.from({length:7},(_,i)=>'<path transform="rotate('+((i-3)*13)+' 50 50)" d="M9 54Q5 45 13 42L13 50 19 45Q19 53 9 54Z"/>').join("");
+  if(!Number.isInteger(id)||id<1||id>art.length)return "";
+  const [name,author,path]=art[id-1]!;
+  const index=(id*7+Math.floor(id/10))%shapes.length;
+  const [base,accent,light]=palettes[(id*11+Math.floor(id/16))%palettes.length]!.split(" ").map(c=>"#"+c);
+  const field=[
+    "M0 0H50V100H0Z","M0 20H100V32H0ZM0 68H100V80H0Z","M0 0L100 100H0Z",
+    "M18 0H33V100H18ZM67 0H82V100H67Z","M0 30 50 60 100 30V49L50 79 0 49Z",
+    "M0 0H50V50H0ZM50 50H100V100H50Z","M0 0H100V25H0ZM0 75H100V100H0Z",
+    "M0 65 65 0H95L0 95Z"
+  ][Math.floor(id/5)%8];
+  const scale=index===3?0.106:index===0||index===6?0.126:0.139;
+  const size=512*scale;
+  const y=index===0?44:50;
+  const trim=id%3===0?light:accent;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <defs><path id="edge" d="${outline}"/><clipPath id="clip"><use href="#edge"/></clipPath></defs>
-    <use href="#edge" fill="${ink}" stroke="#14141a" stroke-width="3"/>
-    <g clip-path="url(#clip)" transform="rotate(${[0,45,90,-45][Math.floor(n/100)]} 50 50)" opacity=".18" fill="${gold}">
-      <path d="M15 0H27V100H15ZM44 0H56V100H44ZM73 0H85V100H73Z"/></g>
-    <use href="#edge" fill="none" stroke="${gold}" stroke-width="2"/>
-    <g fill="${gold}">${leaves}<g transform="translate(100) scale(-1 1)">${leaves}</g>
-    <circle cx="50" cy="50" r="31" fill="${ink}" stroke="${gold}" stroke-width="2"/>
-    <path fill-rule="evenodd" transform="translate(10 10) scale(.8)" d="${emblems[n%10]}"/>
-    <path d="M50 7 52 12 58 12 53 15 55 20 50 17 45 20 47 15 42 12 48 12Z"/>
-    <path d="M40 83Q50 88 60 83L50 93Z"/></g></svg>`;
+    <title>${name} · ${author} · Game-icons.net · CC BY 3.0</title>
+    <metadata>Illustration recoloured and framed for BestScore. https://game-icons.net/ https://creativecommons.org/licenses/by/3.0/</metadata>
+    <defs><clipPath id="field"><path d="${shapes[index]}"/></clipPath></defs>
+    <path d="${shapes[index]}" fill="${base}" stroke="#080911" stroke-width="4"/>
+    <path d="${field}" clip-path="url(#field)" fill="${accent}" opacity=".74"/>
+    <path d="${shapes[index]}" fill="none" stroke="${trim}" stroke-width="2.8"/>
+    <path d="${shapes[index]}" transform="translate(4 4) scale(.92)" fill="none" stroke="${light}" stroke-width="1.4" opacity=".88"/>
+    <g transform="translate(${50-size/2} ${y-size/2}) scale(${scale})">
+    <path fill="${light}" stroke="${base}" stroke-width="17" stroke-linejoin="round" paint-order="stroke" d="${path}"/></g></svg>`;
 }

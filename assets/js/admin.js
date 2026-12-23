@@ -4515,7 +4515,7 @@
       const link=document.createElement("a");
       link.id="scoresLink";link.href=me.data.scoreLink;
       link.style.cssText="display:block;background:#ffcb37;color:#121318;padding:12px 16px;border-radius:10px;font-weight:bold;margin:8px";
-      link.textContent="Live Scores";
+      link.textContent="BestScore";
       $("admTabs").prepend(link);
     }
     document.body.classList.add("adm-ready");

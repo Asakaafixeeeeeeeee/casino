@@ -41,16 +41,17 @@ export function normalizeMatch(m: Row) {
   if (!Number.isSafeInteger(m.id) || !Number.isSafeInteger(m.league_id) ||
       !text(home?.name) || !text(away?.name) || !text(m.league?.name) ||
       !m.starting_at_timestamp || !Number.isFinite(start.getTime())) return null;
-  const state = text(m.state?.state || m.state?.short_name);
-  const status = state==="NS" ? "SCHEDULED" : state==="HT" ? "HALF_TIME" :
-    ["INPLAY_1ST_HALF","INPLAY_2ND_HALF","INPLAY_ET","INPLAY_PENALTIES","1st","2nd","ET","PEN_LIVE"].includes(state) ? "LIVE" :
+  const codes:Record<number,string>={1:"NS",2:"INPLAY_1ST_HALF",3:"HT",4:"BREAK",5:"FT",6:"INPLAY_ET",9:"INPLAY_PENALTIES",21:"EXTRA_TIME_BREAK",22:"INPLAY_2ND_HALF",23:"INPLAY_ET_2ND_HALF",25:"PEN_BREAK"};
+  const state = text(m.state?.state)||codes[Number(m.state_id??m.state?.id)]||text(m.state?.short_name);
+  const status = state==="NS" ? "SCHEDULED" : ["HT","BREAK","BRK","EXTRA_TIME_BREAK","PEN_BREAK"].includes(state) ? "HALF_TIME" :
+    ["INPLAY_1ST_HALF","INPLAY_2ND_HALF","INPLAY_ET","INPLAY_ET_2ND_HALF","INPLAY_PENALTIES","2et","PEN","1st","2nd","ET","PEN_LIVE"].includes(state) ? "LIVE" :
     ["FT","AET","FT_PEN"].includes(state) ? "FINISHED" : null;
   if (!status || (status==="SCHEDULED" && start.getTime()<=Date.now())) return null;
   function goals(side: string) {
     const score = Array.isArray(m.scores) && m.scores.find((s: Row)=>s?.description==="CURRENT" && s.score?.participant===side)?.score?.goals;
     return Number.isInteger(score) ? score : null;
   }
-  const period=m.currentPeriod ?? m.current_period;
+  const period=m.currentPeriod ?? m.current_period ?? (Array.isArray(m.periods)?m.periods.find((p:Row)=>p.ticking):null);
   const minute=status==="HALF_TIME" ? 45 :
     status==="LIVE" && period?.ticking && Number.isInteger(period.minutes) &&
     ["INPLAY_1ST_HALF","INPLAY_2ND_HALF","1st","2nd"].includes(state) ? Number(period.minutes) : null;
@@ -67,13 +68,15 @@ export async function sportmonksFeed(token: string) {
   const include = "?include=participants;league.country;scores;state";
   const range = "football/fixtures/between/"+day(0)+"/"+day(28)+include+"&per_page=50&page=";
   const [live, first] = await Promise.all([
-    page(token,"football/livescores/inplay"+include+";currentPeriod",15000), page(token,range+1,14000)
+    page(token,"football/livescores/inplay"+include+";periods&per_page=50",15000), page(token,range+1,14000)
   ]);
   const games = new Map<string, NonNullable<ReturnType<typeof normalizeMatch>>>();
   function add(p: Page, inplay: boolean) {
     for (const row of p.rows) {
       const f = normalizeMatch(row);
-      if (f && (inplay || !["LIVE","HALF_TIME"].includes(f.status))) games.set(f.id,f);
+      if(!f)continue;
+      if(inplay && !["LIVE","HALF_TIME","FINISHED"].includes(f.status))continue;
+      games.set(f.id,f);
     }
   }
   add(first,false);
@@ -83,8 +86,24 @@ export async function sportmonksFeed(token: string) {
     add(second,false);
     if(second.observed)observed=Math.min(observed,second.observed);
   }
-  const scores=live.status===200 ? live : await page(token,"football/livescores/inplay"+include,15000);
+  const base="football/livescores";
+  const path=base+"/inplay"+include+";periods&per_page=50";
+  let scores=live;
+  let activePath=path;
+  if(live.status!==200&&![401,429].includes(live.status)){
+    activePath=base+"/inplay"+include;
+    scores=await page(token,activePath,15000);
+  }
   add(scores,true);
+  const hasLive=()=>[...games.values()].some(f=>["LIVE","HALF_TIME"].includes(f.status));
+  if(!hasLive()&&![401,429].includes(scores.status)){
+    const all=await page(token,base+include+"&per_page=50",20000);
+    if(all.status===200){activePath=base+include+"&per_page=50";scores=all;add(all,true);}
+  }
+  for(let i=2,more=scores.more;more&&i<=10;i++){
+    const next=await page(token,activePath+"&page="+i,15000);
+    add(next,true);more=next.more;
+  }
   // Separate weekly windows keep history bounded. Never wait on a cold
   // history download to deliver the live scoreboard.
   const history:MatchData[]=[];
@@ -106,7 +125,9 @@ export async function sportmonksFeed(token: string) {
   const ok = first.status===200 || scores.status===200;
   const fixtures=[...games.values()].map(f=>({...f,markets:estimates(f,history)}));
   return { fixtures, observed:new Date(observed), status:ok?"connected":"unavailable",
-    message:first.status===200 && scores.status===200 ? null : "Some football updates are unavailable.",
+    message:scores.status!==200?"Live feed unavailable ("+(scores.status||"timeout")+"). Showing available fixtures.":
+      !hasLive()?"Sportmonks currently reports no live matches in the available coverage.":
+      first.status!==200?"Upcoming fixtures are temporarily unavailable.":null,
     fixturesHttp:first.status, liveHttp:scores.status };
 }
 

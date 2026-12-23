@@ -108,7 +108,7 @@ export function adminRouter(db: Pool): Router {
   r.post("/users/:id/locks",send(req=>setActionLock(db,adminOf(req),String(req.params.id),req.body??{})));
   r.post("/player-notices",send(req=>sendNotice(db,adminOf(req),req.body??{})));
 
-  r.get("/score-centre",send(()=>scoreCentre(db)));
+  r.get("/score-centre",send(req=>scoreCentre(db,String(req.query.day||""))));
   /* the dashboard */
   r.get("/overview", send((req) => overview(db, String(req.query.range ?? "today"))));
   r.get("/transactions", send((req) => transactions(db, query(req))));
