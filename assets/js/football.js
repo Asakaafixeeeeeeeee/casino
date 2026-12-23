@@ -352,6 +352,7 @@
   $("place").onclick=async()=>{
     if(sending)return;
     if(!U.session.get())return $("notice").textContent="Sign in to place your bet.";
+    if(!data.wagering_enabled||$("place").disabled)return;
     sending=true;$("stake").disabled=true;slip();
     const r=await api("/bets",{key,stake:Number($("stake").value),picks:picks.map(p=>({id:p.id,odds:Number(p.odds)}))});
     sending=false;$("stake").disabled=false;
@@ -397,6 +398,31 @@
     if(["open","history"].includes(view))render();
     celebrate();
   }
+  const snapshotKey="public-upcoming-v1:"+U.paymentBase;
+  const statusLine=$("boardStatus");
+  function rememberSchedule(board){
+    try{
+      const fixtures=board.fixtures.filter(f=>f.status==="SCHEDULED"&&Date.parse(f.starts_at)>Date.now())
+        .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,50)
+        .map(({id,home_team,away_team,starts_at,league,country,source,home_team_logo,away_team_logo,markets})=>({
+          id,home_team,away_team,starts_at,league,country,source,home_team_logo,away_team_logo,
+          status:"SCHEDULED",events:[],markets:(markets||[]).map(({key,name})=>({key,name,locked:true}))
+        }));
+      sessionStorage.setItem(snapshotKey,JSON.stringify({at:Date.now(),fixtures}));
+    }catch{/* Browsing without storage still uses the live feed. */}
+  }
+  function showRecentSchedule(){
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(snapshotKey));
+      if(!saved||Date.now()-saved.at>300000)return;
+      const fixtures=saved.fixtures.filter(f=>Date.parse(f.starts_at)>Date.now());
+      if(!fixtures.length)return;
+      data={fixtures,wagering_enabled:false,enabled:true,provider:{},replays:[]};
+      statusLine.textContent="Recent schedule - Updating live scores and odds...";
+      statusLine.hidden=false;
+      render();slip();
+    }catch{/* Ignore obsolete or incomplete snapshots. */}
+  }
   let queued=false;
   async function refresh(){
     if(busy){queued=true;return;}
@@ -408,6 +434,7 @@
       const board=early?.ok&&Date.now()-early.at<5000?early:await publicBoard();
       if(board.ok){
         data=board.data;
+        statusLine.hidden=true;
         data.fixtures=data.fixtures.filter(f=>!String(f.id).startsWith("practice-"));
       }
       if(board.ok){
@@ -427,7 +454,14 @@
         const next=document.querySelector('#matches .schedule [data-details="'+CSS.escape(anchor.dataset.details)+'"]');
         if(next)window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:"instant"});
       }
-      if(board.ok)bookings.ready();
+      if(board.ok){
+        bookings.ready();
+        const latest=data;
+        setTimeout(()=>{if(data===latest)rememberSchedule(latest);},50);
+      }else{
+        statusLine.textContent="Waiting for the football feed. Retrying...";
+        statusLine.hidden=false;
+      }
       if(!board.ok)$("notice").textContent="Fixture updates unavailable. Retrying…";
     }finally{busy=false;if(queued){queued=false;void refresh();}}
   }
@@ -436,6 +470,7 @@
   client.src=U.paymentBase+"/api/football-io/socket.io.js";
   client.onload=()=>window.io(U.paymentBase||location.origin,{path:"/api/football-io"}).on("football:update",refresh);
   document.head.append(client);
+  showRecentSchedule();
   refresh();setInterval(refresh,10000);
   setInterval(()=>{
     const step=f=>{

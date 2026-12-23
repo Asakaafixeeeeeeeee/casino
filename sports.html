@@ -7,7 +7,7 @@
     const base=window.VB_PAYMENT_API||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://localhost:8781":"https://asakaa-balance.onrender.com");
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),15000);
-    return fetch(base+"/api/football",{credentials:"omit",signal:controller.signal})
+    return fetch(base+"/api/football",{priority:"high",credentials:"omit",signal:controller.signal})
       .then(async r=>r.ok?{ok:true,data:await r.json(),at:Date.now()}:null)
       .catch(()=>null).finally(()=>clearTimeout(timer));
   })();
@@ -95,7 +95,7 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
   <strong>Scripted replays</strong> · Scheduled goals, no betting or payouts
   <div></div>
 </section>
-<button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
+<button id="filterName" hidden data-view="all"></button><div class="strip" id="markets"></div><div id="boardStatus" role="status" style="padding:10px 14px;color:#ffd268" hidden></div><div id="matches" aria-live="polite">Loading fixtures&hellip;</div>
 </section>
 <button id="desktopSim" hidden></button>
 <section id="slip"><h2>Betslip <span class="count">0</span><button id="closeSlip" aria-label="Close betslip">&times;</button></h2>
@@ -149,6 +149,6 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
 <script src="assets/js/fixture-search.js?v=2"></script>
 <script src="assets/js/replay.js?v=2"></script>
 <script src="assets/js/booking.js?v=1"></script>
-<script src="assets/js/football.js?v=fast-1"></script>
+<script src="assets/js/football.js?v=fast-2"></script>
 </body>
 </html>
