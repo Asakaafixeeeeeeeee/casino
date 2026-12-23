@@ -8,7 +8,7 @@
   const desk=document.createElement("details");
   desk.className="fixtureDesk";
   panel.prepend(desk);
-  desk.innerHTML=`<summary>^> Football - 200 games</summary>
+  desk.innerHTML=`<summary><span style="display:inline-block;background:#ffcf50;color:#000;font:bold 17px/18px system-ui;padding:0 4px;border-radius:5px;text-align:center">~</span> Football - 200 games</summary>
     <div data-live></div><p>Ghana time. Editing a score switches off automatic goals for that match. Changing kickoff resets live controls.</p>
     <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
     <label>Choose fixture<select aria-label="Marked fixture"></select></label>
@@ -29,7 +29,7 @@
   let writing=false,version=0;
   function drawLive(){
     const live=games.filter(g=>g.status==="LIVE");
-    desk.querySelector("summary").textContent="^> Football - "+live.length+" live / "+games.length+" games";
+    desk.querySelector("summary").innerHTML='<span style="display:inline-block;background:#ffcf50;color:#000;font:bold 17px/18px system-ui;padding:0 4px;border-radius:5px;text-align:center">~</span>'+" Football - "+live.length+" live / "+games.length+" games";
     if(live.some(g=>!pins.querySelector(`[data-number="${g.n}"]`)))desk.open=true;
     const html=live.map(g=>`<section class="deskCard" data-number="${g.n}">
       <strong>${g.running?"LIVE":"PAUSED"} - ${Math.floor(g.seconds/60)}' - ${g.manual?"Manual score":"Automatic score"} ${g.published?"":"(hidden)"}</strong>

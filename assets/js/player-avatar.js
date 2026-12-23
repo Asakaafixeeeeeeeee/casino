@@ -11,7 +11,7 @@
     <div class="avatarGrid"></div><p role="status"></p><button class="avatarSave">Save</button>`;
   document.body.append(dialog);
   const grid=dialog.querySelector(".avatarGrid"),save=dialog.querySelector(".avatarSave"),status=dialog.querySelector("p");
-  let saved=20,selected=20,changed=false;
+  let saved=20,selected=20,changed=false,submitted=false;
   function paint(button,i){
     button.classList.add("avatarPhoto");
     button.style.backgroundPosition=(i%4*100/3)+"% "+Math.floor(i/4)*20+"%";
@@ -32,7 +32,7 @@
   const path="/api/user/avatar";
   U.paymentApi(path).then(r=>{
     const value=r.data?.avatar;
-    if(r.ok&&!save.disabled&&Number.isInteger(value)&&names[value]){
+    if(r.ok&&!submitted&&Number.isInteger(value)&&names[value]){
       paint(profile,saved=value);
       if(dialog.open&&!changed)choose(value);
     }
@@ -44,13 +44,13 @@
   dialog.querySelector(".avatarHead button").onclick=()=>dialog.close();
   save.onclick=async()=>{
     const avatar=selected;
-    save.disabled=true;grid.inert=true;status.textContent="Saving...";
+    submitted=true;save.disabled=true;grid.inert=true;status.textContent="Saving...";
     try{
-      const r=await U.paymentApi(path,{body:{avatar}});
-      if(!r.ok||r.data?.avatar!==avatar)throw Error();
+      const r=await U.paymentApi(path,{body:{avatar,idempotency_key:"avatar:"+crypto.randomUUID()}});
+      if(!r.ok||Number(r.data?.avatar)!==avatar){status.textContent=r.status===401?"Sign in again to save your avatar.":r.status===0?"Check your connection and retry.":"Save failed ("+r.status+"). Please retry.";return;}
       paint(profile,saved=avatar);
       dialog.close();
     }catch{status.textContent="Could not save your avatar. Please try again.";}
-    save.disabled=false;grid.inert=false;
+    finally{save.disabled=false;grid.inert=false;}
   };
 })();
