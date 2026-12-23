@@ -68,6 +68,20 @@ test("Admin team logos are validated, persisted, served as images, and removable
     name: "Badge FC", country: "Ghana", logo_data_url: logo,
   });
   assert.equal(team.has_logo, true);
+  const {createApp}=await import("../src/app.js");
+  const server=createApp(db).listen(0,"127.0.0.1");
+  try{
+    await new Promise<void>(resolve=>server.once("listening",resolve));
+    const address=server.address();
+    assert.ok(address&&typeof address!=="string");
+    const response=await fetch("http://127.0.0.1:"+address.port+"/api/football/teams/"+team.id+"/logo",{
+      headers:{Origin:"https://winbcasino.com"}
+    });
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("cross-origin-resource-policy"),"cross-origin");
+    assert.equal(response.headers.get("content-type"),"image/png");
+    assert.equal(Buffer.from(await response.arrayBuffer()).toString("base64"),logo.split(",")[1]);
+  }finally{server.close();}
   const image = await customFootballTeamLogo(db, String(team.id));
   assert.equal(image?.contentType, "image/png");
   assert.ok((image?.bytes.length ?? 0) > 8);

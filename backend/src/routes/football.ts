@@ -23,6 +23,8 @@ export function footballRouter(db: Pool): Router {
       if (!logo) { res.status(404).end(); return; }
       res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       res.setHeader("X-Content-Type-Options", "nosniff");
+      // The public Sports and BestScore pages run on a different origin.
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       res.type(logo.contentType).send(logo.bytes);
     } catch (error) {
       next(error);
