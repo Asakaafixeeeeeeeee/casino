@@ -33,3 +33,12 @@ test("admin score feed also includes custom games once",async()=>{
   assert.equal(board.fixtures.filter(f=>f.id===id).length,1);
   assert.equal(board.fixtures.filter(f=>f.source==="simulation").length,200);
 });
+
+test("all clubs have distinct silhouettes and illustrations",()=>{
+  const logos=Array.from({length:400},(_,i)=>clubCrest(i+1));
+  for(const pattern of [/<clipPath id="field"><path d="([^"]+)"/,/paint-order="stroke" d="([^"]+)"/]){
+    const paths=logos.map(svg=>svg.match(pattern)?.[1]);
+    assert.ok(paths.every(Boolean));
+    assert.equal(new Set(paths).size,400);
+  }
+});

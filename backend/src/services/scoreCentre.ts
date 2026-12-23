@@ -42,7 +42,7 @@ export function exhibitions(now=Date.now(),date=now){
     }
     return {...simulated("exhibition-"+day+"-"+n,home,away,start,league,goals,now),
       simulated:true,practiceIndex:(index+day*17)%200,
-      home_team_logo:"/api/football/crests/"+(2*n-1)+".svg?v=2",away_team_logo:"/api/football/crests/"+(2*n)+".svg?v=2"};
+      home_team_logo:"/api/football/crests/"+(2*n-1)+".svg?v=3",away_team_logo:"/api/football/crests/"+(2*n)+".svg?v=3"};
   });
 }
 export function publicExhibitions(now=Date.now()){
