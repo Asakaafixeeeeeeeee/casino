@@ -43,7 +43,7 @@
     const keys = [...new Set((f.markets||[]).map(m=>m.key))];
     const events = live(f) ? timeline(f) : "";
     const key = keys.includes(market)?market:keys[0];
-    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?" | SIM - Test credits":""}${f.source==="custom"?" · Custom":""}
+    return `<article class="game" ${live(f)?`data-details="${esc(f.id)}"`:""}><small class="${live(f)?"live":""}"><span data-match-time="${esc(f.id)}">${esc(clock(f))}</span> ${f.simulated?" | Practice only":""}${f.source==="custom"?" · Custom":""}
       <button data-expand="${esc(f.id)}">${expanded===f.id?"Close":"+"+keys.length+" Markets"}</button></small>
       <div class="teams">${["home","away"].map(side=>`<div>${photo(f[side+"_team_logo"])}${esc(f[side+"_team"])}<b>${esc(f[side+"_score"])}</b></div>`).join("")}</div>
       <div class="gameOdds">${key&&key!==market?`<small>${esc(key)}</small>`:""}${odds(f,key)}</div>
@@ -108,7 +108,7 @@
       if(++count>limit)break;
       const date=localTime(f,{weekday:"long",month:"2-digit",day:"2-digit"});
       if(date!==day){day=date;content+=`<h3>${esc(day)}</h3>`;}
-      content+=`<div data-details="${esc(f.id)}"><button class="comp">${esc(f.country)} · ${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
+      content+=`<div data-details="${esc(f.id)}"><button class="comp">${f.source==="simulation"?"":esc(f.country)+" · "}${esc(f.league)} &rsaquo;</button>${game(f)}</div>`;
     }
     return `<section class="schedule">
       <div class="sportTitle">Sports <b>Football</b></div>

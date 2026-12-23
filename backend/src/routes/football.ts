@@ -1,4 +1,4 @@
-import {publicExhibitions} from "../services/scoreCentre.js";
+import {practiceList} from "../services/scoreCentre.js";
 import {clubCrest} from "../services/clubCrests.js";
 import {bookingRouter} from "./bookings.js";
 import { authenticate,requireUser } from "../middleware/authenticate.js";
@@ -33,7 +33,7 @@ export function footballRouter(db: Pool): Router {
     try {
       res.setHeader("Cache-Control", "no-store");
       const board=await footballPage(db);
-      res.json({...board,fixtures:board.enabled?[...board.fixtures,...publicExhibitions()]:[]});
+      res.json({...board,fixtures:board.enabled?[...board.fixtures,...await practiceList(db)]:[]});
     } catch (error) {
       next(error);
     }

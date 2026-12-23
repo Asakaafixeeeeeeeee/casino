@@ -78,6 +78,7 @@ const migrationFiles = [
   "072_sports_bookings.sql",
   "073_push_reminders.sql",
   "074_player_controls.sql",
+  "075_practice_edits.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

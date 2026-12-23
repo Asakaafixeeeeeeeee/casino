@@ -47,7 +47,7 @@ function simulationSlip({esc,go}){
     $("simSubmit").disabled=locked||!ok;
     $( "simPay" ).textContent=locked||changed?"":"About to pay "+fixed(total||0)+" SIM";
     $("simLabel").textContent=locked?"Market locked":changed?"Accept new odds":"Place Bet";
-    $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Test credits only";
+    $("simHint").textContent=locked?"Wait for the market to reopen or remove the pick.":changed?"Prices changed. Accept to review before placing.":total>10000?"Maximum 10,000 demo credits.":sets.length+" bet"+(sets.length===1?"":"s")+" · Practice only";
     for(const p of list){
       const el=$("simPrice-"+p.fixture),price=quote(p);
       if(el)el.textContent=price==null?"Locked":price!==p.odds?fixed(p.odds)+" → "+fixed(price):fixed(price);

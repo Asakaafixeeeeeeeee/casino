@@ -3,6 +3,68 @@
   const root=document.createElement("section");
   root.className="matchDesk";
   panel.firstElementChild.after(root);
+  {
+  const desk=document.createElement("details");
+  desk.className="deskCard";
+  root.before(desk);
+  desk.innerHTML=`<summary>Practice fixtures - 200 games</summary>
+    <p>Times are in Ghana time. Edits affect practice games only.</p>
+    <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
+    <select aria-label="Practice fixture" style="width:100%"></select>
+    <form style="display:grid;gap:10px">
+      <label>Home<input required maxlength="100" name="home"></label>
+      <label>Away<input required maxlength="100" name="away"></label>
+      <label>League<input required maxlength="100" name="league"></label>
+      <label>Kickoff (GMT)<input type="datetime-local" required name="kickoff"></label>
+      <button type="button" data-today>Move to today</button>
+      <label><input type="checkbox" name="published"> Show on Sports</label>
+      <button type="submit">Save fixture</button><button type="button" data-restore>Restore original fixture</button>
+    </form><p role="status"></p>`;
+  const search=desk.querySelector("input"),picker=desk.querySelector("select"),editor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
+  const fields=editor.elements;
+  let games=[];
+  function selectGame(){
+    const game=games.find(f=>f.n===Number(picker.value));
+    editor.hidden=!game;
+    editor.style.display=game?"grid":"none";
+    if(!game)return;
+    fields.home.value=game.home_team;
+    fields.away.value=game.away_team;
+    fields.league.value=game.league;
+    fields.kickoff.value=game.starts_at.slice(0,16);
+    fields.published.checked=game.published;
+  }
+  function optionsForGames(){
+    picker.replaceChildren();
+    for(const f of games){
+      const label=[f.n,f.starts_at.slice(0,16).replace("T"," "),f.home_team+" vs "+f.away_team,f.league,f.published?"":"Hidden"].join(" ");
+      if(label.toLowerCase().includes(search.value.trim().toLowerCase()))picker.add(new Option(label,f.n));
+    }
+    selectGame();
+  }
+  async function requestPractice(body){
+    msg.textContent=body?"Saving...":"Loading...";
+    const response=await api("/football/practice",body);
+    if(!response.ok){msg.textContent=response.data?.message||"Could not access practice fixtures.";return;}
+    games=response.data;
+    search.value="";
+    optionsForGames();
+    if(body){picker.value=body.n;selectGame();}
+    msg.textContent=body?"Fixture saved.":games.length+" games";
+  }
+  selectGame();
+  desk.ontoggle=()=>{if(desk.open&&!games.length)void requestPractice();};
+  search.oninput=optionsForGames;
+  picker.onchange=selectGame;
+  desk.querySelector("[data-today]").onclick=()=>{fields.kickoff.value=new Date().toISOString().slice(0,10)+fields.kickoff.value.slice(10);};
+  desk.querySelector("[data-restore]").onclick=()=>{if(confirm("Restore this fixture to its original schedule and publish it?"))void requestPractice({n:Number(picker.value),reset:true});};
+  editor.onsubmit=e=>{
+    e.preventDefault();
+    void requestPractice({n:Number(picker.value),home:fields.home.value,away:fields.away.value,league:fields.league.value,
+      starts_at:fields.kickoff.value+":00Z",published:fields.published.checked});
+  };
+  }
+
   // Keep replay inputs outside the form that publishes fixtures.
   const replay=document.createElement('details');
   replay.className='replayEditor';

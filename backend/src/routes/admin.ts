@@ -1,4 +1,4 @@
-import {scoreCentre} from "../services/scoreCentre.js";
+import {scoreCentre,editPractice,practiceList} from "../services/scoreCentre.js";
 import {locks,sendNotice,setActionLock} from "../services/playerControls.js";
 import {controls,control} from "../services/sportsControl.js";
 import { Router } from "express";
@@ -108,7 +108,7 @@ export function adminRouter(db: Pool): Router {
   r.post("/users/:id/locks",send(req=>setActionLock(db,adminOf(req),String(req.params.id),req.body??{})));
   r.post("/player-notices",send(req=>sendNotice(db,adminOf(req),req.body??{})));
 
-  r.get("/score-centre",send(req=>scoreCentre(db,String(req.query.day||""))));
+  r.get("/score-centre",send(()=>scoreCentre(db)));
   /* the dashboard */
   r.get("/overview", send((req) => overview(db, String(req.query.range ?? "today"))));
   r.get("/transactions", send((req) => transactions(db, query(req))));
@@ -168,6 +168,8 @@ export function adminRouter(db: Pool): Router {
   r.post("/deposit-restrictions/settings", send((req) => setDepositRestrictionsEnabled(db, adminOf(req), req.body ?? {})));
   r.post("/deposit-restrictions/:id/remove", send((req) =>
     removeDepositRestriction(db, adminOf(req), String(req.params.id), req.body?.reason)));
+  r.get("/football/practice",send(()=>practiceList(db,true)));
+  r.post("/football/practice",send(req=>editPractice(db,adminOf(req),req.body??{})));
   r.get("/football/control",send(()=>controls(db)));
   r.post("/football/control",send(req=>control(db,adminOf(req),req.body??{})));
   r.get("/football", send(() => footballManagement(db)));
