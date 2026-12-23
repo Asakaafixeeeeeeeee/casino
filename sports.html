@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+  // Start the public board while scripts and styles load. Never send account details.
+  window.firstFootballBoard=(()=>{
+    const base=window.VB_PAYMENT_API||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://localhost:8781":"https://asakaa-balance.onrender.com");
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    return fetch(base+"/api/football",{credentials:"omit",signal:controller.signal})
+      .then(async r=>r.ok?{ok:true,data:await r.json(),at:Date.now()}:null)
+      .catch(()=>null).finally(()=>clearTimeout(timer));
+  })();
+</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -131,13 +142,13 @@ body.sports [data-match-time]{font-variant-numeric:tabular-nums;white-space:nowr
 </dialog>
 <dialog id="pendingDetails" aria-label="Football match details"></dialog>
 <script src="assets/js/match-slip.js?v=1"></script>
-<script src="assets/js/pending.js?v=matches-2"></script>
+<script src="assets/js/pending.js?v=fast-1"></script>
 <script src="assets/js/live-preview.js?v=1"></script>
 <script src="assets/js/ticket-list.js?v=8-winbc"></script>
 <script src="assets/js/sim-slip.js?v=tilde-1"></script>
 <script src="assets/js/fixture-search.js?v=2"></script>
 <script src="assets/js/replay.js?v=2"></script>
 <script src="assets/js/booking.js?v=1"></script>
-<script src="assets/js/football.js?v=matches-2"></script>
+<script src="assets/js/football.js?v=fast-1"></script>
 </body>
 </html>

@@ -13,10 +13,11 @@ function dataDate(date: Date) {
 }
 
 export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.env, scoresOnly=false) {
-  const [settings, custom, replays] = await Promise.all([
-    db.query<{ enabled: boolean; wagering_enabled: boolean }>(
-      `SELECT enabled, wagering_enabled FROM football_settings WHERE id = 1`
-    ),
+  const settings = await db.query<{enabled:boolean;wagering_enabled:boolean}>("SELECT enabled, wagering_enabled FROM football_settings WHERE id = 1");
+  const active=settings.rows[0]?.enabled===true;
+  const sm=active&&env.SPORTMONKS_API_TOKEN?.trim();
+  const [provider,custom,replays]=await Promise.all([
+    sm?sportmonksFeed(sm):null,
     db.query(
       `SELECT f.id, l.name AS league, l.country, l.logo, f.provider_id, f.extra,
               sports_seconds(f) AS seconds, f.half, f.extra1, f.clock_at IS NOT NULL AS running, f.ht_until, h.logo_url AS home_logo_url, a.logo_url AS away_logo_url,
@@ -35,7 +36,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
     db.query(`SELECT schedule FROM scripted_replays WHERE starts_at > now()-interval '24 hours'
               ORDER BY starts_at LIMIT 100`),
   ]);
-  const active = settings.rows[0]?.enabled === true;
+
   for(const row of custom.rows)if(row.status==="LIVE"){
     const quote=liveModel(row);
     for(const market of row.markets)Object.assign(market,quote(market));
@@ -43,8 +44,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
   const house=new Map(custom.rows.filter(r=>r.source==="provider" && r.provider_id?.startsWith("sm-")).map(r=>[r.provider_id,r]));
   const primary = custom.rows.some(r=>r.source==="provider" && ["LIVE","SCHEDULED"].includes(r.status));
   const configured = !primary && active && env[RIGHTS_FLAG] === "true" && !!env.FOOTBALL_DATA_API_KEY?.trim();
-  const sm = active && env.SPORTMONKS_API_TOKEN?.trim();
-  const feed = sm ? await sportmonksFeed(sm) : !active
+
+  const feed = provider ?? (!active
     ? { status: "unavailable", message: "Football information is currently disabled.", fixtures: [] }
     : configured
     ? await footballDataFeed(env.FOOTBALL_DATA_API_KEY!.trim())
@@ -54,7 +55,7 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
         ? "Football data credentials are not configured."
         : "A commercial data license has not been confirmed. No external fixtures or scores are being displayed.",
       fixtures: [],
-    };
+    });
   return {
     enabled: active,
     replays: active ? replays.rows.map(r=>r.schedule) : [],

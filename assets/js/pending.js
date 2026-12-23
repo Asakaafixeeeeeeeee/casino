@@ -102,7 +102,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
   function display(f){
     lastPrices.clear();
     current=f;category="All";panel="Markets";
-    signature=JSON.stringify(f);
+    signature=JSON.stringify(live(f)?f.markets:f);
     box.innerHTML=`<header><button data-action="back" aria-label="Back">‹</button><strong>${esc(f.home_team)} vs ${esc(f.away_team)}</strong><a href="sports.html" aria-label="Sports home">⌂</a></header>
       <div class="matchHero"><div class="fixtureTools"><b>${f.demo||f.simulated?"Demo":live(f)?"LIVE":"Upcoming"}</b><select aria-label="Switch match"><option disabled selected>Switch match</option>${fixtures.map((m,i)=>`<option value="${i}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select></div>
       <div>${esc([f.simulated?"":f.country,f.league].filter(Boolean).join(" · "))}</div>
@@ -205,11 +205,7 @@ function pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount}){
         current=f;signature=JSON.stringify(f);
         draw();box.scrollTop=top;return;
       }
-      if(!f.demo)box.querySelectorAll("[data-pick]").forEach(b=>{
-        const temp=document.createElement("div");temp.innerHTML=odds(f,b.closest("details").dataset.name);
-        const fresh=[...temp.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===b.dataset.pick);
-        if(fresh){b.className=fresh.className;b.disabled=fresh.disabled;}
-      });
+
     }
   };
 }

@@ -32,6 +32,13 @@
     ? `<img alt="" src="${esc(src.startsWith("/api/football/")?U.paymentBase+src:src)}">` : "";
   const lockedIcon = '<svg role="img" aria-label="Locked" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg>';
   const outcomeRank = m => ({"1":0,home:0,x:1,draw:1,"2":2,away:2})[String(m.name).toLowerCase()] ?? 3;
+  const byPrice=new Map();
+  function markSelections(){
+    const ids=new Set(picks.map(p=>p.id));
+    for(const button of document.querySelectorAll("[data-pick]")){
+      button.classList.toggle("selected",ids.has(button.dataset.pick));
+    }
+  }
   function odds(f,key) {
     const options = (f.markets||[]).filter(m=>m.key===key);
     if(key==="1X2") options.sort((a,b)=>outcomeRank(a)-outcomeRank(b));
@@ -82,7 +89,12 @@
   }));
   let scheduleTab="Highlights",line="1X2",country="";
   const labels={"1X2":["1","X","2"],"O/U 2.5":["Over","Under"],DC:["1X","12","X2"],BTTS:["Yes","No"]};
-  const localTime=(f,opts)=>new Date(f.starts_at).toLocaleString("en-US",{...opts,timeZone:"Africa/Accra"});
+  const formats=new Map();
+  function localTime(f,opts){
+    const key=JSON.stringify(opts);
+    if(!formats.has(key))formats.set(key,new Intl.DateTimeFormat("en-US",{...opts,timeZone:"Africa/Accra"}));
+    return formats.get(key).format(new Date(f.starts_at));
+  }
   const sim=simulationSlip({esc,go});
   const details=pendingDetails({sim,esc,photo,odds,localTime,live,clock,openCount:()=>tickets.open.length});
   const updateSearch=fixtureSearch({esc,live,clock,odds,sim,details});
@@ -224,7 +236,7 @@
     }
     let board=[...groups].map(([name,fs])=>`<div class="comp">${photo(fs[0].logo)}${esc(name)}</div>${fs.map(game).join("")}`).join("");
     const showSchedule=!["results","live"].includes(view)&&data.enabled!==false;
-    const scheduleKey=JSON.stringify([market,expanded,view,showSchedule,limit,scheduleTab,country,line,upcoming]);
+    const scheduleKey=JSON.stringify([market,expanded,view,showSchedule,limit,scheduleTab,country,line,data.wagering_enabled,upcoming]);
     if(showSchedule&&$("matches").querySelector(".schedule")&&scheduleKey===lastSchedule){
       $("liveRows").innerHTML=board;
       const link=$("matches").querySelector(".events");
@@ -293,13 +305,13 @@
     else if(d.market)market=d.market;
     else if(d.expand)expanded=expanded===d.expand?"":d.expand;
     else if(d.pick&&!sending){
-      const f=data.fixtures.find(f=>f.markets?.some(m=>m.id===d.pick));
+      const f=byPrice.get(d.pick)?.fixture;
       if(!f || f.simulated || f.markets.some(m=>m.estimate))return;
       const m=f.markets.find(m=>m.id===d.pick), selected=picks.some(p=>p.id===m.id);
       picks=picks.filter(p=>p.fixture!==f.id);
       if(!selected)picks.push({...m,fixture:f.id,match:f.home_team+" v "+f.away_team});
-      resetKey(); slip();
-    } else if(d.remove&&!sending){picks=picks.filter(p=>p.id!==d.remove);resetKey();slip();}
+      resetKey();slip();markSelections();return;
+    } else if(d.remove&&!sending){picks=picks.filter(p=>p.id!==d.remove);resetKey();slip();markSelections();return;}
     else return;
     render();
   });
@@ -327,7 +339,10 @@
       `<div class="ticket"><button data-remove="${esc(p.id)}" aria-label="Remove">×</button><b>${esc(p.name)} @ ${Number(p.odds).toFixed(2)}</b><br>${esc(p.key)} · ${esc(p.match)}${p.score?" (at load: "+esc(p.score)+")":""}</div>`).join(""):'<div class="empty">Your betslip is empty.<br>Select odds to add a bet.</div>';
     const total=picks.reduce((a,p)=>a*Number(p.odds),1);
     $("return").innerHTML=`Total odds <b>${total.toFixed(2)}</b><br>Potential return <b>${ghs(total*Number($("stake").value))}</b>`;
-    const changed=picks.some(p=>!data.fixtures.some(f=>f.markets?.some(m=>m.id===p.id&&!m.locked&&Number(m.odds)===Number(p.odds))));
+    const changed=picks.some(p=>{
+      const m=byPrice.get(String(p.id))?.market;
+      return !m||m.locked||Number(m.odds)!==Number(p.odds);
+    });
     $("bookBet").disabled=sending||changed||!data.wagering_enabled;
     $("place").disabled=sending||changed||!data.wagering_enabled||!$("stake").value||!$("stake").validity.valid;
     $("place").textContent=changed?"Prices changed · reselect":sending?"Placing…":"Place Bet";
@@ -341,7 +356,7 @@
     const r=await api("/bets",{key,stake:Number($("stake").value),picks:picks.map(p=>({id:p.id,odds:Number(p.odds)}))});
     sending=false;$("stake").disabled=false;
     if(r.ok){
-      picks=[];resetKey();$("stake").value="";if(!$("pendingDetails").open){view="open";$("closeSlip").click();}
+      picks=[];markSelections();resetKey();$("stake").value="";if(!$("pendingDetails").open){view="open";$("closeSlip").click();}
       U.refreshBalance();
     }
     $("notice").textContent=r.ok?"Bet accepted":r.data.message||"Check Open Bets before retrying.";
@@ -351,33 +366,63 @@
     if(sending||picks.length)return false;
     picks=lines;
     $("stake").value="";
-    resetKey();slip();render();
+    resetKey();slip();markSelections();
     return true;
   }});
   window.addEventListener("football:ack",refresh);
   function celebrate(){
     if(tickets.wins.length)window.dispatchEvent(new Event("football:check-win"));
   }
+  async function publicBoard(){
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),15000);
+    try{
+      const r=await fetch(U.paymentBase+"/api/football",{credentials:"omit",signal:ctrl.signal});
+      return r.ok?{ok:true,data:await r.json()}:{ok:false};
+    }catch{return {ok:false};}finally{clearTimeout(timer);}
+  }
+  let ticketVersion=0,paintedVersion=0;
+  async function refreshTickets(){
+    const version=++ticketVersion;
+    const session=U.session.get();
+    const my=session?await api("/bets"):null;
+    if(session?.token!==U.session.get()?.token)return;
+    if(version<=paintedVersion)return;
+    paintedVersion=version;
+    ticketError=!!my&&!my.ok;
+    if(my?.ok)tickets=my.data;
+    if(!my)tickets={open:[],history:[],wins:[]};
+    const openButton=document.querySelector('.dock [data-view="open"]');
+    openButton.dataset.total=tickets.open.length||"";
+    if(["open","history"].includes(view))render();
+    celebrate();
+  }
   let queued=false;
   async function refresh(){
     if(busy){queued=true;return;}
     busy=true;
     try{
-      const [board,my]=await Promise.all([api(""),U.session.get()?api("/bets"):null]);
+      void refreshTickets();
+      const early=await window.firstFootballBoard;
+      window.firstFootballBoard=null;
+      const board=early?.ok&&Date.now()-early.at<5000?early:await publicBoard();
       if(board.ok){
         data=board.data;
         data.fixtures=data.fixtures.filter(f=>!String(f.id).startsWith("practice-"));
       }
-      ticketError=!!my&&!my.ok;
-      if(my?.ok)tickets=my.data;
-      if(!my)tickets={open:[],history:[],wins:[]};
+      if(board.ok){
+        byPrice.clear();
+        for(const fixture of data.fixtures)for(const market of fixture.markets||[]){
+          if(market.id!=null)byPrice.set(String(market.id),{fixture,market});
+        }
+      }
       // Hold the visible fixture in place when a row above it moves to live.
       const anchor=Array.from(document.querySelectorAll("#matches .schedule [data-details]")).find(el=>{
         const rect=el.getBoundingClientRect();
         return rect.top>0&&rect.top<innerHeight;
       });
       const top=anchor?.getBoundingClientRect().top;
-      render();slip();celebrate();
+      render();slip();markSelections();
       if(anchor&&!anchor.isConnected&&!document.querySelector("dialog[open]")){
         const next=document.querySelector('#matches .schedule [data-details="'+CSS.escape(anchor.dataset.details)+'"]');
         if(next)window.scrollBy({top:next.getBoundingClientRect().top-top,behavior:"instant"});
