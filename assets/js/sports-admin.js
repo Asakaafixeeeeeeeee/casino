@@ -2,22 +2,24 @@
   const esc=x=>escape(String(x??""));
   const root=document.createElement("section");
   root.className="matchDesk";
-  panel.firstElementChild.after(root);
+  const providerCard=panel.firstElementChild;
+  providerCard.after(root);
   {
   const desk=document.createElement("details");
-  desk.className="deskCard";
-  root.before(desk);
+  desk.className="fixtureDesk";
+  panel.prepend(desk);
   desk.innerHTML=`<summary>^> Football - 200 games</summary>
     <div data-live></div><p>Ghana time. Editing a score switches off automatic goals for that match. Changing kickoff resets live controls.</p>
     <label>Find a team, league or date<input type="search" placeholder="Search fixtures"></label>
-    <select aria-label="Marked fixture" style="width:100%"></select>
+    <label>Choose fixture<select aria-label="Marked fixture"></select></label>
+    <p class="fixtureName"></p>
     <form style="display:grid;gap:10px">
       <label>Home<input required maxlength="100" name="home"></label>
       <label>Away<input required maxlength="100" name="away"></label>
       <label>League<input required maxlength="100" name="league"></label>
       <label>Kickoff (GMT)<input type="datetime-local" required name="kickoff"></label>
       <button type="button" data-today>Move to today</button>
-      <label><input type="checkbox" name="published"> Show on Sports</label>
+      <label class="publish"><input type="checkbox" name="published"> Show on Sports</label>
       <button type="submit">Save fixture</button><button type="button" data-restore>Restore original fixture</button>
     </form><p role="status"></p>`;
   const search=desk.querySelector("input"),picker=desk.querySelector("select"),editor=desk.querySelector("form"),msg=desk.querySelector("p[role]");
@@ -51,11 +53,12 @@
     void requestPractice({n,action});
   };
   async function pollLive(){
-    if(writing||document.hidden)return;
+    if(writing||document.hidden||panel.hidden)return;
     const v=version;
     const res=await api("/football/practice");
     if(v!==version||!res.ok)return;
     games=res.data;
+    if(!picker.options.length&&!search.value)optionsForGames();
     drawLive();
   }
   let polling=false;
@@ -65,10 +68,11 @@
     polling=true;
     try{await pollLive();}finally{polling=false;}
   },3000);
-  void pollLive();
+  desk.open=true;
 
   function selectGame(){
     const game=games.find(f=>f.n===Number(picker.value));
+    desk.querySelector(".fixtureName").textContent=game?game.home_team+" vs "+game.away_team:search.value?"No fixtures found":"";
     editor.hidden=!game;
     editor.style.display=game?"grid":"none";
     if(!game)return;
@@ -81,8 +85,8 @@
   function optionsForGames(){
     picker.replaceChildren();
     for(const f of games){
-      const label=[f.n,f.starts_at.slice(0,16).replace("T"," "),f.home_team+" vs "+f.away_team,f.league,f.published?"":"Hidden"].join(" ");
-      if(label.toLowerCase().includes(search.value.trim().toLowerCase()))picker.add(new Option(label,f.n));
+      const label=[f.n,f.starts_at.slice(5,10),f.home_team+" vs "+f.away_team,f.league,f.published?"":"Hidden"].join(" ");
+      if((label+" "+f.starts_at).toLowerCase().includes(search.value.trim().toLowerCase()))picker.add(new Option("#"+f.n+" / "+f.starts_at.slice(0,16).replace("T"," ")+" GMT",f.n));
     }
     selectGame();
   }
@@ -224,7 +228,7 @@
   };
   const coverage=d.provider?.coverage;
   if(coverage){
-    const card=panel.firstElementChild;
+    const card=providerCard;
     const status=code=>code===200?"Connected":code===403?"Access denied":code?"HTTP "+code:"Unavailable";
     const observed=p=>p.http===200?((p.names||p.observed).join(", ")||"No records returned")+(p.more?" (first page)":""):status(p.http);
     const rows=[

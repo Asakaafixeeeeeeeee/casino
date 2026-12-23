@@ -4339,7 +4339,7 @@
   function setMenu(open) {
     document.body.classList.toggle("adm-nav-open", open);
     $("admMenuBtn").setAttribute("aria-expanded", String(open));
-    if (open) $("admTabs").querySelector('[aria-current="page"]').focus();
+    if(open){const nav=$("admTabs");nav.querySelector("[data-nav-close]").focus({preventScroll:true});nav.scrollTop=0;}
     else if ($("admTabs").contains(document.activeElement)) $("admMenuBtn").focus();
   }
   $("admMenuBtn").addEventListener("click", () => setMenu(!menuOpen()));
@@ -4514,9 +4514,30 @@
     if(me.data.scoreLink&&!document.getElementById("scoresLink")){
       const link=document.createElement("a");
       link.id="scoresLink";link.href=me.data.scoreLink;
-      link.style.cssText="display:block;background:#ffcb37;color:#121318;padding:12px 16px;border-radius:10px;font-weight:bold;margin:8px";
-      link.textContent="BestScore";
-      $("admTabs").prepend(link);
+        const row=document.createElement("div");
+        row.className="scoreMenu";
+        link.textContent="BestScore";
+        const copy=document.createElement("button");
+        copy.type="button";
+        copy.textContent="Copy link";
+        copy.setAttribute("aria-live","polite");
+        copy.onclick=async()=>{
+          try{
+            await navigator.clipboard.writeText(link.href);
+            copy.textContent="Copied!";
+            setTimeout(()=>copy.textContent="Copy link",2200);
+          }catch{
+            const field=row.querySelector("input")||document.createElement("input");
+            field.readOnly=true;
+            field.setAttribute("aria-label","BestScore link");
+            field.value=link.href;
+            row.append(field);
+            field.focus();
+            field.select();
+          }
+        };
+        row.append(link,copy);
+        $("admTabs").querySelector(".adm-nav-top").after(row);
     }
     document.body.classList.add("adm-ready");
     $("admTabs").hidden = false;
