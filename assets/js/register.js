@@ -26,7 +26,10 @@
   function fieldError(r) {
     const field = r.data && r.data.field;
     const message = (r.data && r.data.error) || "Something went wrong. Try again.";
-    if (field && $(field)) setError(field, field + "Err", message);
+    if (field && $(field) && $(field+"Err")) {
+      setError(field, field + "Err", message);
+      reveal($(field));
+    }
     else say("err", U.esc(message));
   }
 
@@ -121,7 +124,14 @@
     if (input) input.setAttribute("aria-invalid", String(!!message));
     return !message;
   }
-  const say = (kind, html) => (formMsg.innerHTML = "<div class='alert alert-" + kind + "'>" + html + "</div>");
+  function reveal(el) {
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:"center"});
+  }
+  function say(kind,html){
+    formMsg.innerHTML="<div class='alert alert-"+kind+"'>"+html+"</div>";
+    formMsg.scrollIntoView({block:"center"});
+  }
   function busy(btn, on, label) {
     btn.disabled = on;
     if (on) {
@@ -265,10 +275,17 @@
     });
   }
 
+  // Start fetching the public rules while the player fills in the form.
+  let earlyRules;
+  const fetchRules=()=>U.paymentApi("/api/payments/config",{timeout:20000});
+  forms.register.addEventListener("input",()=>{
+    earlyRules={at:Date.now(),request:fetchRules().catch(()=>null)};
+  },{once:true});
   forms.register.addEventListener("submit", async (e) => {
     e.preventDefault();
     if ($("regBtn").disabled || $("moneyConsent").open) return;
     formMsg.innerHTML = "";
+    try {
     const fullName = tidyName($("fullName").value);
     const phone = phoneForCountry(country(), $("phone").value);
     const pw = $("pw").value;
@@ -293,7 +310,7 @@
     ok.push($("depositTerms").checked);
     if (ok.includes(false)) {
       const first = forms.register.querySelector(".field.invalid input") || (!$("terms").checked ? $("terms") : !$("depositTerms").checked ? $("depositTerms") : null);
-      if (first) first.focus();
+      if (first) reveal(first);
       return;
     }
 
@@ -301,30 +318,45 @@
       busy($("regBtn"), true, "Checking promo code…");
       const problem = await promoProblem(promo);
       busy($("regBtn"), false);
-      if (!setError("promo", "promoErr", problem)) return $("promo").focus();
+      if (!setError("promo", "promoErr", problem)) return reveal($("promo"));
     }
     busy($("regBtn"), true, "Loading terms...");
-    const config = await U.paymentApi("/api/payments/config", {timeout:20000});
+    const cached=earlyRules;
+    earlyRules=null;
+    let config=cached && Date.now()-cached.at<60000 ? await cached.request : null;
+    if(!config?.ok)config=await fetchRules();
     busy($("regBtn"), false);
     const rules = config.data?.rules;
     if (!config.ok || !rules?.withdrawal_deposit_rule || !Number.isInteger(rules.rules_version)) {
       return say("err", "We couldn't load the current terms. Please try again before registering.");
     }
-    if (!await reviewRules(rules)) return;
+    if (mode!=="register" || !await reviewRules(rules)) return;
     const r = await call($("regBtn"), "Creating account…", "/api/register", { full_name: fullName, phone, email, password: pw, dob, currency: $("currency").value, country: country().code, accept_deposit_terms: true });
     if (!r.ok) return fieldError(r);
+    busy($("regBtn"),true,"Account created");
     /* the promo code goes with the account to the partner it belongs to (credited in leave()) */
     if (promo) U.referral.setPromo(promo);
     U.session.set({ phone: r.data.user.phone, name: r.data.user.username, token: r.data.token, currency: r.data.user.currency }, { remember: true });
     forms.register.reset();
     $("phoneNet").hidden = true;
     await saveConsent(rules.rules_version);
+    } catch (error) {
+      if(U.session.get()) {
+        say("err",'Your account was created. <a href="wallet.html">Continue to review the terms</a>.');
+      } else {
+        busy($("regBtn"),false);
+        say("err","Registration could not finish. Check your connection and try again. If you already submitted, try logging in first.");
+      }
+    }
   });
+  $("regBtn").disabled=false;
+  $("regBtn").textContent="Create account";
+  $("regLoading").hidden=true;
 
   async function saveConsent(version) {
-    say("info", "Saving acceptance...");
+    say("info", "Account created. Saving your terms acceptance...");
     const saved = await U.paymentApi("/api/payments/accept-rules", {
-      body: { rules_version: version, idempotency_key: "accept-rules:" + crypto.randomUUID() }
+      timeout: 20000, body: { rules_version: version, idempotency_key: "accept-rules:" + (window.crypto?.randomUUID?.() || Date.now().toString(36)) }
     });
     if (!saved.ok || !saved.data?.accepted) {
       say("err", 'Your account was created, but we could not confirm acceptance. <button type="button" id="retryConsent" class="btn btn-primary">Review terms again</button> <a href="support.html">Contact support</a>');

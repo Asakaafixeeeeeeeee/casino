@@ -7,6 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://asakaa-balance.onrender.com" crossorigin>
 <link rel="preconnect" href="https://asakaa-accounts.onrender.com" crossorigin>
+<link rel="preload" href="assets/js/register.js?v=45-feedback" as="script">
+<link rel="preload" href="assets/js/site.js?v=62-winbc-cup1" as="script">
 <meta name="theme-color" content="#0d0e10">
 <title>Log in or register — WINBCASINO</title>
 <meta name="description" content="Log in or create your WINBCASINO account with your mobile number.">
@@ -105,7 +107,8 @@
         <span class="err" id="termsErr"></span>
         <label class="checkbox auth-terms"><input type="checkbox" id="depositTerms"><span><b>Deposit phone number rule:</b> the mobile number I register with will be the only number I can use for deposits. It is permanently linked to my account and cannot be changed. To use a different number, I must register a new account.</span></label>
         <span class="err" id="depositTermsErr"></span>
-        <button class="btn btn-primary btn-lg btn-block" type="submit" id="regBtn">Create account</button>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="regBtn" disabled>Loading registration...</button>
+        <small id="regLoading" role="status">If loading stalls, <a href="register.html">reload registration</a>.</small>
       </form>
 
       <!-- LOG IN -->
@@ -206,6 +209,6 @@
 </dialog>
 <script src="assets/js/data.js?v=58-winbc"></script>
 <script src="assets/js/site.js?v=62-winbc-cup1"></script>
-<script src="assets/js/register.js?v=44-winbc"></script>
+<script src="assets/js/register.js?v=45-feedback"></script>
 </body>
 </html>
