@@ -638,13 +638,19 @@
       try{
         const result=await U.paymentApi("/api/user/withdraw/recipient",{timeout:12000});
         const data=result.data||{};
-        if(result.ok && data.phone && data.phone===phone && data.name){
+        if(result.ok && data.phone && U.normalizePhone(data.phone)===phone && data.name){
           recipient=data.name;
           recipientLabel.textContent="MoMo name: "+recipient;
         }else{
           recipientLabel.textContent=data.message||"Could not confirm the wallet. Please sign in again.";
-          if (data.error === "name_mismatch") {
-            recipientLabel.textContent = "MoMo name mismatch. Verify your registered full name under Me > Account settings before using Instant.";
+          if (data.error === "name_mismatch" || data.error === "missing_name") {
+            recipientLabel.textContent="Enter the full name on your MoMo wallet in the same order. Uppercase and lowercase both work.";
+            const correct=document.createElement("a");
+            correct.href="me.html#correct-name";
+            correct.className="btn btn-primary btn-sm";
+            correct.style.cssText="display:flex;width:fit-content;margin:10px 0";
+            correct.textContent="Correct your name";
+            recipientLabel.append(correct);
           }
           retry.hidden=false;
         }

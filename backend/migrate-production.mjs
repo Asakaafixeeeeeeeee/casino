@@ -84,6 +84,7 @@ const migrationFiles = [
   "078_support_receipts.sql",
   "079_release_failed_deposits.sql",
   "080_withdrawal_visibility.sql",
+  "081_fixture_partners.sql",
 ];
 
 if (!process.env.DATABASE_URL) {

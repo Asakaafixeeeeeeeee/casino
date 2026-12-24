@@ -1,0 +1,54 @@
+window.fixturePartnerAdmin=(panel,api,esc)=>{
+ const root=document.createElement("section");
+ root.className="matchDesk";
+ panel.prepend(root);
+ root.innerHTML='<details class="deskCard"><summary>Match partners</summary><p role="status"></p><div></div></details>';
+ const box=root.querySelector("details"),note=root.querySelector("p"),view=root.querySelector("div");
+ const btn=(label,op,id="")=>`<button type="button" class="btn btn-primary btn-sm" data-op="${op}" data-ref="${esc(id)}">${label}</button>`;
+ let busy=false,data;
+ async function refresh(body){
+   if(busy)return;
+   busy=true;note.textContent="Loading...";
+   try{
+     const call=async b=>{
+       const r=await api("/football/partners",b);
+       if(!r.ok)throw Error(r.data?.message||"Could not load partners. Try again.");
+       return r.data;
+     };
+     if(body)await call(body);
+     data=await call();
+     const url=new URL("match-partner.html",location.href).href+"#"+data.invite;
+     view.innerHTML=`<p>Anyone with the link can apply. Verify phone ownership before approval.</p>
+       <input readonly aria-label="Partner signup link" style="width:100%;margin-bottom:10px" value="${esc(url)}">
+       <div class="deskBar">${btn("Copy link","copy")} ${btn("Reset link","rotate")} ${btn("Refresh","reload")}</div>
+       <h3>Partner accounts</h3>
+       ${data.partners.map(p=>`<div class="deskBar"><strong>${esc(p.phone)} &middot; ${esc(p.status)}</strong>
+       ${p.status!=="active"?btn("Approve partner","active",p.id):""} ${p.status!=="blocked"?btn("Block","blocked",p.id):""}</div>`).join("")||"No applications yet."}
+       <h3>Upcoming partner matches</h3>
+       ${data.matches.map(m=>{
+         const owner=data.partners.find(p=>p.id===m.partner_id);
+         return `<details><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Admin managed":"No betting"}</summary>
+         <p>${esc(m.league)} &middot; ${new Date(m.starts_at).toLocaleString()} &middot; ${esc(owner?.phone||"")}<br>
+         Stake limit GHS ${esc(String(m.max_stake??"default"))} / Payout limit GHS ${esc(String(m.max_payout??"default"))}</p>
+         ${!m.approved&&m.review.length?`<div style="max-height:40vh;overflow:auto">${m.review.map(l=>`<div>${esc(l.key)} / ${esc(l.name)} <b>${Number(l.odds)}</b></div>`).join("")}</div>
+         ${owner?.status==="active"?btn("Approve betting at these odds","approveMarkets",m.id):"Partner inactive"}`:""}</details>`;
+       }).join("")||"No upcoming matches."}`;
+     note.textContent=body?"Saved.":"";
+   }catch(e){note.textContent=e.message;}
+   finally{busy=false;}
+ }
+ box.ontoggle=()=>{if(box.open)refresh();};
+ view.onclick=async e=>{
+   const op=e.target.dataset.op,id=e.target.dataset.ref;
+   if(!op||busy)return;
+   if(op==="reload")return refresh();
+   if(op==="copy"){
+     const field=view.querySelector("input");
+     try{await navigator.clipboard.writeText(field.value);note.textContent="Link copied.";}
+     catch{field.select();note.textContent="Copy the selected link.";}
+     return;
+   }
+   const prompts={rotate:"Invalidate the old signup link?",active:"Allow this partner to publish fixtures?",blocked:"Block this partner and sign them out?",approveMarkets:"Open real-money betting at the listed prices and lock partner scheduling?"};
+   if(confirm(prompts[op]))refresh({action:op,id,start:data.matches.find(m=>m.id===id)?.starts_at});
+ };
+};

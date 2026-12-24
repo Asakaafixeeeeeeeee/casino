@@ -515,6 +515,14 @@
     if (b && SHEETS[b.dataset.sheet]) SHEETS[b.dataset.sheet]();
   });
 
+  function openNameSettings(){
+    if(location.hash!=="#correct-name"||!session||$("accountName"))return;
+    history.replaceState(null,"",location.pathname+location.search);
+    SHEETS.accountSettings();
+  }
+  window.addEventListener("hashchange",openNameSettings);
+  openNameSettings();
+
   /* ---------------- log out, with confirmation ---------------- */
   const logoutBtn = $("meLogout");
   if (logoutBtn) logoutBtn.addEventListener("click", () => {

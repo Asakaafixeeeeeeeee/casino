@@ -1,3 +1,4 @@
+import { fixtureRouter } from "./routes/fixturePartners.js";
 // src/app.ts
 //
 // Express application wiring. Error handling is centralised so money errors
@@ -48,6 +49,7 @@ export function createApp(db: Pool): express.Express {
   // promotional images an admin uploads (as data: URLs, up to 2 MB of image), and the partner forms and campaigns
   app.use("/api/admin/flyer-assets", express.json({ limit: "3mb" }));
   app.use("/api/football/bets", express.json({limit:"8kb"}));
+  app.use("/api/fixture-partners",express.json({limit:"3mb"}));
   app.use("/api/admin/football/control", express.json({ limit: "3mb" }));
   app.use("/api/admin/football/teams", express.json({ limit: "768kb" }));
   app.use(["/api/admin/partners", "/api/admin/partner-permissions", "/api/admin/partner-invites", "/api/partners/invite", "/api/admin/flyer-templates", "/api/admin/flyer-campaigns",
@@ -80,6 +82,7 @@ export function createApp(db: Pool): express.Express {
 
   app.use("/api/user", authenticate, balancesRouter(db));
   app.use("/api/payments", paymentsRouter(db));
+  app.use("/api/fixture-partners",fixtureRouter(db));
   app.use("/api/admin", adminRouter(db));
   app.use("/api/games", gamesRouter(db));
   app.use("/api/partners", partnersRouter(db));
