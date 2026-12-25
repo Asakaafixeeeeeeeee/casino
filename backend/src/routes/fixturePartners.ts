@@ -42,7 +42,7 @@ export async function partnerLogin(db:Pool,b:Input){
   await db.query("DELETE FROM fixture_attempts WHERE phone=$1",[phone]);
   return {token,status:updated.rows[0].status};
 }
-const selectMatches=`SELECT f.id,f.published,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
+const selectMatches=`SELECT EXISTS(SELECT 1 FROM football_admin_activity WHERE action='partner.rejectLive' AND entity_id=f.id::text) rejected,f.id,f.published,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
   (SELECT details FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.report' ORDER BY id DESC LIMIT 1) report,
   f.max_stake,f.max_payout,s.review,s.partner_id,(s.approved_by IS NOT NULL OR EXISTS(SELECT 1 FROM football_markets m WHERE m.fixture_id=f.id)) approved
   FROM partner_schedule s JOIN football_fixtures f ON s.fixture_id=f.id JOIN football_teams h ON h.id=f.home_team_id
@@ -53,7 +53,16 @@ export async function partnerAdmin(db:Pool,admin:string,b?:Input){
     matches:(await db.query(selectMatches+" WHERE (f.status='SCHEDULED' AND f.starts_at>now()) OR f.status IN ('LIVE','HALF_TIME') ORDER BY (f.status='SCHEDULED'),f.starts_at")).rows};
   return transaction(db,async c=>{
     if(b.action==="rotate")await c.query("UPDATE fixture_invite SET token=gen_random_uuid()");
-    else if(b.action==="livePrices"){
+    else if(b.action==="rejectLive"||b.action==="livePrices"){
+      const fixture=uuid(b.id);
+      const pending=await c.query(`SELECT f.id FROM football_fixtures f JOIN partner_schedule s ON s.fixture_id=f.id
+        WHERE f.id=$1 AND f.status='LIVE' AND f.published AND f.source='custom' AND s.approved_by IS NULL FOR UPDATE OF f,s`,[fixture]);
+      check(pending.rowCount&&!(await c.query(`SELECT 1 FROM football_admin_activity WHERE action='partner.rejectLive' AND entity_id=$1
+        UNION ALL SELECT 1 FROM football_markets WHERE fixture_id=$1::uuid`,[fixture])).rowCount,"This live review has closed.",409);
+      if(b.action==="rejectLive"){
+        await audit(c,admin,b.action,fixture);
+        return {ok:true};
+      }
       const row=await c.query(`SELECT f.id FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
         WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='LIVE' AND f.published AND f.source='custom'
         AND f.home_score=$2 AND f.away_score=$3 AND f.starts_at=$4 AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id)

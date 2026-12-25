@@ -27,19 +27,30 @@ window.fixturePartnerAdmin=(panel,api,esc)=>{
        <h3>Live and upcoming partner matches</h3><p>Approve betting for each fixture separately. Approved partners submit private fixtures for review.</p>
        ${data.matches.map(m=>{
          const owner=data.partners.find(p=>p.id===m.partner_id);
-         return `<details ${m.status!=="SCHEDULED"?"open":""}><summary>${esc(m.status)} &middot; ${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Markets published":m.published?"Betting closed":"Private submission"}</summary>
+         return `<details ${m.status!=="SCHEDULED"?"open":""}><summary>${esc(m.status)} &middot; ${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Markets published":m.rejected?"Rejected":m.status==="LIVE"?"Awaiting approval":m.published?"Betting closed":"Private submission"}</summary>
          ${m.report?"<p>Partner report "+Number(m.report.hs)+" - "+Number(m.report.away)+" at "+new Date(m.report.at).toLocaleString()+". Official score "+Number(m.home_score)+" - "+Number(m.away_score)+". Verify and enter in Match controls.</p>":""}
          <p>${esc(m.league)} &middot; ${new Date(m.starts_at).toLocaleString()} &middot; ${esc(owner?.phone||"")}<br>
          Stake limit GHS ${esc(String(m.max_stake??"default"))} / Payout limit GHS ${esc(String(m.max_payout??"default"))}</p>
-         ${m.status==="LIVE"&&!m.approved&&owner?.status==="active"?`<p>Verify the official score ${Number(m.home_score)} - ${Number(m.away_score)} before opening live 1X2. Enter current decimal prices.</p><div class="reviewGrid">${["Home","Draw","Away"].map(n=>`<label>${n}<input type="number" inputmode="decimal" min="1.0001" max="99999.9999" step="0.0001" required></label>`).join("")}</div>${btn("Approve live 1X2","livePrices",m.id)}`:""}
+         ${m.status==="LIVE"&&!m.approved&&!m.rejected&&owner?.status==="active"?`<p>Verify the official score ${Number(m.home_score)} - ${Number(m.away_score)} before opening live 1X2. Enter current decimal prices.</p><div class="reviewGrid">${["Home","Draw","Away"].map(n=>`<label>${n}<input type="number" inputmode="decimal" min="1.0001" max="99999.9999" step="0.0001" required></label>`).join("")}</div>${btn("Approve live 1X2","livePrices",m.id)} ${btn("Reject live betting","rejectLive",m.id)}`:""}
          ${m.status==="SCHEDULED"&&!m.approved&&m.review.length?`<div style="max-height:40vh;overflow:auto">${m.review.map(l=>`<div>${esc(l.key)} / ${esc(l.name)} <b>${Number(l.odds)}</b></div>`).join("")}</div>
          ${owner?.status==="active"?btn("Approve game and open betting","approveMarkets",m.id):"Partner inactive"}`:""}</details>`;
        }).join("")||"No upcoming matches."}`;
+     const pending=data.matches.filter(m=>m.status==="LIVE"&&!m.approved&&!m.rejected);
+     if(pending.length){
+       const title=document.createElement("h3");
+       title.textContent="Live approval requests ("+pending.length+")";
+       for(const m of pending.reverse()){
+         const card=view.querySelector('[data-ref="'+m.id+'"]')?.closest("details");
+         if(card)view.prepend(card);
+       }
+       view.prepend(title);
+     }
      note.textContent=body?"Saved.":"";
    }catch(e){note.textContent=e.message;}
    finally{busy=false;}
  }
  box.ontoggle=()=>{if(box.open)refresh();};
+ if(new URLSearchParams(location.search).get("review")==="live")box.open=true;
  view.onclick=async e=>{
    const op=e.target.dataset.op,id=e.target.dataset.ref;
    if(!op||busy)return;
@@ -58,7 +69,7 @@ window.fixturePartnerAdmin=(panel,api,esc)=>{
      if(confirm("Open real-money live 1X2 for "+m.home+" v "+m.away+" with prices "+prices.join(" / ")+"?"))await refresh({action:op,id,prices,start:m.starts_at,hs:m.home_score,as:m.away_score});
      return;
    }
-   const prompts={rotate:"Invalidate the old signup link?",active:"Allow this partner to submit fixtures?",blocked:"Block this partner and sign them out?",approveMarkets:"Open real-money betting at the listed prices and lock partner scheduling?"};
+   const prompts={rejectLive:"Reject live betting for this match? The score will stay visible and the markets will remain closed.",rotate:"Invalidate the old signup link?",active:"Allow this partner to submit fixtures?",blocked:"Block this partner and sign them out?",approveMarkets:"Open real-money betting at the listed prices and lock partner scheduling?"};
    if(confirm(prompts[op]))refresh({action:op,id,start:data.matches.find(m=>m.id===id)?.starts_at});
  };
 };
