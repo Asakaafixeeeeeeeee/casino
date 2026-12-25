@@ -1,11 +1,17 @@
+import {randomUUID} from "node:crypto";
+import {deposit} from "../src/services/balanceService.js";
+import {placeSports} from "../src/services/sportsBets.js";
 import {footballPage} from "../src/services/football.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {setupWalletDb} from "./helpers/walletDb.js";
 import {partnerAdmin,partnerLogin,managePartner} from "../src/routes/fixturePartners.js";
 test("partner invite, isolated schedules, approval and revocation",async()=>{
- const {db}=await setupWalletDb();
- await db.query("UPDATE football_settings SET enabled=true");
+ const {db,client,userId,balance}=await setupWalletDb();
+ await client.query('BEGIN');
+ await deposit(client,userId,'GHS',100,'partner-test');
+ await client.query('COMMIT');
+ await db.query("UPDATE football_settings SET enabled=true,wagering_enabled=true");
  const admin="0240000101",invite=(await partnerAdmin(db,admin) as any).invite;
  const b={mode:"create",phone:"0240000001",pin:"0123",invite};
  await assert.rejects(partnerLogin(db,{...b,invite:admin}));
@@ -33,6 +39,17 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  assert.ok(published.published&&published.home_score===0);
  await partnerAdmin(db,admin,{action:"approveMarkets",id,start:move.start});
  assert.equal(await markets(),review.length);
+ const stake=async(fixture:string)=>{
+   const row=(await footballPage(db,{})).fixtures.find((f:any)=>f.id===fixture) as any;
+   const pick=row.markets.find((m:any)=>m.key==="1X2"&&m.name==="1");
+   assert.ok(pick&&!pick.estimate&&!pick.locked);
+   const input={stake:5,key:randomUUID(),picks:[{id:pick.id,odds:Number(pick.odds)}]};
+   const before=await balance();
+   await placeSports(db,userId,input);
+   await placeSports(db,userId,input);
+   assert.equal(await balance(),before-5);
+ };
+ await stake(id);
  await assert.rejects(managePartner(db,token,move));
  const second=await managePartner(db,token,{...game,away:"Three"}) as any;
  await db.query("UPDATE football_fixtures SET status='LIVE' WHERE id IN ($1,$2)",[id,second.id]);
@@ -51,6 +68,8 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  await partnerAdmin(db,admin,offer);
  assert.equal((await db.query("SELECT * FROM football_markets WHERE fixture_id=$1",[second.id])).rows.length,3);
  await assert.rejects(partnerAdmin(db,admin,offer));
+ await db.query("UPDATE football_fixtures SET clock_at=now(),clock_base=1200,starts_at=now()-interval '20 minutes' WHERE id=$1",[second.id]);
+ await stake(second.id);
  await partnerAdmin(db,admin,{action:"blocked",id:first.id});
  await assert.rejects(managePartner(db,token));
  await assert.rejects(partnerLogin(db,{...b,mode:"login"}));

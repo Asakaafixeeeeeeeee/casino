@@ -24,13 +24,14 @@ window.fixturePartnerAdmin=(panel,api,esc)=>{
        <h3>Partner accounts</h3>
        ${data.partners.map(p=>`<div class="deskBar"><strong>${esc(p.phone)} &middot; ${esc(p.status)}</strong>
        ${p.status!=="active"?btn("Approve partner","active",p.id):""} ${p.status!=="blocked"?btn("Block","blocked",p.id):""}</div>`).join("")||"No applications yet."}
-       <h3>Live and upcoming partner matches</h3>
+       <h3>Live and upcoming partner matches</h3><p>Approve betting for each fixture separately. Approving a partner only gives publishing access.</p>
        ${data.matches.map(m=>{
          const owner=data.partners.find(p=>p.id===m.partner_id);
-         return `<details ${m.status!=="SCHEDULED"?"open":""}><summary>${esc(m.status)} &middot; ${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Admin managed":"No betting"}</summary>
+         return `<details ${m.status!=="SCHEDULED"?"open":""}><summary>${esc(m.status)} &middot; ${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Markets published":"Betting closed"}</summary>
          ${m.report?"<p>Partner report "+Number(m.report.hs)+" - "+Number(m.report.away)+" at "+new Date(m.report.at).toLocaleString()+". Official score "+Number(m.home_score)+" - "+Number(m.away_score)+". Verify and enter in Match controls.</p>":""}
          <p>${esc(m.league)} &middot; ${new Date(m.starts_at).toLocaleString()} &middot; ${esc(owner?.phone||"")}<br>
          Stake limit GHS ${esc(String(m.max_stake??"default"))} / Payout limit GHS ${esc(String(m.max_payout??"default"))}</p>
+         ${m.status==="LIVE"&&!m.approved&&owner?.status==="active"?`<p>Verify the official score ${Number(m.home_score)} - ${Number(m.away_score)} before opening live 1X2. Enter current decimal prices.</p><div class="reviewGrid">${["Home","Draw","Away"].map(n=>`<label>${n}<input type="number" inputmode="decimal" min="1.0001" max="99999.9999" step="0.0001" required></label>`).join("")}</div>${btn("Approve live 1X2","livePrices",m.id)}`:""}
          ${m.status==="SCHEDULED"&&!m.approved&&m.review.length?`<div style="max-height:40vh;overflow:auto">${m.review.map(l=>`<div>${esc(l.key)} / ${esc(l.name)} <b>${Number(l.odds)}</b></div>`).join("")}</div>
          ${owner?.status==="active"?btn("Approve betting at these odds","approveMarkets",m.id):"Partner inactive"}`:""}</details>`;
        }).join("")||"No upcoming matches."}`;
@@ -47,6 +48,14 @@ window.fixturePartnerAdmin=(panel,api,esc)=>{
      const field=view.querySelector("input");
      try{await navigator.clipboard.writeText(field.value);note.textContent="Link copied.";}
      catch{field.select();note.textContent="Copy the selected link.";}
+     return;
+   }
+   if(op==="livePrices"){
+     const m=data.matches.find(x=>x.id===id);
+     const fields=Array.from(e.target.closest("details").querySelectorAll("input"));
+     if(fields.length!==3||fields.some(x=>!x.reportValidity()))return;
+     const prices=fields.map(x=>x.valueAsNumber);
+     if(confirm("Open real-money live 1X2 for "+m.home+" v "+m.away+" with prices "+prices.join(" / ")+"?"))await refresh({action:op,id,prices,start:m.starts_at,hs:m.home_score,as:m.away_score});
      return;
    }
    const prompts={rotate:"Invalidate the old signup link?",active:"Allow this partner to publish fixtures?",blocked:"Block this partner and sign them out?",approveMarkets:"Open real-money betting at the listed prices and lock partner scheduling?"};
