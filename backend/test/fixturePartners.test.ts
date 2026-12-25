@@ -77,6 +77,16 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  await assert.rejects(partnerAdmin(db,admin,offer));
  await db.query("UPDATE football_fixtures SET clock_at=now(),clock_base=1200,starts_at=now()-interval '20 minutes' WHERE id=$1",[second.id]);
  await stake(second.id);
+ const board=async()=> (await footballPage(db,{})).fixtures.find((f:any)=>f.id===second.id) as any;
+ assert.equal((await board()).markets.length,review.length);
+ const extend={...offer,action:"extendLive",start:(await board()).starts_at};
+ await assert.rejects(managePartner(db,token,extend));
+ await partnerAdmin(db,admin,extend);
+ const expanded=await board();
+ assert.equal(expanded.markets.length,review.length);
+ assert.ok(expanded.markets.some((m:any)=>m.key==="Double Chance"&&!m.locked));
+ assert.equal(expanded.markets.filter((m:any)=>m.key==="1X2").length,3);
+ await assert.rejects(partnerAdmin(db,admin,extend));
  const third=await managePartner(db,token,{...game,away:"Four"}) as any;
  await db.query("UPDATE football_fixtures SET status='LIVE',published=true WHERE id=$1",[third.id]);
  await partnerAdmin(db,admin,{action:"rejectLive",id:third.id});

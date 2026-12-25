@@ -24,8 +24,8 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
               sports_seconds(f) AS seconds, f.half, f.extra1, f.clock_at IS NOT NULL AS running, f.ht_until, h.logo_url AS home_logo_url, a.logo_url AS away_logo_url,
               (SELECT coalesce(json_agg(json_build_object('kind',e.kind,'team',e.team,'player',e.player,'minute',e.minute) ORDER BY e.id),'[]') FROM sports_events e WHERE e.fixture_id=f.id) AS events,
               (SELECT coalesce(json_agg(p ORDER BY p.key,p.name),'[]') FROM sports_prices p WHERE p.fixture_id=f.id AND p.visible) AS markets,
-              (SELECT ps.review FROM partner_schedule ps WHERE ps.fixture_id=f.id AND ps.approved_by IS NULL
-                AND f.status IN ('LIVE','SCHEDULED','HALF_TIME') AND NOT EXISTS (SELECT 1 FROM football_markets fm WHERE fm.fixture_id=f.id)) AS partner_preview,
+              (SELECT ps.review FROM partner_schedule ps WHERE ps.fixture_id=f.id AND (ps.approved_by IS NULL OR EXISTS (SELECT 1 FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.livePrices'))
+                AND f.status IN ('LIVE','SCHEDULED','HALF_TIME') AND NOT EXISTS (SELECT 1 FROM football_markets fm WHERE fm.fixture_id=f.id AND fm.market_key<>'1X2')) AS partner_preview,
               h.id AS home_team_id, h.name AS home_team,
               h.logo_data_url IS NOT NULL AS home_team_has_logo,
               a.id AS away_team_id, a.name AS away_team, a.logo_data_url IS NOT NULL AS away_team_has_logo,
@@ -44,11 +44,12 @@ export async function footballPage(db: Pool, env: NodeJS.ProcessEnv = process.en
   for(const row of custom.rows){
     const preview=row.partner_preview;
     delete row.partner_preview;
-    if(preview && !row.markets.length){
+    if(preview){
       const lines=preview.length?preview:generateMarkets(()=>0.5);
-      row.markets=lines.map((line:{key:string,name:string,odds:number},i:number)=>({
-        ...line,id:"preview-"+row.id+"-"+i,estimate:true,locked:row.status==="HALF_TIME"
-      }));
+      const partial=row.markets.length>0;
+      row.markets.push(...lines.filter((l:{key:string})=>!partial||l.key!=='1X2').map((line:{key:string,name:string,odds:number},i:number)=>({
+        ...line,id:"preview-"+row.id+"-"+i,estimate:!partial,locked:partial||row.status==="HALF_TIME"
+      })));
     }
   }
   for(const row of custom.rows)if(row.status==="LIVE"){

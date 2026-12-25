@@ -2,7 +2,7 @@ import {grade} from "./sportsMarkets.js";
 
 type Fixture = {status:string;source:string;seconds:number;extra:number;home_score:number|null;away_score:number|null};
 type Line = {key:string;name:string;odds:number|string;locked:boolean};
-const supported=/^(1X2|Double Chance|Draw No Bet|BTTS|Correct Score|Odd\/Even|Clean sheet|Winning margin|(?:Over\/Under|Home goals|Away goals|Total goals|Asian Handicap|European Handicap) -?\d+(?:\.\d+)?)$/;
+export const supported=/^(1X2|Double Chance|Draw No Bet|BTTS|Correct Score|Odd\/Even|Clean sheet|Winning margin|(?:Over\/Under|Home goals|Away goals|Total goals|Asian Handicap|European Handicap) -?\d+(?:\.\d+)?)$/;
 
 function goals(mean:number){
   const values=[Math.exp(-mean)];

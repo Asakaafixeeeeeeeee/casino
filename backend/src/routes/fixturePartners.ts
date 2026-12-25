@@ -1,3 +1,4 @@
+import {supported} from "../services/liveModel.js";
 import {Router} from "express";
 import {randomBytes,createHash,scrypt,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
@@ -42,7 +43,15 @@ export async function partnerLogin(db:Pool,b:Input){
   await db.query("DELETE FROM fixture_attempts WHERE phone=$1",[phone]);
   return {token,status:updated.rows[0].status};
 }
-const selectMatches=`SELECT EXISTS(SELECT 1 FROM football_admin_activity WHERE action='partner.rejectLive' AND entity_id=f.id::text) rejected,f.id,f.published,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
+async function extendLive(c:PoolClient,id:string,review:any[]){
+  const lines=(review.length?review:generateMarkets(()=>0.5)).filter(l=>l.key!=="1X2").map(l=>({...l,suspended:!supported.test(l.key)}));
+  await c.query(`INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended)
+    SELECT $1,x.key,x.name,x.odds,'custom',x.suspended FROM jsonb_to_recordset($2::jsonb) AS x(key text,name text,odds numeric,suspended boolean)
+    ON CONFLICT(fixture_id,market_key,selection) DO NOTHING`,[id,JSON.stringify(lines)]);
+}
+const selectMatches=`SELECT (s.approved_by IS NOT NULL AND EXISTS(SELECT 1 FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.livePrices')
+  AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id AND market_key<>'1X2')) partial_live,
+  EXISTS(SELECT 1 FROM football_admin_activity WHERE action='partner.rejectLive' AND entity_id=f.id::text) rejected,f.id,f.published,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
   (SELECT details FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.report' ORDER BY id DESC LIMIT 1) report,
   f.max_stake,f.max_payout,s.review,s.partner_id,(s.approved_by IS NOT NULL OR EXISTS(SELECT 1 FROM football_markets m WHERE m.fixture_id=f.id)) approved
   FROM partner_schedule s JOIN football_fixtures f ON s.fixture_id=f.id JOIN football_teams h ON h.id=f.home_team_id
@@ -53,6 +62,16 @@ export async function partnerAdmin(db:Pool,admin:string,b?:Input){
     matches:(await db.query(selectMatches+" WHERE (f.status='SCHEDULED' AND f.starts_at>now()) OR f.status IN ('LIVE','HALF_TIME') ORDER BY (f.status='SCHEDULED'),f.starts_at")).rows};
   return transaction(db,async c=>{
     if(b.action==="rotate")await c.query("UPDATE fixture_invite SET token=gen_random_uuid()");
+    else if(b.action==="extendLive"){
+      const row=(await c.query(`SELECT s.review FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
+        WHERE f.id=$1 AND p.status='active' AND f.status='LIVE' AND f.source='custom' AND f.published AND s.approved_by IS NOT NULL
+        AND f.home_score=$2 AND f.away_score=$3 AND f.starts_at=$4 AND sports_seconds(f)<5280
+        AND EXISTS(SELECT 1 FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.livePrices')
+        AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id AND market_key<>'1X2')
+        FOR UPDATE OF f,s,p`,[uuid(b.id),b.hs,b.as,b.start])).rows[0];
+      check(row,"Match or prices changed, or live betting closed. Refresh first.",409);
+      await extendLive(c,b.id,row.review);
+    }
     else if(b.action==="rejectLive"||b.action==="livePrices"){
       const fixture=uuid(b.id);
       const pending=await c.query(`SELECT f.id FROM football_fixtures f JOIN partner_schedule s ON s.fixture_id=f.id
@@ -63,13 +82,14 @@ export async function partnerAdmin(db:Pool,admin:string,b?:Input){
         await audit(c,admin,b.action,fixture);
         return {ok:true};
       }
-      const row=await c.query(`SELECT f.id FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
+      const row=await c.query(`SELECT f.id,s.review FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
         WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='LIVE' AND f.published AND f.source='custom'
         AND f.home_score=$2 AND f.away_score=$3 AND f.starts_at=$4 AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id)
         FOR UPDATE OF f,s,p`,[uuid(b.id),b.hs,b.as,b.start]);
       check(row.rowCount,"Score or markets changed. Refresh first.",409);
       check(Array.isArray(b.prices)&&b.prices.length===3&&b.prices.every((x:number)=>Number.isFinite(x)&&x>1&&x<100000&&+x.toFixed(4)===x),"Enter valid live prices.");
       for(const [i,name] of ["1","X","2"].entries())await c.query("INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended) VALUES($1,'1X2',$2,$3,'custom',false)",[b.id,name,b.prices[i]]);
+      if(b.full===true)await extendLive(c,b.id,row.rows[0].review);
       await c.query("UPDATE partner_schedule SET approved_by=$1 WHERE fixture_id=$2",[admin,b.id]);
     }else if(b.action==="approveMarkets"){
       const row=(await c.query(`SELECT s.review FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
