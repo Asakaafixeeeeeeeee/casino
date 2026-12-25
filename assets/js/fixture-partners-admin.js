@@ -24,13 +24,14 @@ window.fixturePartnerAdmin=(panel,api,esc)=>{
        <h3>Partner accounts</h3>
        ${data.partners.map(p=>`<div class="deskBar"><strong>${esc(p.phone)} &middot; ${esc(p.status)}</strong>
        ${p.status!=="active"?btn("Approve partner","active",p.id):""} ${p.status!=="blocked"?btn("Block","blocked",p.id):""}</div>`).join("")||"No applications yet."}
-       <h3>Upcoming partner matches</h3>
+       <h3>Live and upcoming partner matches</h3>
        ${data.matches.map(m=>{
          const owner=data.partners.find(p=>p.id===m.partner_id);
-         return `<details><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Admin managed":"No betting"}</summary>
+         return `<details ${m.status!=="SCHEDULED"?"open":""}><summary>${esc(m.status)} &middot; ${esc(m.home)} v ${esc(m.away)} &middot; ${m.approved?"Admin managed":"No betting"}</summary>
+         ${m.report?"<p>Partner report "+Number(m.report.hs)+" - "+Number(m.report.away)+" at "+new Date(m.report.at).toLocaleString()+". Official score "+Number(m.home_score)+" - "+Number(m.away_score)+". Verify and enter in Match controls.</p>":""}
          <p>${esc(m.league)} &middot; ${new Date(m.starts_at).toLocaleString()} &middot; ${esc(owner?.phone||"")}<br>
          Stake limit GHS ${esc(String(m.max_stake??"default"))} / Payout limit GHS ${esc(String(m.max_payout??"default"))}</p>
-         ${!m.approved&&m.review.length?`<div style="max-height:40vh;overflow:auto">${m.review.map(l=>`<div>${esc(l.key)} / ${esc(l.name)} <b>${Number(l.odds)}</b></div>`).join("")}</div>
+         ${m.status==="SCHEDULED"&&!m.approved&&m.review.length?`<div style="max-height:40vh;overflow:auto">${m.review.map(l=>`<div>${esc(l.key)} / ${esc(l.name)} <b>${Number(l.odds)}</b></div>`).join("")}</div>
          ${owner?.status==="active"?btn("Approve betting at these odds","approveMarkets",m.id):"Partner inactive"}`:""}</details>`;
        }).join("")||"No upcoming matches."}`;
      note.textContent=body?"Saved.":"";

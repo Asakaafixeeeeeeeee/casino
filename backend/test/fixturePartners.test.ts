@@ -29,6 +29,17 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  await partnerAdmin(db,admin,{action:"approveMarkets",id,start:move.start});
  assert.equal(await markets(),review.length);
  await assert.rejects(managePartner(db,token,move));
+ const second=await managePartner(db,token,{...game,away:"Three"}) as any;
+ await db.query("UPDATE football_fixtures SET status='LIVE' WHERE id IN ($1,$2)",[id,second.id]);
+ const score={action:"score",id:second.id,hs:"2",as:"1",homeBefore:"0",awayBefore:"0"};
+ await assert.rejects(managePartner(db,other,score));
+ await managePartner(db,token,score);
+ await assert.rejects(managePartner(db,token,score));
+ await managePartner(db,token,{...score,id});
+ const live=(await partnerAdmin(db,admin) as any).matches;
+ assert.equal(live.find((m:any)=>m.id===second.id).home_score,2);
+ assert.equal(live.find((m:any)=>m.id===id).home_score,0);
+ assert.equal(live.find((m:any)=>m.id===id).report.hs,2);
  await partnerAdmin(db,admin,{action:"blocked",id:first.id});
  await assert.rejects(managePartner(db,token));
  await assert.rejects(partnerLogin(db,{...b,mode:"login"}));

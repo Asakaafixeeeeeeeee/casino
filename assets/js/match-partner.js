@@ -100,8 +100,12 @@ async function load(){
  root.querySelector("#refresh").onclick=()=>work(load);
  if(!active)return;
  root.insertAdjacentHTML("beforeend",`<section class="deskCard"><h2>My matches</h2>
- ${store.matches.map(m=>`<details><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${esc(m.status)}</summary>
+ ${store.matches.map(m=>`<details ${["LIVE","HALF_TIME"].includes(m.status)?"open":""}><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${esc(m.status)}</summary>
  <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets managed by admin":"No betting approved"}</p>
+ ${["LIVE","HALF_TIME"].includes(m.status)?form("score",
+ '<input type="hidden" name="id" value="'+esc(m.id)+'"><input type="hidden" name="homeBefore" value="'+Number(m.home_score??0)+'"><input type="hidden" name="awayBefore" value="'+Number(m.away_score??0)+'">'+
+ field("hs",esc(m.home),m.home_score??0,"number",'required min="0" max="99"')+field("as",esc(m.away),m.away_score??0,"number",'required min="0" max="99"')+
+ (m.approved?"<p>Admin must confirm scores for betting matches."+(m.report?" Last report "+Number(m.report.hs)+" - "+Number(m.report.away):"")+"</p>":"")+btn(m.approved?"Report score":"Update score")):""}
  ${!m.approved&&m.status==="SCHEDULED"&&Date.parse(m.starts_at)>Date.now()?form("reschedule",field("start","Kickoff (local time)",local(m.starts_at),"datetime-local")+'<input type="hidden" name="id" value="'+esc(m.id)+'">'+btn("Change kickoff")):""}</details>`).join("")||"<p>Your published fixtures will appear here.</p>"}</section>
  <section class="deskCard"><h2>Create pending match</h2><p>Publishing lists the fixture on Sports. An admin reviews betting separately and controls results. Existing clubs keep their saved logos.</p>
  ${builder()}</section>`);
@@ -120,7 +124,7 @@ async function load(){
    e.preventDefault();
    work(async()=>{
      const b=Object.fromEntries(new FormData(f));
-     b.action=f.dataset.action;b.start=new Date(b.start).toISOString();
+     b.action=f.dataset.action;if(b.action!=="score")b.start=new Date(b.start).toISOString();
      if(f===create){
        for(const k of ["logo","home_logo","away_logo"]){
          b[k]=await read(b[k+"_file"])||b[k];delete b[k+"_file"];
@@ -128,7 +132,7 @@ async function load(){
        b.generate=f.elements.generate.checked;
        if(b.generate)b.review=store.preview.map((l,i)=>({...l,odds:f.querySelector('[data-price="'+i+'"]').valueAsNumber}));
      }
-     await api(b);await load();window.scrollTo(0,0);
+     const saved=await api(b);await load();window.scrollTo(0,0);if(b.action==="score")root.querySelector(".deskCard").insertAdjacentHTML("beforeend",saved.report?"<p>Score sent for admin review.</p>":"<p>Score updated.</p>");
    });
  });
 }

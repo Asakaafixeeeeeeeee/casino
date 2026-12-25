@@ -43,13 +43,14 @@ export async function partnerLogin(db:Pool,b:Input){
   return {token,status:updated.rows[0].status};
 }
 const selectMatches=`SELECT f.id,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
+  (SELECT details FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.report' ORDER BY id DESC LIMIT 1) report,
   f.max_stake,f.max_payout,s.review,s.partner_id,(s.approved_by IS NOT NULL OR EXISTS(SELECT 1 FROM football_markets m WHERE m.fixture_id=f.id)) approved
   FROM partner_schedule s JOIN football_fixtures f ON s.fixture_id=f.id JOIN football_teams h ON h.id=f.home_team_id
   JOIN football_teams a ON a.id=f.away_team_id JOIN football_leagues l ON l.id=f.league_id`;
 export async function partnerAdmin(db:Pool,admin:string,b?:Input){
   if(!b)return {invite:(await db.query("SELECT token FROM fixture_invite")).rows[0].token,
     partners:(await db.query("SELECT id,phone,status FROM fixture_partners ORDER BY created_at DESC")).rows,
-    matches:(await db.query(selectMatches+" WHERE f.status='SCHEDULED' AND f.starts_at>now() ORDER BY f.starts_at")).rows};
+    matches:(await db.query(selectMatches+" WHERE (f.status='SCHEDULED' AND f.starts_at>now()) OR f.status IN ('LIVE','HALF_TIME') ORDER BY (f.status='SCHEDULED'),f.starts_at")).rows};
   return transaction(db,async c=>{
     if(b.action==="rotate")await c.query("UPDATE fixture_invite SET token=gen_random_uuid()");
     else if(b.action==="approveMarkets"){
@@ -97,12 +98,24 @@ export async function managePartner(db:Pool,token:string,b?:Input){
   const user=(await db.query("SELECT id,status,phone"+where,[hash])).rows[0];
   check(user,"Sign in to continue.",401);
   if(!b){
-    const matches=(await db.query(selectMatches+" WHERE s.partner_id=$1 ORDER BY f.starts_at DESC",[user.id])).rows;
+    const matches=(await db.query(selectMatches+" WHERE s.partner_id=$1 ORDER BY (f.status IN ('LIVE','HALF_TIME')) DESC,f.starts_at DESC",[user.id])).rows;
     return {...user,matches:matches.map(({review,...rest})=>rest),preview:user.status==="active"?generateMarkets():[]};
   }
   if(b.action==="logout"){await db.query("UPDATE fixture_partners SET session_hash=NULL WHERE session_hash=$1",[hash]);return {ok:true};}
   return transaction(db,async c=>{
     check((await c.query("SELECT id"+where+" AND status='active' FOR UPDATE",[hash])).rowCount,"Awaiting admin approval.",403);
+    if(b.action==="score"){
+      const id=uuid(b.id);
+      const match=(await c.query(selectMatches+" WHERE f.id=$1 AND s.partner_id=$2 AND f.published AND f.source='custom' AND f.status IN ('LIVE','HALF_TIME') FOR UPDATE OF f,s",[id,user.id])).rows[0];
+      check(match,"Select your own live match.",403);
+      check([b.hs,b.as].every(v=>/^\d{1,2}$/.test(String(v))),"Enter scores from 0 to 99.");
+      const hs=Number(b.hs),away=Number(b.as);
+      check(b.homeBefore===String(match.home_score??0)&&b.awayBefore===String(match.away_score??0),"Score changed. Refresh before submitting.",409);
+      const report=match.approved||!!(await c.query("SELECT 1 FROM football_markets WHERE fixture_id=$1 LIMIT 1",[id])).rowCount;
+      if(!report)await c.query("UPDATE football_fixtures SET home_score=$2,away_score=$3,updated_at=now() WHERE id=$1",[id,hs,away]);
+      await c.query("INSERT INTO football_admin_activity(admin,action,entity_type,entity_id,details) VALUES($1,$2,'match_partner',$3,$4)",["partner:"+user.id,report?"partner.report":"partner.score",id,JSON.stringify({hs,away,at:new Date()})]);
+      return {id,report};
+    }
     const start=new Date(b.start);
     check(Number.isFinite(start.getTime())&&start.getTime()>Date.now(),"Select a future kickoff.");
     let id;
