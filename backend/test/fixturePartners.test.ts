@@ -40,6 +40,12 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  assert.equal(live.find((m:any)=>m.id===second.id).home_score,2);
  assert.equal(live.find((m:any)=>m.id===id).home_score,0);
  assert.equal(live.find((m:any)=>m.id===id).report.hs,2);
+ const offer={action:"livePrices",id:second.id,hs:2,as:1,start:live.find((m:any)=>m.id===second.id).starts_at,prices:[2,3,4]};
+ await assert.rejects(managePartner(db,token,offer));
+ await assert.rejects(partnerAdmin(db,admin,{...offer,hs:0}));
+ await partnerAdmin(db,admin,offer);
+ assert.equal((await db.query("SELECT * FROM football_markets WHERE fixture_id=$1",[second.id])).rows.length,3);
+ await assert.rejects(partnerAdmin(db,admin,offer));
  await partnerAdmin(db,admin,{action:"blocked",id:first.id});
  await assert.rejects(managePartner(db,token));
  await assert.rejects(partnerLogin(db,{...b,mode:"login"}));

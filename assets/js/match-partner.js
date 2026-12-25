@@ -90,6 +90,38 @@ function auth(create){
  };
 }
 const time=x=>new Date(x).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
+let adminMode=false;
+async function adminCall(body,create=false){
+ const session=JSON.parse(sessionStorage.getItem("voltabet.session")||localStorage.getItem("voltabet.session")||"null");
+ if(!session?.token)throw Error("Sign in to WinB as an admin in this browser first.");
+ const r=await fetch(endpoint.replace("/fixture-partners","/admin/football/"+(create?"control":"partners")),{
+ method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token},body:JSON.stringify(body)});
+ const data=await r.json();
+ if(!r.ok)throw Error(data.message||"Admin access required. Sign in to WinB and try again.");
+ return data;
+}
+async function adminDesk(){
+ const data=await adminCall();
+ adminMode=true;store=data;
+ root.innerHTML='<section class="deskCard"><div class="deskBar"><b>Admin &middot; Quick publish</b>'+btn("Exit shortcut",'id="exit"')+'</div><p>Review prices before publishing. Site betting rules still apply.</p></section>'+
+ '<section class="deskCard"><h2>Partner fixtures without markets</h2>'+data.matches.filter(m=>!m.approved).map(m=>{
+ const live=m.status==="LIVE";
+ return '<details><summary>'+esc(m.home)+' v '+esc(m.away)+' / '+esc(m.status)+'</summary><p>'+time(m.starts_at)+' &middot; '+Number(m.home_score)+' - '+Number(m.away_score)+'</p>'+
+ (live?'<p>Verify the live score and enter current 1X2 prices.</p>'+["Home","Draw","Away"].map(n=>field(n,n,"","number",'min="1.0001" max="99999.9999" step="0.0001"')).join(""):
+ '<div style="max-height:35vh;overflow:auto">'+m.review.map(l=>'<div>'+esc(l.key)+' / '+esc(l.name)+' &middot; '+Number(l.odds)+'</div>').join("")+'</div>')+
+ (live||m.status==="SCHEDULED"&&m.review.length?btn(live?"Open live 1X2":"Approve reviewed markets",'data-open="'+esc(m.id)+'"'):"No prices available")+'</details>';
+ }).join("")+'</section><section class="deskCard"><h2>Create pending match</h2>'+builder()+'</section>';
+ root.querySelector("#exit").onclick=()=>location.reload();
+ root.querySelectorAll("[data-open]").forEach(button=>button.onclick=()=>work(async()=>{
+ const m=data.matches.find(x=>x.id===button.dataset.open);
+ const live=m.status==="LIVE",prices=Array.from(button.parentNode.querySelectorAll("input"),i=>i.valueAsNumber);
+ if(live&&prices.some(x=>!Number.isFinite(x)||x<=1))throw Error("Enter all three current prices.");
+ if(!confirm("Open real-money betting for "+m.home+" v "+m.away+" at these prices?"))return;
+ await adminCall({action:live?"livePrices":"approveMarkets",id:m.id,start:m.starts_at,hs:m.home_score,as:m.away_score,prices});
+ button.parentNode.textContent="Markets published.";
+ }));
+ bindForms();
+}
 async function load(){
  store=await api();
  const active=store.status==="active";
@@ -109,7 +141,15 @@ async function load(){
  ${!m.approved&&m.status==="SCHEDULED"&&Date.parse(m.starts_at)>Date.now()?form("reschedule",field("start","Kickoff (local time)",local(m.starts_at),"datetime-local")+'<input type="hidden" name="id" value="'+esc(m.id)+'">'+btn("Change kickoff")):""}</details>`).join("")||"<p>Your published fixtures will appear here.</p>"}</section>
  <section class="deskCard"><h2>Create pending match</h2><p>Publishing lists the fixture on Sports. An admin reviews betting separately and controls results. Existing clubs keep their saved logos.</p>
  ${builder()}</section>`);
+ bindForms();
+}
+function bindForms(){
  const create=root.querySelector('[data-action=create]');
+ if(adminMode){
+   create.elements.generate.checked=true;
+   create.elements.generate.disabled=true;
+   create.querySelector("button:not([type])").textContent="Publish with markets";
+ }
  const review=create.querySelector(".marketReview");
  create.elements.generate.onchange=()=>{
    review.hidden=!create.elements.generate.checked;
@@ -132,10 +172,19 @@ async function load(){
        b.generate=f.elements.generate.checked;
        if(b.generate)b.review=store.preview.map((l,i)=>({...l,odds:f.querySelector('[data-price="'+i+'"]').valueAsNumber}));
      }
+     if(adminMode){
+       if(f!==create||!b.generate||!b.review?.length||Date.parse(b.start)<=Date.now())throw Error("Choose a future kickoff and check the prices.");
+       if(!confirm("Publish "+b.home+" v "+b.away+" with "+b.review.length+" selections for real-money betting?"))return;
+       await adminCall(b,true);
+       create.reset();window.scrollTo(0,0);
+       root.querySelector(".deskCard p").textContent="Published with markets. Check Sports for betting availability.";
+       return;
+     }
      const saved=await api(b);await load();window.scrollTo(0,0);if(b.action==="score")root.querySelector(".deskCard").insertAdjacentHTML("beforeend",saved.report?"<p>Score sent for admin review.</p>":"<p>Score updated.</p>");
    });
  });
 }
-intro('<img src="assets/img/winb-mark.svg" width="55" alt=""><h1>Are you a partner?</h1><p>Create and manage football fixtures for WinB.</p>'+btn("Yes, continue"));
-root.querySelector("button").onclick=()=>token?work(load):auth(!!invite);
+intro('<img src="assets/img/winb-mark.svg" width="55" alt=""><h1>Are you a partner?</h1><p>Create and manage football fixtures for WinB.</p>'+btn("Yes, continue")+'<button class="btn btn-ghost" id="quick">Admin quick publish</button>');
+document.getElementById("quick").onclick=()=>work(adminDesk);
+root.querySelector("button").onclick=()=>{if(!working)token?work(load):auth(!!invite);};
 })();

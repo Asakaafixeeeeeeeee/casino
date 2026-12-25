@@ -48,12 +48,21 @@ const selectMatches=`SELECT f.id,f.status,f.starts_at,h.name home,a.name away,l.
   FROM partner_schedule s JOIN football_fixtures f ON s.fixture_id=f.id JOIN football_teams h ON h.id=f.home_team_id
   JOIN football_teams a ON a.id=f.away_team_id JOIN football_leagues l ON l.id=f.league_id`;
 export async function partnerAdmin(db:Pool,admin:string,b?:Input){
-  if(!b)return {invite:(await db.query("SELECT token FROM fixture_invite")).rows[0].token,
+  if(!b)return {preview:generateMarkets(),invite:(await db.query("SELECT token FROM fixture_invite")).rows[0].token,
     partners:(await db.query("SELECT id,phone,status FROM fixture_partners ORDER BY created_at DESC")).rows,
     matches:(await db.query(selectMatches+" WHERE (f.status='SCHEDULED' AND f.starts_at>now()) OR f.status IN ('LIVE','HALF_TIME') ORDER BY (f.status='SCHEDULED'),f.starts_at")).rows};
   return transaction(db,async c=>{
     if(b.action==="rotate")await c.query("UPDATE fixture_invite SET token=gen_random_uuid()");
-    else if(b.action==="approveMarkets"){
+    else if(b.action==="livePrices"){
+      const row=await c.query(`SELECT f.id FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
+        WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='LIVE' AND f.published AND f.source='custom'
+        AND f.home_score=$2 AND f.away_score=$3 AND f.starts_at=$4 AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id)
+        FOR UPDATE OF f,s,p`,[uuid(b.id),b.hs,b.as,b.start]);
+      check(row.rowCount,"Score or markets changed. Refresh first.",409);
+      check(Array.isArray(b.prices)&&b.prices.length===3&&b.prices.every((x:number)=>Number.isFinite(x)&&x>1&&x<100000&&+x.toFixed(4)===x),"Enter valid live prices.");
+      for(const [i,name] of ["1","X","2"].entries())await c.query("INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended) VALUES($1,'1X2',$2,$3,'custom',false)",[b.id,name,b.prices[i]]);
+      await c.query("UPDATE partner_schedule SET approved_by=$1 WHERE fixture_id=$2",[admin,b.id]);
+    }else if(b.action==="approveMarkets"){
       const row=(await c.query(`SELECT s.review FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
        WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='SCHEDULED' AND f.starts_at>now() AND f.published
        AND f.starts_at=$2 AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id) FOR UPDATE OF f,s,p`,[uuid(b.id),b.start])).rows[0];
