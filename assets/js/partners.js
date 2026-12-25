@@ -739,7 +739,7 @@
       (PREVIEW ? ""
         : '<h3 class="adm-h">Security</h3><div class="panel">' +
           '<form id="pwForm" class="prt-pw"><h4 class="prt-sub-h">Change password</h4>' +
-            '<div class="field"><label for="pwCur">Current password</label><input id="pwCur" type="password" autocomplete="current-password" required></div>' +
+            '<div class="field"><label for="pwCur">WinB account PIN</label><input id="pwCur" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></div>' +
             '<div class="field"><label for="pwNew">New password</label><input id="pwNew" type="password" autocomplete="new-password" required></div>' +
             '<div class="field"><label for="pwNew2">Confirm new password</label><input id="pwNew2" type="password" autocomplete="new-password" required></div>' +
             '<button class="btn btn-primary btn-sm" type="submit">Change password</button></form>' +
@@ -1110,7 +1110,8 @@
     }
     if (f.id === "pwForm") {
       if ($("pwNew").value !== $("pwNew2").value) return flash("error", "The new passwords don't match.");
-      const r = await busy(btn, () => acct("/api/me/password", { current: $("pwCur").value, password: $("pwNew").value }));
+      if(!await window.ensureAccountPin())return flash("error","Set your WinB account PIN first.");
+      const r = await busy(btn, () => acct("/api/me/password", { pin: $("pwCur").value, password: $("pwNew").value }));
       if (!r.ok) return flash("error", errText(r, "Couldn't change your password."));
       f.reset();
       flash("ok", "Password changed. Every other device was signed out.");

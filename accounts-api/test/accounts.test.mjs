@@ -31,7 +31,7 @@ async function server(env = {}) {
 const PW = "Sup3r-secret!";
 const player = (n) => ({ phone: "024" + String(1000000 + n).slice(-7), password: PW, dob: "1990-05-17", country: "GH", currency: "GHS", full_name: "Ama Mensah", accept_deposit_terms: true });
 
-test("Account name changes require password and fresh MoMo verification", async t=>{
+test("Account name changes require PIN and fresh MoMo verification", async t=>{
   const {randomBytes,createHmac}=await import("node:crypto");
   const secret=randomBytes(32).toString("hex");
   const s=await server({ACCOUNTS_INTERNAL_SECRET:secret,SIGNIN_RATE_LIMIT:"3"});t.after(s.stop);
@@ -42,8 +42,13 @@ test("Account name changes require password and fresh MoMo verification", async 
   const sign=expires=>({expires,proof:createHmac("sha256",secret)
     .update(JSON.stringify(["momo-full-name-v1",String(user.id),user.phone,"Nana Mensah",expires])).digest("hex")});
   const valid=sign(Date.now()+100000);
-  const change=(full_name,check={},current=PW)=>s.call("POST","/api/me/name",{full_name,current,...check},auth);
-  assert.equal((await change("Nana Mensah",valid,"wrong")).status,401);
+  const change=(full_name,check={},pin="0123")=>s.call("POST","/api/me/name",{full_name,pin,...check},auth);
+  const setup=pin=>s.call("POST","/api/me/pin",{pin},auth);
+  assert.equal((await change("Nana Mensah",valid)).status,409);
+  assert.equal((await setup("123")).status,400);
+  assert.equal((await setup("0123")).status,200);
+  assert.equal((await setup("1234")).status,409);
+  assert.equal((await change("Nana Mensah",valid,"9999")).status,401);
   assert.equal((await change("Admin")).status,400);
   assert.equal((await change("Nana Mensah")).status,403);
   assert.equal((await change("Nana Mensah",sign(Date.now()-1000))).status,403);
@@ -54,6 +59,11 @@ test("Account name changes require password and fresh MoMo verification", async 
   assert.equal(me.username,reg.body.user.username);
   assert.equal(me.full_name,"Nana Mensah");
   assert.equal((await session()).full_name,me.full_name);
+  for(let i=0;i<5;i++)assert.equal((await change("Nana Mensah",valid,"9876")).status,401);
+  assert.equal((await change("Nana Mensah",valid)).status,429);
+  assert.equal((await s.call("POST","/api/me/password",{pin:"0123",password:"Different1!"},auth)).status,429);
+  assert.equal((await s.call("POST","/api/login",{phone:player(91).phone,password:PW})).status,200);
+  assert.equal((await setup("0000")).status,409);
 });
 
 test("Sign up, log in, log out: a logged-out token is dead", async (t) => {
@@ -183,8 +193,8 @@ test("An optional email at sign-up: checked, unique, changeable, and handed to t
   assert.equal((await s.call("POST", "/api/me/email", { email: "" }, auth)).body.user.email, null, "empty removes it");
 });
 
-test("Change password needs the current one and signs out every other device; sessions can be listed and revoked", async (t) => {
-  const s = await server(); t.after(s.stop);
+test("Change password needs the account PIN and signs out every other device; sessions can be listed and revoked", async (t) => {
+  const s = await server({ACCOUNTS_INTERNAL_SECRET:"local-test-secret-only"}); t.after(s.stop);
   const reg = await s.call("POST", "/api/register", player(50));
   const other = await s.call("POST", "/api/login", { phone: player(50).phone, password: PW }, { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1" });
   const auth = { authorization: "Bearer " + reg.body.token };
@@ -193,10 +203,11 @@ test("Change password needs the current one and signs out every other device; se
   assert.equal(list.filter((x) => x.current).length, 1);
   assert.ok(list.some((x) => x.device === "Safari on iOS"));
   assert.ok(!JSON.stringify(list).includes(reg.body.token), "tokens are never listed");
-  const wrong = await s.call("POST", "/api/me/password", { current: "nope-nope-1", password: "Brand-new-pw1" }, auth);
+  assert.equal((await s.call("POST","/api/me/pin",{pin:"0987"},auth)).status,200);
+  const wrong = await s.call("POST", "/api/me/password", { pin: "1234", password: "Brand-new-pw1" }, auth);
   assert.deepEqual([wrong.status, wrong.body.field], [401, "current"]);
-  assert.equal((await s.call("POST", "/api/me/password", { current: PW, password: "123" }, auth)).status, 400);
-  assert.equal((await s.call("POST", "/api/me/password", { current: PW, password: "Brand-new-pw1" }, auth)).status, 200);
+  assert.equal((await s.call("POST", "/api/me/password", { pin: "0987", password: "123" }, auth)).status, 400);
+  assert.equal((await s.call("POST", "/api/me/password", { pin: "0987", password: "Brand-new-pw1" }, auth)).status, 200);
   assert.equal((await s.call("GET", "/api/me", null, { authorization: "Bearer " + other.body.token })).status, 401, "the other device is out");
   assert.equal((await s.call("GET", "/api/me", null, auth)).status, 200, "this one stays in");
   assert.equal((await s.call("POST", "/api/login", { phone: player(50).phone, password: "Brand-new-pw1" })).status, 200);

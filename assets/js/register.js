@@ -168,7 +168,8 @@
   /* after signing in, return to the page the player came from (on this site), else the lobby.
      replace (not assign) so the login page drops out of history — pressing Back from the destination doesn't
      return to the login form. */
-  function leave(to) {
+  async function leave(to) {
+    await window.ensureAccountPin();
     const ref = document.referrer && new URL(document.referrer);
     const back = to || (ref && ref.origin === location.origin && !/register\.html/.test(ref.pathname) ? ref.href : "index.html");
     /* an account opened through a partner's link is credited now, before leaving (in case the next page never loads) */

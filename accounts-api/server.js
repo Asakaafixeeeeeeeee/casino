@@ -249,11 +249,30 @@ async function main() {
     return token;
   }
 
+  function pinSecret(user,pin){
+    const secret=process.env.ACCOUNTS_INTERNAL_SECRET||"";
+    if(secret.length<16)throw new HttpError(503,"Account PIN service unavailable.");
+    return crypto.createHmac("sha256",secret).update(JSON.stringify(["account-pin-v1",String(user.id),pin])).digest("hex");
+  }
+  const fresh=user=>Date.now()-new Date(user.signed_at).getTime()<15*60*1000;
+  async function confirmPin(user,pin){
+    if(!user.account_pin_hash)throw new HttpError(409,"Set your account PIN first.");
+    if(typeof pin!=="string"||!/^\d{4}$/.test(pin))throw new HttpError(400,"Enter your four-digit WinB account PIN.",{field:"current"});
+    // Reserve an attempt atomically before running scrypt, including concurrent requests.
+    const attempt=await db.query(`UPDATE users SET
+      pin_attempts=CASE WHEN pin_until>now() THEN pin_attempts+1 ELSE 1 END,
+      pin_until=CASE WHEN pin_until>now() THEN pin_until ELSE now()+interval '30 minutes' END
+      WHERE id=$1 AND account_pin_hash=$2 AND (pin_attempts<5 OR pin_until<=now()) RETURNING pin_attempts`,[user.id,user.account_pin_hash]);
+    if(!attempt.rows.length)throw new HttpError(429,"Too many PIN attempts. Try again in 30 minutes.");
+    if(!await checkPassword(pinSecret(user,pin),user.account_pin_hash))throw new HttpError(401,"Incorrect WinB account PIN.",{field:"current"});
+    await db.query("UPDATE users SET pin_attempts=0,pin_until=NULL WHERE id=$1 AND account_pin_hash=$2",[user.id,user.account_pin_hash]);
+  }
+
   async function signedIn(req) {
     const m = /^Bearer\s+(\S+)$/.exec(req.headers.authorization || "");
     if (!m) throw new HttpError(401, "Please log in.");
     const { rows } = await db.query(
-      `SELECT u.*, s.token_hash, s.last_seen_at FROM sessions s JOIN users u ON u.id = s.user_id
+      `SELECT u.*, s.token_hash, s.last_seen_at, s.created_at AS signed_at FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = $1 AND s.expires_at > now()`, [sha256(m[1])]);
     if (!rows.length) throw new HttpError(401, "Your session has ended. Please log in again.");
     if (rows[0].access && rows[0].access !== "ACTIVE") throw new HttpError(401, closedText(rows[0].access));
@@ -411,7 +430,18 @@ async function main() {
 
     "GET /api/me": async (req) => {
       const user = await signedIn(req);
-      return { body: { user: publicUser(user) } };
+      return { body: { user: publicUser(user),pin_set:!!user.account_pin_hash,can_enroll:fresh(user) } };
+    },
+
+    "POST /api/me/pin": async (req,body)=>{
+      const user=await signedIn(req);
+      if(user.account_pin_hash)throw new HttpError(409,"Account PIN already set.");
+      if(!fresh(user))throw new HttpError(403,"Sign in again to set your account PIN.");
+      if(typeof body.pin!=="string"||!/^\d{4}$/.test(body.pin))throw new HttpError(400,"Use exactly four digits.");
+      const hash=await hashPassword(pinSecret(user,body.pin));
+      const result=await db.query("UPDATE users SET account_pin_hash=$1 WHERE id=$2 AND account_pin_hash IS NULL AND password_hash=$3 AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=$4 AND user_id=$2 AND expires_at>now()) RETURNING id",[hash,user.id,user.password_hash,user.token_hash]);
+      if(!result.rows.length)throw new HttpError(409,"Account changed. Refresh and sign in again.");
+      return {body:{pin_set:true}};
     },
 
     "POST /api/me/name": async (req, body) => {
@@ -419,12 +449,7 @@ async function main() {
       const name = tidyName(body.full_name);
       const problem = fullNameProblem(name);
       if (problem) throw new HttpError(400, problem);
-      const wait = lockedFor(user);
-      if (wait) throw new HttpError(429, "Try again in " + wait + " seconds.");
-      if (!(await checkPassword(String(body.current || ""), user.password_hash))) {
-        const { lockS } = await failedAttempt(user);
-        throw new HttpError(lockS ? 429 : 401, lockS ? "Try again in " + lockS + " seconds." : "Your current password is incorrect.");
-      }
+      await confirmPin(user,body.pin);
       const secret = process.env.ACCOUNTS_INTERNAL_SECRET || "";
       const { expires, proof } = body;
       if (secret.length < 16) throw new HttpError(503, "Name verification is unavailable.");
@@ -435,7 +460,7 @@ async function main() {
           !crypto.timingSafeEqual(expected, Buffer.from(proof, "hex"))) {
         throw new HttpError(403, "Verify your registered MoMo name again.");
       }
-      const saved = await db.query("UPDATE users SET full_name=$2, failed_logins=0, locked_until=NULL WHERE id=$1 AND password_hash=$3 RETURNING id",
+      const saved = await db.query("UPDATE users SET full_name=$2 WHERE id=$1 AND password_hash=$3 RETURNING id",
         [user.id, name, user.password_hash]);
       if (!saved.rows.length) throw new HttpError(409, "Sign in again before updating your name.");
       return { body: { full_name: name } };
@@ -501,16 +526,10 @@ async function main() {
       return { body: { user: publicUser({ ...user, email: email || null }) } };
     },
 
-    /* change the password: the current one confirms it's you; every other device is signed out */
+    /* change the password: the account PIN confirms it's you; every other device is signed out */
     "POST /api/me/password": async (req, body) => {
       const user = await signedIn(req);
-      const wait = lockedFor(user);
-      if (wait) throw new HttpError(429, "Too many wrong attempts. Try again in " + wait + " seconds.", { retryIn: wait });
-      if (!(await checkPassword(String(body.current || ""), user.password_hash))) {
-        const { lockS, triesLeft } = await failedAttempt(user);
-        if (lockS) throw new HttpError(429, "Too many wrong attempts — paused for " + lockS + " seconds.", { retryIn: lockS });
-        throw new HttpError(401, "Your current password is wrong.", { field: "current", triesLeft });
-      }
+      await confirmPin(user,body.pin);
       const problem = passwordProblem(body.password);
       if (problem) throw new HttpError(400, problem, { field: "password" });
       await db.query("UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL WHERE id = $1",
@@ -566,7 +585,7 @@ async function main() {
       return { body: { ok: true } };
     }
   };
-  // Name corrections use the per-account failed-password protection above.
+  // PIN attempts are limited per account across devices.
   const RATE_LIMITED = new Set(["POST /api/register", "POST /api/login", "POST /api/reset", "POST /api/me/password"]);
 
   const server = http.createServer(async (req, res) => {
