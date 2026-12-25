@@ -13,7 +13,7 @@
   let competition="";
   const live = f => ["LIVE","HALF_TIME"].includes(f.status);
   function clock(f) {
-    return (f.simulated&&live(f)&&f.running===false?"Paused":matchTime(f))+(f.markets?.some(m=>m.estimate)?" | WINBCASINO estimates":"");
+    return (f.simulated&&live(f)&&f.running===false?"Paused":matchTime(f))+(f.markets?.some(m=>m.estimate)?" | Betting closed":"");
   }
   function matchTime(f) {
     if(f.status==="LIVE" && String(f.id).startsWith("sm-")) return f.minute==null?"LIVE":"LIVE "+f.minute+"'";
@@ -43,7 +43,7 @@
     const options = (f.markets||[]).filter(m=>m.key===key);
     if(key==="1X2") options.sort((a,b)=>outcomeRank(a)-outcomeRank(b));
     return `<div class="prices">${options.map(m=>
-      `<button ${m.estimate?'disabled title="WINBCASINO estimate only"':f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${m.locked?lockedIcon:Number(m.odds).toFixed(2)}</button>`
+      `<button ${m.estimate?'disabled title="Betting closed"':f.simulated?(m.locked?"":sim.attr(f,key,m.name,m.odds)):`data-pick="${esc(m.id)}"`} class="odd ${picks.some(p=>p.id===m.id)?"selected":""}" ${m.locked||(!f.simulated&&!data.wagering_enabled)?"disabled":""}><span>${esc(m.name)}</span>${(m.locked||m.estimate)?lockedIcon:Number(m.odds).toFixed(2)}</button>`
     ).join("")||'<span>—</span>'}</div>`;
   }
   function game(f) {
