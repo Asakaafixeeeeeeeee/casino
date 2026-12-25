@@ -50,6 +50,12 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
    assert.equal(await balance(),before-5);
  };
  await stake(id);
+ const caps={action:"limits",id,max_stake:"4",max_payout:"100"};
+ await assert.rejects(managePartner(db,other,caps));
+ await managePartner(db,token,caps);
+ await assert.rejects(stake(id),/Maximum stake/);
+ await assert.rejects(managePartner(db,token,{...caps,max_stake:"10"}));
+ await assert.rejects(managePartner(db,token,{...caps,max_payout:""}));
  await assert.rejects(partnerAdmin(db,admin,{action:'approveMarkets',id,start:move.start}));
  await assert.rejects(managePartner(db,token,move));
  const second=await managePartner(db,token,{...game,away:"Three"}) as any;

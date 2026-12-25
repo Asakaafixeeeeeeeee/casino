@@ -114,6 +114,19 @@ export async function managePartner(db:Pool,token:string,b?:Input){
   if(b.action==="logout"){await db.query("UPDATE fixture_partners SET session_hash=NULL WHERE session_hash=$1",[hash]);return {ok:true};}
   return transaction(db,async c=>{
     check((await c.query("SELECT id"+where+" AND status='active' FOR UPDATE",[hash])).rowCount,"Awaiting admin approval.",403);
+    if(b.action==="limits"){
+      const id=uuid(b.id);
+      const match=(await c.query(selectMatches+" WHERE s.partner_id=$1 AND f.id=$2 AND f.source='custom' AND f.status IN ('SCHEDULED','LIVE','HALF_TIME') FOR UPDATE OF f,s",[user.id,id])).rows[0];
+      check(match,"Choose your own upcoming or live fixture.",403);
+      const stake=limit(b.max_stake),payout=limit(b.max_payout);
+      if(match.approved){
+        check((match.max_stake==null||stake!=null&&stake<=Number(match.max_stake))&&
+          (match.max_payout==null||payout!=null&&payout<=Number(match.max_payout)),"Only an admin can raise or remove approved limits.",403);
+      }
+      await c.query("UPDATE football_fixtures SET max_stake=$2,max_payout=$3,updated_at=now() WHERE id=$1",[id,stake,payout]);
+      await audit(c,"partner:"+user.id,"limits",id);
+      return {id};
+    }
     if(b.action==="score"){
       const id=uuid(b.id);
       const match=(await c.query(selectMatches+" WHERE f.id=$1 AND s.partner_id=$2 AND f.published AND f.source='custom' AND f.status IN ('LIVE','HALF_TIME') FOR UPDATE OF f,s",[id,user.id])).rows[0];

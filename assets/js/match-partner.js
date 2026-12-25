@@ -133,11 +133,16 @@ async function load(){
  if(!active)return;
  root.insertAdjacentHTML("beforeend",`<section class="deskCard"><h2>My matches</h2>
  ${store.matches.map(m=>`<details ${["LIVE","HALF_TIME"].includes(m.status)?"open":""}><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${esc(m.status)}</summary>
- <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets published":"Awaiting game approval"}</p>
+ <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets published. Individual selections may close.":m.published?"Betting closed. Admin must approve prices in Match partners.":"Private submission. Awaiting game approval."}</p>
  ${["LIVE","HALF_TIME"].includes(m.status)?form("score",
  '<input type="hidden" name="id" value="'+esc(m.id)+'"><input type="hidden" name="homeBefore" value="'+Number(m.home_score??0)+'"><input type="hidden" name="awayBefore" value="'+Number(m.away_score??0)+'">'+
  field("hs",esc(m.home),m.home_score??0,"number",'required min="0" max="99"')+field("as",esc(m.away),m.away_score??0,"number",'required min="0" max="99"')+
  (m.approved?"<p>Admin must confirm scores for betting matches."+(m.report?" Last report "+Number(m.report.hs)+" - "+Number(m.report.away):"")+"</p>":"")+btn(m.approved?"Report score":"Update score")):""}
+ ${["SCHEDULED","LIVE","HALF_TIME"].includes(m.status)?form("limits",
+ '<input type="hidden" name="id" value="'+esc(m.id)+'">'+
+ field("max_stake","Max stake per new bet (GHS)",m.max_stake??"","number",'min="1" step="0.01"')+
+ field("max_payout","Max payout per new bet (GHS)",m.max_payout??"","number",'min="1" step="0.01"')+
+ (m.approved?"<p>After approval, you can only lower limits. Existing bets stay unchanged.</p>":"")+btn("Save limits")):""}
  ${!m.approved&&m.status==="SCHEDULED"&&(!m.published||Date.parse(m.starts_at)>Date.now())?form("reschedule",field("start","Kickoff (local time)",local(m.starts_at),"datetime-local")+'<input type="hidden" name="id" value="'+esc(m.id)+'">'+btn("Change kickoff")):""}</details>`).join("")||"<p>Your submitted fixtures will appear here.</p>"}</section>
  <section class="deskCard"><h2>Create pending match</h2><p>Only you and admins see your submission until an admin approves the game and markets together. Existing clubs keep their saved logos.</p>
  ${builder()}</section>`);
@@ -168,7 +173,7 @@ function bindForms(){
    e.preventDefault();
    work(async()=>{
      const b=Object.fromEntries(new FormData(f));
-     b.action=f.dataset.action;if(b.action!=="score")b.start=new Date(b.start).toISOString();
+     b.action=f.dataset.action;if(b.action==="create"||b.action==="reschedule")b.start=new Date(b.start).toISOString();
      if(f===create){
        for(const k of ["logo","home_logo","away_logo"]){
          b[k]=await read(b[k+"_file"])||b[k];delete b[k+"_file"];
@@ -190,7 +195,7 @@ function bindForms(){
        if(!confirm("Publish this match and approve these prices for real-money betting?"))return;
      }
      const saved=await api(b);
-     let message="";
+     let message=b.action==="limits"?"Limits saved.":"";
      if(approve){
        try{
          await adminCall({action:"approveMarkets",id:saved.id,start:b.start});
