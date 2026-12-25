@@ -73,7 +73,7 @@ function builder(){return form("create",        '<h4>Fixture</h4>'+field("countr
 const intro=html=>{root.innerHTML='<section class="deskCard" id="intro">'+html+'</section>';};
 function auth(create){
  intro(`<h1>${create?"Create partner account":"Partner sign in"}</h1>
- <p>${create?"Use your Ghana mobile number. An admin will review your account before you can publish.":"Sign in to manage your own fixtures."}</p>
+ <p>${create?"Use your Ghana mobile number. An admin will review your account before you can submit games.":"Sign in to manage your own fixtures."}</p>
  <form id="login"><label>Mobile number<input required name="phone" type="tel" autocomplete="username" placeholder="024 000 0000"></label>
  <label>Four-digit PIN<input required name="pin" type="password" pattern="[0-9]{4}" inputmode="numeric" maxlength="4" autocomplete="${create?"new-password":"current-password"}"></label>
  ${btn(create?"Create account":"Sign in")}</form>
@@ -126,20 +126,20 @@ async function load(){
  store=await api();
  const active=store.status==="active";
  root.innerHTML=`<section class="deskCard"><div class="deskBar"><strong>${esc(store.phone)}</strong>${btn("Sign out",'id="logout"')}</div>
- ${active?"":'<h2>Waiting for approval</h2><p>Your partner account is registered. You can publish after an admin approves it.</p>'}
+ ${active?"":'<h2>Waiting for approval</h2><p>Your partner account is registered. You can submit games after an admin approves it.</p>'}
  ${btn("Refresh",'id="refresh"')}</section>`;
  root.querySelector("#logout").onclick=()=>work(async()=>{try{await api({action:"logout"});}finally{clear();auth(false);}});
  root.querySelector("#refresh").onclick=()=>work(load);
  if(!active)return;
  root.insertAdjacentHTML("beforeend",`<section class="deskCard"><h2>My matches</h2>
  ${store.matches.map(m=>`<details ${["LIVE","HALF_TIME"].includes(m.status)?"open":""}><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${esc(m.status)}</summary>
- <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets managed by admin":"Markets pending approval"}</p>
+ <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets published":"Awaiting game approval"}</p>
  ${["LIVE","HALF_TIME"].includes(m.status)?form("score",
  '<input type="hidden" name="id" value="'+esc(m.id)+'"><input type="hidden" name="homeBefore" value="'+Number(m.home_score??0)+'"><input type="hidden" name="awayBefore" value="'+Number(m.away_score??0)+'">'+
  field("hs",esc(m.home),m.home_score??0,"number",'required min="0" max="99"')+field("as",esc(m.away),m.away_score??0,"number",'required min="0" max="99"')+
  (m.approved?"<p>Admin must confirm scores for betting matches."+(m.report?" Last report "+Number(m.report.hs)+" - "+Number(m.report.away):"")+"</p>":"")+btn(m.approved?"Report score":"Update score")):""}
- ${!m.approved&&m.status==="SCHEDULED"&&Date.parse(m.starts_at)>Date.now()?form("reschedule",field("start","Kickoff (local time)",local(m.starts_at),"datetime-local")+'<input type="hidden" name="id" value="'+esc(m.id)+'">'+btn("Change kickoff")):""}</details>`).join("")||"<p>Your published fixtures will appear here.</p>"}</section>
- <section class="deskCard"><h2>Create pending match</h2><p>Publishing lists the fixture on Sports. An admin reviews betting separately and controls results. Existing clubs keep their saved logos.</p>
+ ${!m.approved&&m.status==="SCHEDULED"&&(!m.published||Date.parse(m.starts_at)>Date.now())?form("reschedule",field("start","Kickoff (local time)",local(m.starts_at),"datetime-local")+'<input type="hidden" name="id" value="'+esc(m.id)+'">'+btn("Change kickoff")):""}</details>`).join("")||"<p>Your submitted fixtures will appear here.</p>"}</section>
+ <section class="deskCard"><h2>Create pending match</h2><p>Only you and admins see your submission until an admin approves the game and markets together. Existing clubs keep their saved logos.</p>
  ${builder()}</section>`);
  bindForms();
 }
@@ -148,6 +148,7 @@ function bindForms(){
  create.elements.generate.checked=true;
  create.elements.generate.disabled=true;
  if(!adminMode){
+   create.querySelector('button:not([type])').textContent='Submit for approval';
    create.insertAdjacentHTML("beforeend",check("confirmAdmin","Also approve betting with my signed-in WinB admin account",false));
  }
  if(adminMode){
@@ -194,8 +195,8 @@ function bindForms(){
        try{
          await adminCall({action:"approveMarkets",id:saved.id,start:b.start});
          message="Published with approved markets. Site betting rules apply.";
-       }catch{message="Match published. Approval unconfirmed. Check My matches before retrying.";}
-     }else if(f===create)message="Match published. Prices are estimates until admin approval.";
+       }catch{message="Match submitted. Approval unconfirmed. Check My matches before retrying.";}
+     }else if(f===create)message="Submitted for review. The match stays private until approved.";
      await load();
      if(message)root.querySelector(".deskCard").insertAdjacentHTML("beforeend","<p>"+message+"</p>");
      window.scrollTo(0,0);if(b.action==="score")root.querySelector(".deskCard").insertAdjacentHTML("beforeend",saved.report?"<p>Score sent for admin review.</p>":"<p>Score updated.</p>");

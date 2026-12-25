@@ -32,11 +32,11 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  const markets=async()=> (await db.query("SELECT id FROM football_markets WHERE fixture_id=$1",[id])).rows.length;
  assert.equal(await markets(),0);
  const preview=(await footballPage(db,{})).fixtures.find((f:any)=>f.id===id) as any;
- assert.equal(preview.markets.length,review.length);
- assert.ok(preview.markets.every((m:any)=>m.estimate));
+ assert.equal(preview,undefined);
+ await assert.rejects(partnerAdmin(db,admin,{action:'approveMarkets',id,start:game.start}));
 
  const published=(await db.query("SELECT published,home_score FROM football_fixtures WHERE id=$1",[id])).rows[0];
- assert.ok(published.published&&published.home_score===0);
+ assert.ok(!published.published&&published.home_score===0);
  await partnerAdmin(db,admin,{action:"approveMarkets",id,start:move.start});
  assert.equal(await markets(),review.length);
  const stake=async(fixture:string)=>{
@@ -50,9 +50,10 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
    assert.equal(await balance(),before-5);
  };
  await stake(id);
+ await assert.rejects(partnerAdmin(db,admin,{action:'approveMarkets',id,start:move.start}));
  await assert.rejects(managePartner(db,token,move));
  const second=await managePartner(db,token,{...game,away:"Three"}) as any;
- await db.query("UPDATE football_fixtures SET status='LIVE' WHERE id IN ($1,$2)",[id,second.id]);
+ await db.query("UPDATE football_fixtures SET published=true,automatic=true,status='LIVE' WHERE id IN ($1,$2)",[id,second.id]);
  const score={action:"score",id:second.id,hs:"2",as:"1",homeBefore:"0",awayBefore:"0"};
  await assert.rejects(managePartner(db,other,score));
  await managePartner(db,token,score);

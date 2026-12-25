@@ -42,7 +42,7 @@ export async function partnerLogin(db:Pool,b:Input){
   await db.query("DELETE FROM fixture_attempts WHERE phone=$1",[phone]);
   return {token,status:updated.rows[0].status};
 }
-const selectMatches=`SELECT f.id,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
+const selectMatches=`SELECT f.id,f.published,f.status,f.starts_at,h.name home,a.name away,l.name league,f.home_score,f.away_score,
   (SELECT details FROM football_admin_activity WHERE entity_id=f.id::text AND action='partner.report' ORDER BY id DESC LIMIT 1) report,
   f.max_stake,f.max_payout,s.review,s.partner_id,(s.approved_by IS NOT NULL OR EXISTS(SELECT 1 FROM football_markets m WHERE m.fixture_id=f.id)) approved
   FROM partner_schedule s JOIN football_fixtures f ON s.fixture_id=f.id JOIN football_teams h ON h.id=f.home_team_id
@@ -64,9 +64,10 @@ export async function partnerAdmin(db:Pool,admin:string,b?:Input){
       await c.query("UPDATE partner_schedule SET approved_by=$1 WHERE fixture_id=$2",[admin,b.id]);
     }else if(b.action==="approveMarkets"){
       const row=(await c.query(`SELECT s.review FROM partner_schedule s JOIN football_fixtures f ON f.id=s.fixture_id JOIN fixture_partners p ON p.id=s.partner_id
-       WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='SCHEDULED' AND f.starts_at>now() AND f.published
+       WHERE f.id=$1 AND p.status='active' AND s.approved_by IS NULL AND f.status='SCHEDULED' AND f.starts_at>now() AND f.source='custom'
        AND f.starts_at=$2 AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id) FOR UPDATE OF f,s,p`,[uuid(b.id),b.start])).rows[0];
       check(row?.review?.length,"Match changed or unavailable. Refresh before approving.",409);
+      await c.query("UPDATE football_fixtures SET published=true,automatic=true,updated_at=now() WHERE id=$1",[b.id]);
       for(const line of row.review)await c.query("INSERT INTO football_markets(fixture_id,market_key,selection,odds,source,suspended) VALUES($1,$2,$3,$4,'custom',false)",[b.id,line.key,line.name,line.odds]);
       await c.query("UPDATE partner_schedule SET approved_by=$1 WHERE fixture_id=$2",[admin,b.id]);
     }else{
@@ -131,7 +132,7 @@ export async function managePartner(db:Pool,token:string,b?:Input){
     if(b.action==="reschedule"){
       id=uuid(b.id);
       const result=await c.query(`UPDATE football_fixtures f SET starts_at=$1,updated_at=now() WHERE f.id=$2 AND f.status='SCHEDULED'
-        AND f.starts_at>now() AND f.published AND EXISTS(SELECT 1 FROM partner_schedule WHERE fixture_id=f.id AND partner_id=$3 AND approved_by IS NULL)
+        AND (f.starts_at>now() OR NOT f.published) AND EXISTS(SELECT 1 FROM partner_schedule WHERE fixture_id=f.id AND partner_id=$3 AND approved_by IS NULL)
         AND NOT EXISTS(SELECT 1 FROM football_markets WHERE fixture_id=f.id) RETURNING id`,[start,id,user.id]);
       check(result.rowCount,"Only your upcoming matches without approved markets can be moved.",403);
     }else{
@@ -153,7 +154,7 @@ export async function managePartner(db:Pool,token:string,b?:Input){
       }
       id=(await c.query(`INSERT INTO football_fixtures(league_id,home_team_id,away_team_id,starts_at,source,published,automatic,
         extra,extra1,ht_minutes,home_score,away_score,max_stake,max_payout)
-        VALUES($1,$2,$3,$4,'custom',true,true,$5,$6,$7,0,0,$8,$9) RETURNING id`,
+        VALUES($1,$2,$3,$4,'custom',false,false,$5,$6,$7,0,0,$8,$9) RETURNING id`,
         [league,h,a,start,number(b.extra,60),number(b.extra1,30),number(b.ht_minutes,60),limit(b.max_stake),limit(b.max_payout)])).rows[0].id;
       await c.query("INSERT INTO partner_schedule(fixture_id,partner_id,review) VALUES($1,$2,$3)",[id,user.id,JSON.stringify(review)]);
     }
