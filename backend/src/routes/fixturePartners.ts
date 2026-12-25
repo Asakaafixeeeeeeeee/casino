@@ -142,7 +142,7 @@ export async function managePartner(db:Pool,token:string,b?:Input){
       const league=await team(c,true,label(b.league),country,b.logo);
       const h=await team(c,false,home,country,b.home_logo),a=await team(c,false,away,country,b.away_logo);
       check(!(await c.query("SELECT 1 FROM football_fixtures WHERE home_team_id=$1 AND away_team_id=$2 AND starts_at=$3",[h,a,start])).rowCount,"This match already exists.");
-      const review=b.generate?generateMarkets():[];
+      const review=generateMarkets();
       if(b.generate){
         check(Array.isArray(b.review)&&b.review.length===review.length,"Reload the market list.");
         review.forEach((line,i)=>{

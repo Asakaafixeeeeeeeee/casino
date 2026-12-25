@@ -1,3 +1,4 @@
+import {footballPage} from "../src/services/football.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {setupWalletDb} from "./helpers/walletDb.js";
@@ -24,6 +25,10 @@ test("partner invite, isolated schedules, approval and revocation",async()=>{
  await managePartner(db,token,move);
  const markets=async()=> (await db.query("SELECT id FROM football_markets WHERE fixture_id=$1",[id])).rows.length;
  assert.equal(await markets(),0);
+ const preview=(await footballPage(db,{})).fixtures.find((f:any)=>f.id===id) as any;
+ assert.equal(preview.markets.length,review.length);
+ assert.ok(preview.markets.every((m:any)=>m.estimate));
+
  const published=(await db.query("SELECT published,home_score FROM football_fixtures WHERE id=$1",[id])).rows[0];
  assert.ok(published.published&&published.home_score===0);
  await partnerAdmin(db,admin,{action:"approveMarkets",id,start:move.start});

@@ -133,7 +133,7 @@ async function load(){
  if(!active)return;
  root.insertAdjacentHTML("beforeend",`<section class="deskCard"><h2>My matches</h2>
  ${store.matches.map(m=>`<details ${["LIVE","HALF_TIME"].includes(m.status)?"open":""}><summary>${esc(m.home)} v ${esc(m.away)} &middot; ${esc(m.status)}</summary>
- <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets managed by admin":"No betting approved"}</p>
+ <p>${esc(m.league)} &middot; ${time(m.starts_at)}<br>${m.approved?"Markets managed by admin":"Markets pending approval"}</p>
  ${["LIVE","HALF_TIME"].includes(m.status)?form("score",
  '<input type="hidden" name="id" value="'+esc(m.id)+'"><input type="hidden" name="homeBefore" value="'+Number(m.home_score??0)+'"><input type="hidden" name="awayBefore" value="'+Number(m.away_score??0)+'">'+
  field("hs",esc(m.home),m.home_score??0,"number",'required min="0" max="99"')+field("as",esc(m.away),m.away_score??0,"number",'required min="0" max="99"')+
@@ -145,9 +145,12 @@ async function load(){
 }
 function bindForms(){
  const create=root.querySelector('[data-action=create]');
+ create.elements.generate.checked=true;
+ create.elements.generate.disabled=true;
+ if(!adminMode){
+   create.insertAdjacentHTML("beforeend",check("confirmAdmin","Also approve betting with my signed-in WinB admin account",false));
+ }
  if(adminMode){
-   create.elements.generate.checked=true;
-   create.elements.generate.disabled=true;
    create.querySelector("button:not([type])").textContent="Publish with markets";
  }
  const review=create.querySelector(".marketReview");
@@ -180,7 +183,22 @@ function bindForms(){
        root.querySelector(".deskCard p").textContent="Published with markets. Check Sports for betting availability.";
        return;
      }
-     const saved=await api(b);await load();window.scrollTo(0,0);if(b.action==="score")root.querySelector(".deskCard").insertAdjacentHTML("beforeend",saved.report?"<p>Score sent for admin review.</p>":"<p>Score updated.</p>");
+     const approve=f===create&&!!f.elements.confirmAdmin?.checked;
+     if(approve){
+       await adminCall();
+       if(!confirm("Publish this match and approve these prices for real-money betting?"))return;
+     }
+     const saved=await api(b);
+     let message="";
+     if(approve){
+       try{
+         await adminCall({action:"approveMarkets",id:saved.id,start:b.start});
+         message="Published with approved markets. Site betting rules apply.";
+       }catch{message="Match published. Approval unconfirmed. Check My matches before retrying.";}
+     }else if(f===create)message="Match published. Prices are estimates until admin approval.";
+     await load();
+     if(message)root.querySelector(".deskCard").insertAdjacentHTML("beforeend","<p>"+message+"</p>");
+     window.scrollTo(0,0);if(b.action==="score")root.querySelector(".deskCard").insertAdjacentHTML("beforeend",saved.report?"<p>Score sent for admin review.</p>":"<p>Score updated.</p>");
    });
  });
 }
