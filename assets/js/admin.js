@@ -3433,6 +3433,7 @@
     queueMicrotask(()=>{
       window.sportsAdmin(panel,d,api,esc,flash);
       window.fixturePartnerAdmin(panel,api,esc);
+      window.scoreReviewAdmin(panel,api,esc);
     });
     const pendingLogos = new WeakMap();
     const readLogoFile = (file) => new Promise((resolve, reject) => {

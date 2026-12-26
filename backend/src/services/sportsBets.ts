@@ -12,7 +12,7 @@ const uuid=/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 const ghs=(n:number)=>"GHS "+n.toFixed(2);
 function invalid(message:string):never{throw new AdminError("sports",message,409);}
 type Pick={id:string;odds:number};
-function returns(stake:number,prices:number[]){
+export function returns(stake:number,prices:number[]){
   let numerator=BigInt(Math.round(stake*100)), denominator=1n;
   for(const price of prices){
     numerator*=BigInt(Math.round(price*100000)); denominator*=100000n;

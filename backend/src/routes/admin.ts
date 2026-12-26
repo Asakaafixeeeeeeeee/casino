@@ -1,3 +1,4 @@
+import {scoreReview} from "../services/scoreCorrections.js";
 import { partnerAdmin } from "./fixturePartners.js";
 import {scoreCentre} from "../services/scoreCentre.js";
 import {locks,sendNotice,setActionLock} from "../services/playerControls.js";
@@ -169,6 +170,8 @@ export function adminRouter(db: Pool): Router {
   r.post("/deposit-restrictions/settings", send((req) => setDepositRestrictionsEnabled(db, adminOf(req), req.body ?? {})));
   r.post("/deposit-restrictions/:id/remove", send((req) =>
     removeDepositRestriction(db, adminOf(req), String(req.params.id), req.body?.reason)));
+  r.get("/football/corrections",send(req=>scoreReview(db,adminOf(req))));
+  r.post("/football/corrections",send(req=>scoreReview(db,adminOf(req),req.body??{})));
   r.get("/football/partners",send(req=>partnerAdmin(db,adminOf(req))));
   r.post("/football/partners",send(req=>partnerAdmin(db,adminOf(req),req.body??{})));
   r.get("/football/control",send(()=>controls(db)));
