@@ -32,6 +32,7 @@
 
   function row(t) {
     const d = new Date(t.created_at);
+    if(t.kind==="correction")return '<div class="txr-row"><span class="txr-ico in">'+U.icon("receipt")+'</span><span class="txr-main"><strong>'+Number(t.home)+'-'+Number(t.away)+' corrected</strong></span></div>';
     const dep = t.kind === "deposit";
     const [tone, label] = STATUS[t.status] || STATUS.pending;
     const ref = dep ? t.ref : t.ref.slice(0, 8).toUpperCase();
@@ -108,9 +109,13 @@
     list.innerHTML='<div class="txr-loading" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
     all=[];
     try{
-      const r=await U.paymentApi("/api/user/transactions"+(hidden?"?hidden=1":""));
+      const r=await U.paymentApi("/api/user/transactions"+(hidden?"?hidden=1":"?scores=1"));
       if(!r.ok||!Array.isArray(r.data?.transactions))throw Error();
       all=r.data.transactions;
+      if(!hidden&&Array.isArray(r.data.corrections)){
+        all=all.concat(r.data.corrections.map(c=>({...c,kind:"correction"})))
+          .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+      }
       render();
     }catch{
       list.innerHTML="";

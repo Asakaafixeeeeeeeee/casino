@@ -1,5 +1,5 @@
 import type {Pool,PoolClient} from "pg";
-import {randomUUID} from "node:crypto";
+
 import {AdminError} from "./admin.js";
 import {transaction} from "./sportsFeed.js";
 import {grade} from "./sportsMarkets.js";
@@ -48,11 +48,7 @@ async function resettle(c:PoolClient,r:any){
       legs:[{userId:s.user_id,currencyCode:"GHS",direction:"CREDIT",amountMajor:credit},
         {userId:null,systemAccount:SystemAccount.House,currencyCode:"GHS",direction:"DEBIT",amountMajor:credit}]
     });
-    const notice=randomUUID();
-    const message="Score corrected for "+r.home+" v "+r.away+" from "+r.old_home+"-"+r.old_away+" to "+r.new_home+"-"+r.new_away+
-      ". Ticket "+s.id+" is "+status+". "+(credit?"GHS "+credit.toFixed(2)+" credited.":"No balance change.");
-    await c.query("INSERT INTO player_notices(id,message,destination) VALUES($1,$2,'history')",[notice,message]);
-    await c.query("INSERT INTO player_notice_inbox(user_id,notice_id) VALUES($1,$2)",[s.user_id,notice]);
+
   }
   return tickets.rows.length;
 }
@@ -100,4 +96,13 @@ export async function scoreReview(db:Pool,admin:string,b?:Record<string,any>){
       [b.action==="approve"?"APPROVED":"REJECTED",admin,reason,r.id]);
     return {tickets};
   });
+}
+
+export async function correctionHistory(db:Pool,user:string){
+  const result=await db.query(`SELECT r.id,r.decided_at AS created_at,r.new_home AS home,r.new_away AS away
+    FROM score_corrections r WHERE r.state='APPROVED' AND EXISTS (
+      SELECT 1 FROM score_correction_tickets t JOIN sports_slips s ON s.id=t.slip
+      WHERE t.correction=r.id AND s.user_id=$1
+    ) ORDER BY r.decided_at DESC LIMIT 100`,[user]);
+  return result.rows;
 }

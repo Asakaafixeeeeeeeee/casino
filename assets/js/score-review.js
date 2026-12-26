@@ -58,7 +58,7 @@ window.scoreReviewAdmin=(panel,api,esc)=>{
        Object.assign(body,{id:g.id,oldHome:g.home_score,oldAway:g.away_score,home:Number(fields.get("home")),away:Number(fields.get("away")),evidence:fields.get("evidence")});
      }else if(action==="approve"){
        if(!body.verified){status.textContent="Verify the result before approval.";form.elements.verified.focus();return;}
-       if(!confirm("Apply this score, recalculate tickets, credit additional winnings and notify affected players?"))return;
+       if(!confirm("Apply this score, recalculate tickets, credit additional winnings and record the correction in affected players' transaction histories?"))return;
      }else if(action!=="reject"||!confirm("Reject this correction?"))return;
      refresh(body);
    };

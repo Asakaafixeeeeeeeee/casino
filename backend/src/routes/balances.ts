@@ -21,6 +21,7 @@ import type { Request, Response, NextFunction } from "express";
 import type { Pool } from "pg";
 import { getUserBalances } from "../services/balanceService.js";
 import { isAdmin, requireUser } from "../middleware/authenticate.js";
+import { correctionHistory } from "../services/scoreCorrections.js";
 import { FeedbackError, listTransactions, setWithdrawalHidden, saveFeedback } from "../services/accountActivity.js";
 import { requestWithdrawal, saveWithdrawalMode, withdrawalSettingsView, withdrawalView, WithdrawalError } from "../services/withdrawals.js";
 import { getLimits, LimitError, selfExclude, setLimits } from "../services/responsibleGaming.js";
@@ -310,7 +311,10 @@ export function balancesRouter(db: Pool): Router {
     try {
       const user = requireUser(req);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ transactions: await listTransactions(db, user.id, 100, req.query.hidden === "1") });
+      const hidden=req.query.hidden==="1";
+      const transactions=await listTransactions(db,user.id,100,hidden);
+      const corrections=!hidden&&req.query.scores==="1"?await correctionHistory(db,user.id):undefined;
+      res.json({transactions,corrections});
     } catch (e) {
       next(e);
     }

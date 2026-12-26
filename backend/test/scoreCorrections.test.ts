@@ -5,8 +5,9 @@ import {setupWalletDb} from "./helpers/walletDb.js";
 import {control} from "../src/services/sportsControl.js";
 import {deposit} from "../src/services/balanceService.js";
 import {placeSports,settleSports} from "../src/services/sportsBets.js";
-import {scoreReview} from "../src/services/scoreCorrections.js";
-test("independent result correction, immutable credits, no duplicate payout and inbox delivery",async()=>{
+import {claimNotice,playerControls} from "../src/services/playerControls.js";
+import {correctionHistory,scoreReview} from "../src/services/scoreCorrections.js";
+test("independent result correction, immutable credits, no duplicate payout and private transaction history",async()=>{
  const {db,userId,client,balance}=await setupWalletDb();
  await db.query("UPDATE football_settings SET enabled=true,wagering_enabled=true");
  await client.query("BEGIN");
@@ -32,7 +33,15 @@ test("independent result correction, immutable credits, no duplicate payout and 
  assert.equal(paid,Math.round((90+Number(line.odds)*10)*100)/100);
  await assert.rejects(scoreReview(db,"admin2",approve));
  assert.equal((await db.query("SELECT status FROM sports_slips WHERE id=$1",[ticket.id])).rows[0].status,"WIN");
- assert.equal((await db.query("SELECT * FROM player_notice_inbox WHERE user_id=$1",[userId])).rowCount,1);
+ assert.equal((await db.query("SELECT * FROM player_notice_inbox WHERE user_id=$1",[userId])).rowCount,0);
+ const history=await correctionHistory(db,userId);
+ assert.deepEqual(history.map(h=>[h.home,h.away]),[[2,1]]);
+ assert.equal((await correctionHistory(db,randomUUID())).length,0);
+ const legacy=randomUUID();
+ await db.query("INSERT INTO player_notices(id,message,destination,created_at) SELECT $1,$2,'history',decided_at FROM score_corrections WHERE id=$3",[legacy,"Score corrected for One v Two from 0-1 to 2-1. Ticket "+ticket.id+" is WIN.",review]);
+ await db.query("INSERT INTO player_notice_inbox(user_id,notice_id) VALUES($1,$2)",[userId,legacy]);
+ assert.equal((await playerControls(db,userId)).pending,null);
+ assert.equal((await claimNotice(db,userId,legacy)).notice,null);
  const reverse={...proposal,oldHome:2,home:0};
  await scoreReview(db,"admin2",{...approve,id:await submit(reverse)});
  assert.equal(await balance(),paid);

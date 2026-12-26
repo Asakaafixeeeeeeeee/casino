@@ -62,16 +62,21 @@ export async function sendNotice(db:Pool,admin:string,input:Record<string,unknow
   });
 }
 
+// Older settlement notices share the decision timestamp and include the ticket ID.
+const skipScoreNotice=`NOT (n.destination='history' AND n.message LIKE 'Score corrected for %' AND EXISTS (
+  SELECT 1 FROM score_corrections r JOIN score_correction_tickets t ON t.correction=r.id
+  WHERE r.decided_at=n.created_at AND strpos(n.message,'. Ticket '||t.slip::text||' is ')>0))`;
+
 export async function playerControls(db:Pool,id:string){
   const notice=(await db.query(`SELECT n.id FROM player_notice_inbox i JOIN player_notices n ON n.id=i.notice_id
-    WHERE i.user_id=$1 AND i.shown_at IS NULL ORDER BY n.created_at,n.id LIMIT 1`,[id])).rows[0];
+    WHERE i.user_id=$1 AND i.shown_at IS NULL AND ${skipScoreNotice} ORDER BY n.created_at,n.id LIMIT 1`,[id])).rows[0];
   return {locks:await locks(db,id),pending:notice?.id||null};
 }
 
 export async function claimNotice(db:Pool,user:string,id:string){
   if(!uuid.test(id))return {notice:null};
   const result=await db.query(`UPDATE player_notice_inbox i SET shown_at=now() FROM player_notices n
-    WHERE i.user_id=$1 AND i.notice_id=$2 AND i.shown_at IS NULL AND n.id=i.notice_id
+    WHERE i.user_id=$1 AND i.notice_id=$2 AND i.shown_at IS NULL AND n.id=i.notice_id AND ${skipScoreNotice}
     RETURNING n.id,n.message,n.destination`,[user,id]);
   return {notice:result.rows[0]||null};
 }
