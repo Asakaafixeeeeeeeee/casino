@@ -444,6 +444,33 @@ async function main() {
       return {body:{pin_set:true}};
     },
 
+    "POST /api/me/phone": async(req,body)=>{
+      const user=await signedIn(req);
+      const phone=normalizePhone(body.new_phone),name=tidyName(body.full_name);
+      if(user.country!=="GH"||!isGhanaMobile(phone)||phone===user.phone||fullNameProblem(name))
+        throw new HttpError(400,"Check your new Ghana number and registered full name.");
+      const {proof,expires}=body,secret=process.env.ACCOUNTS_INTERNAL_SECRET||"";
+      if(secret.length<16)throw new HttpError(503,"Wallet verification unavailable.");
+      const expected=crypto.createHmac("sha256",secret)
+        .update(JSON.stringify(["momo-phone-v1",String(user.id),user.phone,phone,name,expires])).digest();
+      if(!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+120000||
+        typeof proof!=="string"||!/^[a-f0-9]{64}$/.test(proof)||!crypto.timingSafeEqual(expected,Buffer.from(proof,"hex")))
+        throw new HttpError(403,"Verify the new wallet again.");
+      await confirmPin(user,body.pin);
+      try{
+        const saved=await db.query(`WITH changed AS (
+          UPDATE users SET phone=$1,full_name=$2 WHERE id=$3 AND phone=$4 AND account_pin_hash=$5 AND access='ACTIVE'
+            AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=$6 AND user_id=$3 AND expires_at>now()) RETURNING id
+          ), revoked AS (DELETE FROM sessions WHERE user_id IN (SELECT id FROM changed) RETURNING user_id)
+          SELECT id FROM changed`,[phone,name,user.id,user.phone,user.account_pin_hash,user.token_hash]);
+        if(!saved.rows.length)throw new HttpError(409,"Your account changed. Sign in again.");
+      }catch(e){
+        if(e.code==="23505")throw new HttpError(409,"This number is already registered.");
+        throw e;
+      }
+      return {body:{changed:true}};
+    },
+
     "POST /api/me/name": async (req, body) => {
       const user = await signedIn(req);
       const name = tidyName(body.full_name);

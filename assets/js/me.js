@@ -270,6 +270,12 @@
       if(!session)return;
       sheet("Account settings",`<form>
         <p class="me-sheet-note">Enter the full name registered to your MoMo number. Your username stays the same.</p>
+        <label style="display:flex;gap:10px;align-items:center;margin:14px 0"><input id="changePhone" type="checkbox" style="width:20px;height:20px;accent-color:#ffca40">Change account number</label>
+        <div id="phoneFields" hidden>
+          <div class="field"><label for="accountPhone">New Ghana mobile number</label>
+          <input id="accountPhone" type="tel" autocomplete="off" placeholder="024 000 0000" style="font-size:16px" disabled></div>
+          <p class="me-sheet-note">Both MoMo numbers must have the same registered full name. Saving signs you out on every device. Sign in again with your new number and existing password.</p>
+        </div>
         <div class="field"><label for="accountName">Registered full name</label>
         <input id="accountName" autocomplete="name" required maxlength="60" style="font-size:16px"></div>
         <div class="field"><label for="accountCurrent">WinB account PIN</label>
@@ -278,6 +284,14 @@
         <button class="btn btn-primary btn-lg btn-block" type="submit">Save name</button></form>`,body=>{
         const input=body.querySelector("#accountName"), password=body.querySelector("#accountCurrent");
         const save=body.querySelector("button"), status=body.querySelector("[role=status]");
+        const toggle=body.querySelector("#changePhone"),number=body.querySelector("#accountPhone");
+        toggle.onchange=()=>{
+          body.querySelector("#phoneFields").hidden=number.disabled=!toggle.checked;
+          number.required=toggle.checked;
+          password.value="";
+          save.textContent=toggle.checked?"Save number and sign out":"Save name";
+          if(toggle.checked)number.focus();
+        };
         input.disabled=save.disabled=true;
         U.api("/api/me").then(r=>{
           if(U.session.get()?.token!==session.token)return;
@@ -292,15 +306,31 @@
           save.disabled=true;
           status.classList.remove("ok");
           if(!await window.ensureAccountPin()){save.disabled=false;status.textContent="Set your PIN or reconnect before saving.";return;}
+          const new_phone=toggle.checked?U.normalizePhone(number.value):undefined;
+          if(toggle.checked&&(!U.isGhanaMobile(new_phone)||new_phone===U.normalizePhone(session.phone))){
+            save.disabled=false;status.textContent="Enter a different valid Ghana mobile number.";number.focus();return;
+          }
+          toggle.disabled=number.readOnly=password.readOnly=true;
           status.textContent="Checking your MoMo name...";
           input.readOnly=true;
           const full_name=input.value;
-          const checked=await U.paymentApi("/api/user/withdraw/verify-name",{body:{full_name,idempotency_key:"verify-name:"+crypto.randomUUID()},timeout:12000});
+          const checked=await U.paymentApi("/api/user/withdraw/verify-name",{body:{full_name,new_phone,idempotency_key:"verify-name:"+crypto.randomUUID()},timeout:new_phone?30000:12000});
           if(U.session.get()?.token!==session.token){password.value="";return;}
-          const r=checked.ok ? await U.api("/api/me/name",{body:{
-            full_name,pin:password.value,expires:checked.data.expires,proof:checked.data.proof
+          const r=checked.ok ? await U.api(new_phone?"/api/me/phone":"/api/me/name",{body:{
+            full_name,new_phone,pin:password.value,expires:checked.data.expires,proof:checked.data.proof
           }}) : checked;
           password.value="";
+          if(U.session.get()?.token!==session.token)return;
+          if(r.ok&&new_phone&&r.data.changed){
+            U.session.logout();
+            const dialog=document.createElement("dialog");
+            dialog.style.cssText="margin:auto;width:min(410px,92vw);padding:24px;background:#181a20;color:white;border:1px solid #555;border-radius:18px";
+            dialog.innerHTML='<h2>Number updated</h2><p style="margin:16px 0">All sessions have ended. Sign in with '+U.esc(new_phone)+' and your existing password.</p><button class="btn btn-primary btn-block">Log out</button>';
+            dialog.oncancel=e=>e.preventDefault();
+            dialog.querySelector("button").onclick=()=>location.replace("register.html#login");
+            document.body.append(dialog);dialog.showModal();return;
+          }
+          toggle.disabled=number.readOnly=password.readOnly=false;
           input.readOnly=save.disabled=false;
           if(!r.ok||!r.data.full_name){status.textContent=r.data.message||r.data.error||"Unable to save name.";return;}
           input.value=r.data.full_name;

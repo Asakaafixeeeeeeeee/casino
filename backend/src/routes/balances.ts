@@ -51,8 +51,24 @@ export function balancesRouter(db: Pool): Router {
       if (!config || !secret || secret.length < 16) {
         res.status(503).json({message:"Name verification is unavailable."}); return;
       }
+      const replacement=req.body?.new_phone;
+      if(replacement!==undefined){
+        if(typeof replacement!=="string"||!/^0[25]\d{8}$/.test(replacement)||replacement===user.phone||
+           isAdmin(user)||isAdmin({...user,phone:replacement})){
+          res.status(400).json({message:"Use a different Ghana mobile number. Admin numbers cannot be changed here."});return;
+        }
+        const pending=await db.query("SELECT 1 FROM withdrawals WHERE user_id=$1 AND status IN ('REQUESTED','PAYING') LIMIT 1",[user.id]);
+        if(pending.rowCount){res.status(409).json({message:"Wait for your pending withdrawal to finish first."});return;}
+      }
       const result = await verifyReceiver(config,user.phone,name);
       if ("error" in result) { res.status(409).json({message:result.message}); return; }
+      if(replacement!==undefined){
+        const nextWallet=await verifyReceiver(config,replacement,name);
+        if("error" in nextWallet){res.status(409).json({message:"New number: "+nextWallet.message});return;}
+        const expires=Date.now()+120000;
+        const proof=createHmac("sha256",secret).update(JSON.stringify(["momo-phone-v1",user.accountId,user.phone,replacement,name,expires])).digest("hex");
+        res.json({proof,expires});return;
+      }
       const expires = Date.now()+120000;
       const proof = createHmac("sha256",secret)
         .update(JSON.stringify(["momo-full-name-v1",user.accountId,user.phone,name,expires])).digest("hex");

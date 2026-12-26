@@ -268,3 +268,32 @@ test("The main admin's ban or delete stops log-in and ends every session; restor
   assert.equal((await access("ACTIVE")).status, 200);
   assert.equal((await s.call("POST", "/api/login", { phone: player(41).phone, password: PW })).status, 200, "restored");
 });
+test("phone change binds both numbers, name and PIN and revokes every session",async t=>{
+ const {createHmac}=await import("node:crypto");
+ const secret="local-test-secret-for-number";
+ const s=await server({ACCOUNTS_INTERNAL_SECRET:secret});t.after(s.stop);
+ const old=player(71),next=player(72),taken=player(73);
+ const register=p=>s.call("POST","/api/register",p);
+ const auth={authorization:"Bearer "+(await register(old)).body.token};
+ await register(taken);
+ const login=p=>s.call("POST","/api/login",{phone:p.phone,password:PW});
+ const other={authorization:"Bearer "+(await login(old)).body.token};
+ const user=async a=>(await s.call("GET","/api/session/verify",null,a)).body.user;
+ const id=(await user(auth)).id;
+ const pin="0321";
+ await s.call("POST","/api/me/pin",{pin},auth);
+ const signed=(p,expires=Date.now()+90000)=>({pin,expires,new_phone:p.phone,full_name:p.full_name,
+   proof:createHmac("sha256",secret).update(JSON.stringify(["momo-phone-v1",String(id),old.phone,p.phone,p.full_name,expires])).digest("hex")});
+ const change=b=>s.call("POST","/api/me/phone",b,auth);
+ assert.equal((await change({...signed(next),new_phone:taken.phone})).status,403);
+ assert.equal((await change({...signed(next),full_name:"New Name"})).status,403);
+ assert.equal((await change(signed(next,Date.now()-500))).status,403);
+ assert.equal((await change({...signed(next),pin:"8888"})).status,401);
+ assert.equal((await change(signed(taken))).status,409);
+ assert.equal((await change(signed(next))).status,200);
+ for(const a of [auth,other])assert.equal((await s.call("GET","/api/me",null,a)).status,401);
+ assert.equal((await login(old)).status,404);
+ const fresh=await login(next);
+ assert.equal(fresh.status,200);
+ assert.equal((await user({authorization:"Bearer "+fresh.body.token})).id,id);
+});
